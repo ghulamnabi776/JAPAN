@@ -1,7 +1,7 @@
 import type { StudioSectionId } from "../types/studio";
 
 interface SubSectionHeaderProps {
-  section: Exclude<StudioSectionId, "bunpo">;
+  section: Exclude<StudioSectionId, "bunpo" | "choukai">;
 }
 
 export function SubSectionHeader({ section }: SubSectionHeaderProps) {
@@ -19,22 +19,8 @@ export function SubSectionHeader({ section }: SubSectionHeaderProps) {
   return (
     <div className="lj-container" style={{ marginBottom: "1.5rem" }}>
       <div>
-        <div
-          style={{
-            fontSize: "11px",
-            fontWeight: 600,
-            letterSpacing: "0.14em",
-            textTransform: "uppercase",
-            color: "#D95B38",
-          }}
-        >
-          {section === "dokkai" ? "読解 · Reading" : "聴解 · Listening"}
-        </div>
-        <h1 className="lj-font-condensed text-3xl font-bold tracking-wide text-white uppercase">
-          {section === "dokkai"
-            ? "DOKKAI STORIES · 読解"
-            : "CHOUKAI LISTENING · 聴解"}
-        </h1>
+        <div className="lj-section-eyebrow">読解 · Graded Reading N5–N3</div>
+        <h1 className="lj-section-title mt-1">DOKKAI STORIES · 読解</h1>
       </div>
     </div>
   );

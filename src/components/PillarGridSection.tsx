@@ -1,5 +1,5 @@
 import type { MouseEvent } from "react";
-import { SECTION_MEDIA } from "../data/scenes";
+import { ANIME_THUMB_DATA_URIS, SECTION_MEDIA } from "../data/scenes";
 import { PILLAR_CARDS } from "../data/studyContent";
 import type { BunpoView, StudioSectionId } from "../types/studio";
 
@@ -14,54 +14,69 @@ interface PillarGridSectionProps {
 export function PillarGridSection({ onOpenSection }: PillarGridSectionProps) {
   return (
     <section id="pillars-section" className="lj-pillar-section">
-      <div className="lj-section-head">
-        <p className="lj-section-eyebrow">
-          一歩ずつ、日本語を極める · Four Ways to Fluency
-        </p>
-        <h2 className="lj-section-title">CHOOSE YOUR STUDY PILLAR</h2>
-      </div>
+      <div className="lj-container">
+        <div className="lj-pillar-grid">
+          {PILLAR_CARDS.map((card, idx) => (
+            <button
+              key={card.id}
+              type="button"
+              onClick={(e) =>
+                onOpenSection(
+                  card.id,
+                  card.id === "bunpo" ? "directory" : undefined,
+                  e
+                )
+              }
+              className={`lj-pillar-card ${idx === 0 ? "lj-pillar-card--active" : ""}`}
+            >
+              <div className="lj-pillar-art-well">
+                <img
+                  src={card.image}
+                  alt={card.title}
+                  loading="eager"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  onError={(e) => {
+                    const primaryFallback = SECTION_MEDIA.toriiMistLake;
+                    if (
+                      e.currentTarget.src !== primaryFallback &&
+                      !e.currentTarget.dataset.fb1
+                    ) {
+                      e.currentTarget.dataset.fb1 = "1";
+                      e.currentTarget.src = primaryFallback;
+                    } else if (
+                      e.currentTarget.src !== ANIME_THUMB_DATA_URIS.shrineFestival
+                    ) {
+                      e.currentTarget.src = ANIME_THUMB_DATA_URIS.shrineFestival;
+                    }
+                  }}
+                  className="lj-pillar-card-img lj-neu-mono-img"
+                />
+              </div>
 
-      <div className="lj-pillar-grid">
-        {PILLAR_CARDS.map((card, idx) => (
-          <button
-            key={card.id}
-            type="button"
-            onClick={(e) =>
-              onOpenSection(
-                card.id,
-                card.id === "bunpo" ? "directory" : undefined,
-                e
-              )
-            }
-            className={`lj-pillar-card ${idx === 0 ? "lj-pillar-card--active" : ""}`}
-          >
-            <img
-              src={card.image}
-              alt={card.title}
-              referrerPolicy="no-referrer"
-              onError={(e) => {
-                if (e.currentTarget.src !== SECTION_MEDIA.toriiMistLake) {
-                  e.currentTarget.src = SECTION_MEDIA.toriiMistLake;
-                }
-              }}
-              className="lj-pillar-card-img"
-            />
-            <div className="lj-pillar-card-scrim" />
-            <div className="lj-pillar-card-body">
-              <div className="lj-pillar-card-title">{card.title}</div>
-              <div className="lj-pillar-card-jp">{card.jp}</div>
-              <div className="lj-pillar-card-sub">{card.subtitle}</div>
-              <span
-                className="lj-pillar-card-bar"
-                style={{
-                  width: idx === 0 ? "56px" : "28px",
-                  backgroundColor:
-                    idx === 0 ? "#D95B38" : "rgba(255,255,255,0.35)",
-                }}
-              />
-            </div>
-          </button>
-        ))}
+              <div className="lj-pillar-card-body">
+                <div className="flex w-full items-center justify-between gap-2">
+                  <span className="lj-pillar-card-title">{card.title}</span>
+                  <span className="lj-neu-medallion lj-neu-medallion--sm">
+                    0{idx + 1}
+                  </span>
+                </div>
+                <div className="lj-pillar-card-jp">{card.jp}</div>
+                <div className="lj-pillar-card-sub">{card.subtitle}</div>
+                <div className="lj-pillar-bar-well">
+                  <span
+                    className="lj-pillar-card-bar"
+                    style={{
+                      width: idx === 0 ? "68%" : "36%",
+                      backgroundColor:
+                        idx === 0 ? "var(--lj-accent)" : "var(--lj-muted)",
+                    }}
+                  />
+                </div>
+              </div>
+            </button>
+          ))}
+        </div>
       </div>
     </section>
   );

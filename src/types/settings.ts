@@ -43,14 +43,16 @@ export interface GlassPreset {
   >;
 }
 
-export type MainCorePalette = "mocha" | "indigo" | "matcha";
-export type MainCoreGlow = "blue" | "violet" | "teal" | "amber";
+export type MainCorePalette = "amethyst" | "indigo" | "matcha" | "kintsugi";
+export type MainCoreGlow = "slate" | "blue" | "violet" | "teal" | "amber";
 export type MainCoreDensity = "compact" | "comfortable" | "spacious";
 
 export interface MainCoreSettings {
   palette: MainCorePalette;
   glowColor: MainCoreGlow;
   washiTexture: boolean;
+  sunlightShadow: boolean;
+  monochromeMedia: boolean;
   cardDensity: MainCoreDensity;
   speechRate: number;
 }

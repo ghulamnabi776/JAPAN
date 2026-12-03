@@ -1,0 +1,2256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dokkai Studio — Tactile Hardware Workbench</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* Tactile Studio Clay & Anodized Aluminum System */
+      --bg-canvas: #d5d6da;
+      --surface-chassis: linear-gradient(155deg, #e7e8ec 0%, #d8d9dd 100%);
+      --surface-flat: #dfe0e4;
+      --surface-well: #cccdd2;
+      --surface-deep: #bfc0c6;
+
+      --text-primary: #1d1e22;
+      --text-secondary: #4e5058;
+      --text-muted: #767882;
+
+      /* Subtle Studio Indicator Accents (Hardware LED feel) */
+      --accent-ink: #1e2026;
+      --accent-ink-hover: #111216;
+      --accent-ink-text: #f7f8fa;
+      --led-active: #2f6fed;
+      --led-glow: rgba(47, 111, 237, 0.42);
+      --led-soft: rgba(47, 111, 237, 0.14);
+      --led-emerald: #10b981;
+      --danger: #b91c1c;
+
+      /* Multi-Layered Rim-Lit Neumorphic Shadows */
+      --bezel-border: 1px solid rgba(255, 255, 255, 0.85);
+      --well-border: 1px solid rgba(255, 255, 255, 0.45);
+
+      --shadow-chassis:
+        14px 14px 28px rgba(154, 156, 164, 0.75),
+        -12px -12px 24px rgba(255, 255, 255, 0.92),
+        inset 0 1px 1px rgba(255, 255, 255, 0.9);
+
+      --shadow-keycap:
+        4px 4px 9px rgba(156, 158, 166, 0.72),
+        -4px -4px 9px rgba(255, 255, 255, 0.95),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+
+      --shadow-keycap-hover:
+        6px 6px 13px rgba(150, 152, 160, 0.8),
+        -5px -5px 11px rgba(255, 255, 255, 0.98),
+        inset 0 1px 0 rgba(255, 255, 255, 1);
+
+      --shadow-keycap-pressed:
+        inset 3px 3px 7px rgba(145, 147, 155, 0.85),
+        inset -3px -3px 7px rgba(255, 255, 255, 0.85);
+
+      --shadow-well:
+        inset 6px 6px 14px rgba(148, 150, 158, 0.78),
+        inset -6px -6px 14px rgba(255, 255, 255, 0.88);
+
+      --shadow-well-sm:
+        inset 3px 3px 7px rgba(148, 150, 158, 0.75),
+        inset -3px -3px 7px rgba(255, 255, 255, 0.88);
+
+      --shadow-primary-btn:
+        5px 5px 12px rgba(135, 137, 145, 0.85),
+        -4px -4px 10px rgba(255, 255, 255, 0.9),
+        inset 0 1px 1px rgba(255, 255, 255, 0.28);
+
+      --sub-pill-bg: rgba(242, 243, 247, 0.94);
+      --sub-pill-border: rgba(255, 255, 255, 0.95);
+    }
+
+    html.dark,
+    body.dark {
+      /* Anodized Graphite & Matte Obsidian Hardware System */
+      --bg-canvas: #141518;
+      --surface-chassis: linear-gradient(155deg, #23252a 0%, #191a1e 100%);
+      --surface-flat: #1e2024;
+      --surface-well: #121316;
+      --surface-deep: #0b0c0e;
+
+      --text-primary: #f1f2f6;
+      --text-secondary: #a2a5b0;
+      --text-muted: #6d707b;
+
+      --accent-ink: #f1f2f6;
+      --accent-ink-hover: #ffffff;
+      --accent-ink-text: #121316;
+      --led-active: #5b9dff;
+      --led-glow: rgba(91, 157, 255, 0.45);
+      --led-soft: rgba(91, 157, 255, 0.16);
+      --led-emerald: #34d399;
+      --danger: #f87171;
+
+      --bezel-border: 1px solid rgba(255, 255, 255, 0.08);
+      --well-border: 1px solid rgba(255, 255, 255, 0.04);
+
+      --shadow-chassis:
+        14px 14px 30px rgba(4, 5, 7, 0.85),
+        -10px -10px 22px rgba(46, 49, 58, 0.42),
+        inset 0 1px 1px rgba(255, 255, 255, 0.09);
+
+      --shadow-keycap:
+        4px 4px 10px rgba(4, 5, 7, 0.85),
+        -3px -3px 8px rgba(48, 51, 60, 0.48),
+        inset 0 1px 0 rgba(255, 255, 255, 0.09);
+
+      --shadow-keycap-hover:
+        6px 6px 14px rgba(3, 4, 6, 0.9),
+        -4px -4px 10px rgba(52, 56, 66, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+
+      --shadow-keycap-pressed:
+        inset 3px 3px 8px rgba(4, 5, 7, 0.9),
+        inset -2px -2px 6px rgba(48, 51, 60, 0.4);
+
+      --shadow-well:
+        inset 6px 6px 14px rgba(4, 5, 7, 0.88),
+        inset -5px -5px 12px rgba(42, 45, 53, 0.42);
+
+      --shadow-well-sm:
+        inset 3px 3px 8px rgba(4, 5, 7, 0.88),
+        inset -3px -3px 7px rgba(42, 45, 53, 0.42);
+
+      --shadow-primary-btn:
+        5px 5px 12px rgba(3, 4, 6, 0.9),
+        -3px -3px 8px rgba(52, 55, 65, 0.5),
+        inset 0 1px 1px rgba(255, 255, 255, 0.6);
+
+      --sub-pill-bg: rgba(22, 23, 28, 0.94);
+      --sub-pill-border: rgba(255, 255, 255, 0.14);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--surface-deep); border-radius: 999px; }
+
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans JP", sans-serif;
+      min-height: 100vh;
+      padding: 18px 22px;
+      position: relative;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.28s ease, color 0.28s ease;
+    }
+
+    /* Soft Architectural Window Light Overlay */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: -25%;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(255, 255, 255, 0.32), transparent 48%),
+        repeating-linear-gradient(
+          -26deg,
+          rgba(0, 0, 0, 0.026) 0px,
+          rgba(0, 0, 0, 0.026) 52px,
+          rgba(255, 255, 255, 0.05) 104px,
+          rgba(0, 0, 0, 0.02) 168px
+        );
+      filter: blur(28px);
+    }
+
+    body.dark::before {
+      background:
+        radial-gradient(circle at 18% 12%, rgba(91, 157, 255, 0.06), transparent 45%),
+        repeating-linear-gradient(
+          -26deg,
+          rgba(0, 0, 0, 0.25) 0px,
+          rgba(0, 0, 0, 0.25) 52px,
+          rgba(255, 255, 255, 0.02) 104px,
+          rgba(0, 0, 0, 0.2) 168px
+        );
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 1540px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* 1. Top Precision Studio Header */
+    header {
+      background: var(--surface-chassis);
+      border: var(--bezel-border);
+      border-radius: 24px;
+      box-shadow: var(--shadow-chassis);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+
+    .hamburger-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: var(--surface-chassis);
+      border: var(--bezel-border);
+      box-shadow: var(--shadow-keycap);
+      color: var(--text-primary);
+      display: grid;
+      place-items: center;
+      font-size: 1.08rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.16s ease;
+    }
+
+    .hamburger-btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-keycap-hover); }
+    .hamburger-btn:active, .hamburger-btn.active { box-shadow: var(--shadow-keycap-pressed); transform: translateY(0.5px); }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: var(--surface-chassis);
+      border: 1.5px solid rgba(255, 255, 255, 0.8);
+      box-shadow: var(--shadow-keycap), var(--shadow-well-sm);
+      display: grid;
+      place-items: center;
+      font-family: "Noto Sans JP", sans-serif;
+      font-weight: 800;
+      font-size: 1.08rem;
+      color: var(--text-primary);
+    }
+
+    body.dark .brand-icon { border-color: rgba(255, 255, 255, 0.12); }
+
+    .brand-title {
+      font-size: 1.04rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .status-pill {
+      font-size: 0.71rem;
+      font-weight: 650;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface-well);
+      border: var(--well-border);
+      box-shadow: var(--shadow-well-sm);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .status-pill .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--led-emerald);
+      box-shadow: 0 0 8px var(--led-emerald);
+    }
+
+    .header-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .media-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      background: var(--surface-well);
+      border: var(--well-border);
+      box-shadow: var(--shadow-well-sm);
+      padding: 5px;
+      border-radius: 16px;
+    }
+
+    /* Tactile Keycap Buttons */
+    .btn, label.btn {
+      background: var(--surface-chassis);
+      color: var(--text-primary);
+      border: var(--bezel-border);
+      padding: 8px 14px;
+      border-radius: 12px;
+      box-shadow: var(--shadow-keycap);
+      font-family: inherit;
+      font-size: 0.79rem;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.15s ease, color 0.15s ease;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .btn:hover, label.btn:hover {
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-keycap-hover);
+    }
+
+    .btn:active, label.btn:active {
+      background: var(--surface-well);
+      box-shadow: var(--shadow-keycap-pressed);
+      transform: translateY(0.5px);
+    }
+
+    .btn.active {
+      background: var(--surface-well);
+      box-shadow: var(--shadow-keycap-pressed);
+      color: var(--led-active);
+      transform: translateY(0.5px);
+    }
+
+    .btn.primary {
+      background: linear-gradient(155deg, #2d3038 0%, #191b20 100%);
+      color: #f7f8fa;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: var(--shadow-primary-btn);
+    }
+
+    .btn.primary:hover {
+      background: linear-gradient(155deg, #363a44 0%, #1e2026 100%);
+    }
+
+    body.dark .btn.primary {
+      background: linear-gradient(155deg, #ffffff 0%, #dcdde2 100%);
+      color: #121316;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+    }
+
+    .icon-btn { width: 34px; height: 34px; padding: 0; justify-content: center; border-radius: 50%; }
+    input[type="file"] { display: none; }
+
+    /* Left Navigation Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 11, 14, 0.45);
+      backdrop-filter: blur(6px);
+      z-index: 90;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease;
+    }
+
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .left-drawer {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      bottom: 16px;
+      width: min(310px, calc(100vw - 32px));
+      background: var(--surface-chassis);
+      border-radius: 26px;
+      box-shadow: 0 30px 65px rgba(0, 0, 0, 0.48);
+      border: var(--bezel-border);
+      padding: 20px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow-y: auto;
+      transform: translateX(calc(-100% - 32px));
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .left-drawer.open { transform: translateX(0); }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(128, 128, 138, 0.16);
+    }
+
+    .drawer-section-title {
+      font-size: 0.67rem;
+      font-weight: 750;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      padding-left: 3px;
+    }
+
+    .drawer-nav { display: flex; flex-direction: column; gap: 9px; }
+
+    .drawer-item {
+      width: 100%;
+      background: var(--surface-chassis);
+      color: var(--text-primary);
+      border: var(--bezel-border);
+      border-radius: 14px;
+      box-shadow: var(--shadow-keycap);
+      padding: 11px 14px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 650;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .drawer-item:hover { transform: translateY(-1px); box-shadow: var(--shadow-keycap-hover); }
+
+    .drawer-card {
+      margin-top: auto;
+      background: var(--surface-well);
+      border: var(--well-border);
+      box-shadow: var(--shadow-well-sm);
+      border-radius: 18px;
+      padding: 13px 15px;
+      font-size: 0.77rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    /* 2. Two-Column Studio Grid */
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 396px;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 1080px) { main { grid-template-columns: 1fr; } }
+
+    .player-column {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Sculpted Chassis Stage Card */
+    .stage-card {
+      background: var(--surface-chassis);
+      border: var(--bezel-border);
+      border-radius: 28px;
+      box-shadow: var(--shadow-chassis);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Custom Precision Video Monitor */
+    .video-stage {
+      position: relative;
+      background: #0a0b0e;
+      border-radius: 20px;
+      box-shadow: var(--shadow-well);
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    .video-stage.drag-over {
+      outline: 2px dashed var(--led-active);
+      outline-offset: -6px;
+    }
+
+    .video-stage:fullscreen {
+      border-radius: 0;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #08090c;
+      cursor: pointer;
+      transition: object-fit 0.2s ease;
+    }
+
+    video.cover-fit {
+      object-fit: cover;
+    }
+
+    /* Top Monitor Telemetry HUD */
+    .monitor-hud-top {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 12;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .video-stage:hover .monitor-hud-top,
+    .video-stage.paused .monitor-hud-top {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .hud-chip {
+      pointer-events: auto;
+      background: rgba(16, 18, 22, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f3f4f8;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      max-width: 65%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .hud-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--led-active);
+      box-shadow: 0 0 8px var(--led-active);
+      flex-shrink: 0;
+    }
+
+    /* Center Action Feedback Toast (Play/Pause/Seek Ripple) */
+    .stage-toast {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.9);
+      background: rgba(16, 18, 22, 0.82);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      padding: 12px 18px;
+      border-radius: 18px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.92rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 18;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .stage-toast.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    /* Empty State Dropzone */
+    .empty-state {
+      position: absolute;
+      inset: 0;
+      background: var(--surface-well);
+      box-shadow: var(--shadow-well);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      color: var(--text-secondary);
+      text-align: center;
+      padding: 28px;
+      z-index: 14;
+    }
+
+    .empty-icon-pill {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: var(--surface-chassis);
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
+      box-shadow: var(--shadow-keycap), var(--shadow-well-sm);
+      display: grid;
+      place-items: center;
+      font-size: 1.75rem;
+    }
+
+    body.dark .empty-icon-pill { border-color: rgba(255, 255, 255, 0.12); }
+
+    code {
+      background: var(--surface-chassis);
+      border: var(--bezel-border);
+      box-shadow: var(--shadow-keycap);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.78em;
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* Interactive Subtitle Pill */
+    .subtitle-overlay {
+      position: absolute;
+      bottom: 72px;
+      left: 4%;
+      right: 4%;
+      display: flex;
+      justify-content: center;
+      z-index: 15;
+      pointer-events: none;
+      transition: bottom 0.22s ease;
+    }
+
+    .video-stage.controls-hidden .subtitle-overlay {
+      bottom: 24px;
+    }
+
+    .subtitle-box {
+      pointer-events: auto;
+      background: var(--sub-pill-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--text-primary);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--sub-pill-border);
+      padding: 10px 20px;
+      border-radius: 18px;
+      font-family: "Noto Sans JP", sans-serif;
+      font-size: clamp(1.15rem, 2.1vw, 1.65rem);
+      font-weight: 500;
+      line-height: 1.65;
+      max-width: 94%;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 4px;
+      transition: filter 0.2s ease;
+    }
+
+    .subtitle-box.blurred { filter: blur(9px); user-select: none; }
+    .subtitle-box.blurred:hover { filter: blur(0); }
+
+    .token {
+      padding: 2px 7px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
+    }
+
+    .token:hover { background: var(--led-soft); transform: translateY(-1px); }
+
+    .token.selected {
+      background: var(--accent-ink);
+      color: var(--accent-ink-text);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.28);
+    }
+
+    .highlight-pos .token[data-pos="助詞"] { text-decoration: underline 2px var(--led-active); font-weight: 700; }
+    .highlight-pos .token[data-pos="動詞"] { background: var(--led-soft); font-weight: 700; }
+    .highlight-pos .token[data-pos="名詞"] { font-weight: 750; }
+
+    /* Custom Precision Transport Bar Overlay */
+    .custom-player-bar {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      z-index: 16;
+      background: rgba(15, 17, 21, 0.84);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      border-radius: 16px;
+      padding: 8px 14px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.52);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .video-stage.controls-hidden .custom-player-bar {
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+    }
+
+    /* Interactive Scrubber Timeline with Cue Markers */
+    .scrubber-wrap {
+      position: relative;
+      height: 16px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .scrubber-track {
+      position: relative;
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      overflow: visible;
+      transition: height 0.14s ease;
+    }
+
+    .scrubber-wrap:hover .scrubber-track {
+      height: 7px;
+    }
+
+    .scrubber-buffer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 0%;
+      background: rgba(255, 255, 255, 0.28);
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .scrubber-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 0%;
+      background: linear-gradient(90deg, #3b82f6 0%, #60a5fa 100%);
+      border-radius: 999px;
+      box-shadow: 0 0 10px rgba(96, 165, 250, 0.65);
+      pointer-events: none;
+    }
+
+    .scrubber-thumb {
+      position: absolute;
+      top: 50%;
+      left: 0%;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.45), 0 2px 6px rgba(0, 0, 0, 0.6);
+      transform: translate(-50%, -50%) scale(0.85);
+      transition: transform 0.14s ease;
+      pointer-events: none;
+    }
+
+    .scrubber-wrap:hover .scrubber-thumb {
+      transform: translate(-50%, -50%) scale(1.1);
+    }
+
+    .cue-ticks-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .cue-tick {
+      position: absolute;
+      top: -2px;
+      bottom: -2px;
+      width: 2px;
+      background: rgba(255, 255, 255, 0.55);
+      border-radius: 2px;
+      transform: translateX(-50%);
+    }
+
+    .scrub-tooltip {
+      position: absolute;
+      bottom: 22px;
+      left: 0;
+      transform: translateX(-50%);
+      background: #0d0e12;
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 8px;
+      padding: 3px 8px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.68rem;
+      font-weight: 700;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    .scrubber-wrap:hover .scrub-tooltip {
+      opacity: 1;
+    }
+
+    /* Transport Control Row */
+    .transport-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      color: #f1f3f9;
+    }
+
+    .transport-left,
+    .transport-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .v-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #f3f4f6;
+      border-radius: 9px;
+      height: 30px;
+      padding: 0 9px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: background 0.14s ease, transform 0.12s ease, border-color 0.14s ease;
+    }
+
+    .v-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+
+    .v-btn:active {
+      transform: scale(0.95);
+    }
+
+    .v-btn.play-main {
+      background: #ffffff;
+      color: #111317;
+      border-color: #ffffff;
+      width: 34px;
+      padding: 0;
+      font-size: 0.85rem;
+    }
+
+    .v-btn.play-main:hover {
+      background: #e2e8f0;
+    }
+
+    .time-readout {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.73rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      padding: 0 6px;
+      letter-spacing: -0.02em;
+    }
+
+    .time-readout span {
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .vol-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 9px;
+      padding: 0 8px 0 4px;
+      height: 30px;
+    }
+
+    .vol-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 62px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .vol-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #ffffff;
+      cursor: pointer;
+    }
+
+    /* Dictionary Inspection Card */
+    .dict-popover {
+      position: absolute;
+      bottom: 138px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(420px, 92%);
+      background: var(--surface-chassis);
+      color: var(--text-primary);
+      border: var(--bezel-border);
+      border-radius: 22px;
+      padding: 18px 20px;
+      box-shadow: 0 26px 52px rgba(0, 0, 0, 0.55);
+      z-index: 25;
+      display: none;
+    }
+
+    .dict-popover.open { display: block; }
+
+    .dict-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid rgba(128, 128, 138, 0.16);
+    }
+
+    .dict-word { font-family: "Noto Sans JP", sans-serif; font-size: 1.55rem; font-weight: 800; }
+    .dict-reading { font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); margin-top: 2px; }
+    .dict-meta { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
+
+    .tag {
+      background: var(--surface-well);
+      border: var(--well-border);
+      box-shadow: var(--shadow-well-sm);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 650;
+      color: var(--text-secondary);
+    }
+
+    .dict-meanings {
+      background: var(--surface-well);
+      border: var(--well-border);
+      box-shadow: var(--shadow-well-sm);
+      border-radius: 14px;
+      padding: 11px 14px;
+      font-size: 0.89rem;
+      line-height: 1.55;
+      max-height: 120px;
+      overflow-y: auto;
+      margin-bottom: 12px;
+    }
+
+    .dict-actions { display: flex; justify-content: space-between; gap: 10px; }
+
+    /* Hardware Control Deck below Player */
+    .control-deck {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .control-cluster {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-well);
+      border: var(--well-border);
+      box-shadow: var(--shadow-well-sm);
+      padding: 6px 8px;
+      border-radius: 16px;
+    }
+
+    .cluster-label {
+      font-size: 0.65rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      padding: 0 6px;
+    }
+
+    .mini-btn {
+      background: var(--surface-chassis);
+      border: var(--bezel-border);
+      box-shadow: var(--shadow-keycap);
+      color: var(--text-primary);
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 700;
+      font-size: 0.73rem;
+      padding: 5px 9px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .mini-btn:hover { transform: translateY(-1px); }
+    .mini-btn:active { box-shadow: var(--shadow-keycap-pressed); transform: translateY(0.5px); }
+
+    .offset-display {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.76rem;
+      font-weight: 700;
+      min-width: 52px;
+      text-align: center;
+      color: var(--text-primary);
+    }
+
+    select.btn {
+      font-family: "JetBrains Mono", monospace;
+      appearance: none;
+      padding: 5px 11px;
+      font-size: 0.74rem;
+    }
+
+    /* 3. Right Inspector Sidebar */
+    .sidebar {
+      background: var(--surface-chassis);
+      border: var(--bezel-border);
+      border-radius: 28px;
+      box-shadow: var(--shadow-chassis);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      height: calc(100vh - 114px);
+      min-height: 540px;
+    }
+
+    .sidebar-header {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--surface-well);
+      border: var(--well-border);
+      box-shadow: var(--shadow-well-sm);
+      padding: 5px;
+      border-radius: 15px;
+    }
+
+    .tab {
+      padding: 8px 10px;
+      background: transparent;
+      border: none;
+      border-radius: 11px;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .tab.active {
+      background: var(--surface-chassis);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-keycap);
+    }
+
+    .search-box {
+      width: 100%;
+      background: var(--surface-well);
+      border: var(--well-border);
+      box-shadow: var(--shadow-well-sm);
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-family: inherit;
+      font-size: 0.79rem;
+      color: var(--text-primary);
+      outline: none;
+      transition: box-shadow 0.16s ease;
+    }
+
+    .search-box:focus {
+      box-shadow: var(--shadow-well-sm), 0 0 0 2px var(--led-soft);
+    }
+
+    .search-box::placeholder { color: var(--text-muted); }
+
+    .reading-well {
+      flex: 1;
+      background: var(--surface-well);
+      border: var(--well-border);
+      box-shadow: var(--shadow-well);
+      border-radius: 20px;
+      padding: 12px;
+      overflow-y: auto;
+    }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* Tactile Cue Cards inside Reading Well */
+    .cue-item {
+      padding: 11px 13px;
+      border-radius: 14px;
+      cursor: pointer;
+      margin-bottom: 9px;
+      font-family: "Noto Sans JP", sans-serif;
+      font-size: 0.89rem;
+      line-height: 1.56;
+      color: var(--text-secondary);
+      background: var(--surface-chassis);
+      border: var(--bezel-border);
+      box-shadow: var(--shadow-keycap);
+      position: relative;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
+    }
+
+    .cue-item:hover {
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-keycap-hover);
+      color: var(--text-primary);
+    }
+
+    .cue-item.active {
+      background: var(--surface-well);
+      box-shadow: var(--shadow-keycap-pressed);
+      color: var(--text-primary);
+      font-weight: 700;
+      padding-left: 16px;
+    }
+
+    .cue-item.active::before {
+      content: "";
+      position: absolute;
+      left: 6px;
+      top: 12px;
+      bottom: 12px;
+      width: 3px;
+      border-radius: 99px;
+      background: var(--led-active);
+      box-shadow: 0 0 8px var(--led-glow);
+    }
+
+    .cue-time {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.69rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .cue-item.active .cue-time { color: var(--led-active); }
+
+    .vocab-card {
+      background: var(--surface-chassis);
+      border: var(--bezel-border);
+      box-shadow: var(--shadow-keycap);
+      border-radius: 15px;
+      padding: 11px 13px;
+      margin-bottom: 10px;
+      font-size: 0.81rem;
+    }
+
+    .vocab-top { display: flex; justify-content: space-between; align-items: center; font-weight: 750; font-size: 1rem; margin-bottom: 2px; }
+    .vocab-sub { color: var(--text-secondary); font-weight: 650; font-size: 0.75rem; margin-bottom: 5px; }
+    .vocab-sentence { color: var(--text-secondary); font-size: 0.74rem; margin-top: 7px; padding-top: 6px; border-top: 1px solid rgba(128, 128, 138, 0.15); }
+
+    /* Compact Keyboard Reference Strip */
+    .shortcut-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 9px;
+      font-size: 0.7rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      padding: 8px 10px;
+      border-radius: 14px;
+      background: var(--surface-well);
+      border: var(--well-border);
+      box-shadow: var(--shadow-well-sm);
+    }
+
+    kbd {
+      background: var(--surface-chassis);
+      border: var(--bezel-border);
+      box-shadow: var(--shadow-keycap);
+      border-radius: 5px;
+      padding: 1px 6px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-right: 3px;
+    }
+
+    @media (max-width: 640px) {
+      .vol-slider { display: none; }
+      .subtitle-overlay { bottom: 68px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+<aside class="left-drawer" id="leftDrawer" aria-label="Studio Navigation">
+  <div class="drawer-header">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div class="brand-icon" style="width:36px;height:36px;font-size:0.95rem;">読</div>
+      <div>
+        <div style="font-weight:800;font-size:0.95rem;">Dokkai Studio</div>
+        <div style="font-size:0.71rem;color:var(--text-muted);">Workspace & Tools</div>
+      </div>
+    </div>
+    <button type="button" class="btn icon-btn" id="closeDrawerBtn" aria-label="Close Menu">✕</button>
+  </div>
+
+  <div>
+    <div class="drawer-section-title">Display</div>
+    <div class="drawer-nav">
+      <button type="button" class="drawer-item" id="drawerThemeBtn">
+        <span>🌗 Appearance Mode</span>
+        <span class="tag" id="drawerThemeStatus">Light</span>
+      </button>
+    </div>
+  </div>
+
+  <div>
+    <div class="drawer-section-title">Media Sources</div>
+    <div class="drawer-nav">
+      <button type="button" class="drawer-item" id="drawerVideoBtn">
+        <span>🎬 Load Local Video</span>
+      </button>
+      <button type="button" class="drawer-item" id="drawerSubBtn">
+        <span>📄 Load Subtitles (.srt/.vtt)</span>
+      </button>
+      <button type="button" class="drawer-item" id="drawerSampleBtn">
+        <span>✨ Load Sample Session</span>
+      </button>
+    </div>
+  </div>
+
+  <div>
+    <div class="drawer-section-title">Inspector Panels</div>
+    <div class="drawer-nav">
+      <button type="button" class="drawer-item" id="drawerTranscriptBtn">
+        <span>📜 Timeline Transcript</span>
+        <span class="tag" id="drawerCueBadge">0</span>
+      </button>
+      <button type="button" class="drawer-item" id="drawerVocabBtn">
+        <span>🔖 Vocabulary Deck</span>
+        <span class="tag" id="drawerVocabBadge">0</span>
+      </button>
+      <button type="button" class="drawer-item" id="drawerExportBtn">
+        <span>⬇️ Export Deck (JSON)</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="drawer-card">
+    <div style="font-weight:750;color:var(--text-primary);margin-bottom:3px;">Drag & Drop Ready</div>
+    Drop any video or <code>.srt</code>/<code>.vtt</code> file directly onto the monitor stage, or use <b>[</b> and <b>]</b> to jump between subtitle lines.
+  </div>
+</aside>
+
+<div class="app-shell">
+  <!-- Top Studio Bar -->
+  <header>
+    <div class="header-left">
+      <button type="button" class="hamburger-btn" id="menuToggleBtn" title="Open Workspace Menu" aria-label="Open Workspace Menu">☰</button>
+      <div class="brand-icon">読</div>
+      <div>
+        <div class="brand-title">Dokkai Studio</div>
+        <div class="brand-sub">Japanese Listening & Reading Workbench</div>
+      </div>
+      <span id="tokenizerStatus" class="status-pill"><span class="dot"></span>Parser Ready</span>
+    </div>
+
+    <div class="header-right">
+      <div class="media-group">
+        <label class="btn primary" for="videoInput">▶ Video</label>
+        <input type="file" id="videoInput" accept="video/*" />
+
+        <label class="btn" for="subInput">📄 Subtitles</label>
+        <input type="file" id="subInput" accept=".srt,.vtt" />
+
+        <button type="button" class="btn" id="demoBtn">✨ Sample</button>
+      </div>
+
+      <button type="button" class="btn" id="themeToggleBtn">🌙 Dark</button>
+    </div>
+  </header>
+
+  <!-- Main Studio Grid -->
+  <main>
+    <!-- Primary Media & Study Controls Column -->
+    <section class="player-column">
+      <div class="stage-card">
+        <div class="video-stage paused" id="videoStage">
+          <video id="videoPlayer" playsinline preload="metadata"></video>
+
+          <!-- Top Monitor Telemetry Bar -->
+          <div class="monitor-hud-top">
+            <div class="hud-chip" id="mediaTitleChip">
+              <span class="hud-dot"></span>
+              <span id="mediaTitleText">Sample Practice Session</span>
+            </div>
+            <div class="hud-chip" id="cueIndicatorChip" style="font-family:'JetBrains Mono',monospace;">
+              CUE 0 / 0
+            </div>
+          </div>
+
+          <!-- Center Feedback Toast -->
+          <div class="stage-toast" id="stageToast">▶ Play</div>
+
+          <!-- Empty State / Drag & Drop Zone -->
+          <div class="empty-state" id="emptyState">
+            <div class="empty-icon-pill">🎧</div>
+            <div style="font-weight:800;font-size:1.08rem;color:var(--text-primary);">Drop Video & Subtitles Here</div>
+            <div style="font-size:0.83rem;max-width:420px;line-height:1.6;">
+              Drag & drop a local video + <code>.srt</code>/<code>.vtt</code> file onto this stage, or launch a <b>Sample</b> session to test interactive word lookup.
+            </div>
+          </div>
+
+          <!-- Word Lookup Popover -->
+          <div class="dict-popover" id="dictPopover">
+            <div class="dict-header">
+              <div>
+                <div class="dict-word" id="dictSurface">—</div>
+                <div class="dict-reading" id="dictReading">—</div>
+              </div>
+              <button type="button" class="btn icon-btn" id="closePopoverBtn" aria-label="Close">✕</button>
+            </div>
+            <div class="dict-meta">
+              <span class="tag" id="dictBaseForm">Base: —</span>
+              <span class="tag" id="dictPos">POS: —</span>
+            </div>
+            <div class="dict-meanings" id="dictMeanings">Searching dictionary...</div>
+            <div class="dict-actions">
+              <button type="button" class="btn" id="saveVocabBtn">🔖 Save Card</button>
+              <button type="button" class="btn primary" id="resumeVideoBtn">▶ Resume</button>
+            </div>
+          </div>
+
+          <!-- Interactive Subtitle Overlay -->
+          <div class="subtitle-overlay">
+            <div class="subtitle-box" id="subtitleBox" style="display:none;"></div>
+          </div>
+
+          <!-- Custom Studio Transport Bar -->
+          <div class="custom-player-bar" id="customPlayerBar">
+            <div class="scrubber-wrap" id="scrubberWrap">
+              <div class="scrub-tooltip" id="scrubTooltip">00:00</div>
+              <div class="scrubber-track" id="scrubberTrack">
+                <div class="scrubber-buffer" id="scrubberBuffer"></div>
+                <div class="cue-ticks-layer" id="cueTicksLayer"></div>
+                <div class="scrubber-fill" id="scrubberFill"></div>
+                <div class="scrubber-thumb" id="scrubberThumb"></div>
+              </div>
+            </div>
+
+            <div class="transport-row">
+              <div class="transport-left">
+                <button type="button" class="v-btn play-main" id="playPauseBtn" title="Play / Pause (Space)">▶</button>
+                <button type="button" class="v-btn" id="prevCueBtn" title="Previous Subtitle Line ([)">⏮</button>
+                <button type="button" class="v-btn" id="replayCueBtn" title="Replay Current Line (A)">↺</button>
+                <button type="button" class="v-btn" id="nextCueBtn" title="Next Subtitle Line (])">⏭</button>
+                <button type="button" class="v-btn" id="skipBackBtn" title="Back 3s (←)">-3s</button>
+                <button type="button" class="v-btn" id="skipFwdBtn" title="Forward 3s (→)">+3s</button>
+                <div class="time-readout"><span id="curTimeText">00:00</span> / <span id="durTimeText" style="color:#94a3b8;font-weight:500;">00:00</span></div>
+              </div>
+
+              <div class="transport-right">
+                <div class="vol-group">
+                  <button type="button" class="v-btn" id="muteBtn" style="background:transparent;border:none;padding:0 4px;" title="Mute / Unmute (M)">🔊</button>
+                  <input type="range" class="vol-slider" id="volumeSlider" min="0" max="1" step="0.02" value="1" aria-label="Volume" />
+                </div>
+                <button type="button" class="v-btn" id="aspectFitBtn" title="Toggle Fit / Fill Crop">Fit</button>
+                <button type="button" class="v-btn" id="pipBtn" title="Picture-in-Picture">PiP</button>
+                <button type="button" class="v-btn" id="fullscreenBtn" title="Fullscreen (F)">⛶</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Integrated Two-Cluster Study Deck -->
+        <div class="control-deck">
+          <div class="control-cluster">
+            <span class="cluster-label">Study</span>
+            <button type="button" class="btn" id="loopLineBtn">🔁 Loop</button>
+            <button type="button" class="btn" id="autoPauseLineBtn">⏸ Auto-Pause</button>
+            <button type="button" class="btn" id="blurSubBtn">👁 Blur</button>
+            <button type="button" class="btn" id="posColorBtn">🎨 Grammar</button>
+          </div>
+
+          <div class="control-cluster">
+            <span class="cluster-label">Timing</span>
+            <button type="button" class="mini-btn" id="offsetMinusBtn">-0.5s</button>
+            <span class="offset-display" id="offsetDisplay">0.0s</span>
+            <button type="button" class="mini-btn" id="offsetPlusBtn">+0.5s</button>
+            <select class="btn" id="speedSelect" title="Playback speed">
+              <option value="0.75">0.75x</option>
+              <option value="0.85">0.85x</option>
+              <option value="1" selected>1.0x</option>
+              <option value="1.15">1.15x</option>
+              <option value="1.25">1.25x</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Inspector Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="tabs">
+          <button type="button" class="tab active" data-tab="transcriptTab">Transcript (<span id="cueCount">0</span>)</button>
+          <button type="button" class="tab" data-tab="vocabTab">Vocabulary (<span id="vocabCount">0</span>)</button>
+        </div>
+        <input type="search" class="search-box" id="inspectorFilter" placeholder="Filter transcript or saved words..." />
+      </div>
+
+      <div class="reading-well">
+        <div class="tab-content active" id="transcriptTab">
+          <div style="color:var(--text-secondary);font-size:0.83rem;padding:12px;line-height:1.58;">
+            No subtitles loaded yet. Import an <code>.srt</code> or <code>.vtt</code> file or click <b>Sample</b>.
+          </div>
+        </div>
+
+        <div class="tab-content" id="vocabTab">
+          <div style="display:flex;justify-content:space-between;margin-bottom:10px;gap:8px;">
+            <button type="button" class="btn" id="exportVocabBtn" style="font-size:0.75rem;padding:6px 11px;">⬇ Export JSON</button>
+            <button type="button" class="btn" id="clearVocabBtn" style="font-size:0.75rem;padding:6px 11px;color:var(--danger);">🗑 Clear All</button>
+          </div>
+          <div id="vocabList"></div>
+        </div>
+      </div>
+
+      <div class="shortcut-strip">
+        <span><kbd>Space</kbd>Play</span>
+        <span><kbd>[</kbd><kbd>]</kbd>Cue</span>
+        <span><kbd>A</kbd>Replay</span>
+        <span><kbd>R</kbd>Loop</span>
+        <span><kbd>F</kbd>Full</span>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+(function() {
+  var memStore = {};
+  function readStore(key, fallback) {
+    try {
+      if (window.localStorage) {
+        var v = window.localStorage.getItem(key);
+        if (v !== null) return v;
+      }
+    } catch (e) {}
+    return Object.prototype.hasOwnProperty.call(memStore, key) ? memStore[key] : fallback;
+  }
+
+  function writeStore(key, val) {
+    memStore[key] = String(val);
+    try {
+      if (window.localStorage) window.localStorage.setItem(key, String(val));
+    } catch (e) {}
+  }
+
+  function setDarkMode(isDark, persist) {
+    document.documentElement.classList.toggle("dark", isDark);
+    document.body.classList.toggle("dark", isDark);
+    var btn = document.getElementById("themeToggleBtn");
+    var drawerStatus = document.getElementById("drawerThemeStatus");
+    if (btn) btn.textContent = isDark ? "☀️ Light" : "🌙 Dark";
+    if (drawerStatus) drawerStatus.textContent = isDark ? "Dark" : "Light";
+    if (persist !== false) {
+      writeStore("dokkai_theme", isDark ? "dark" : "light");
+    }
+  }
+
+  function toggleDarkMode() {
+    var currentlyDark = document.body.classList.contains("dark") || document.documentElement.classList.contains("dark");
+    setDarkMode(!currentlyDark, true);
+  }
+
+  var urlTheme = null;
+  try {
+    urlTheme = new URLSearchParams(window.location.search).get("theme");
+  } catch (e) {}
+  var initialDark = urlTheme === "dark" || urlTheme === "light"
+    ? urlTheme === "dark"
+    : readStore("dokkai_theme", "light") === "dark";
+  setDarkMode(initialDark, false);
+
+  function openDrawer() {
+    document.getElementById("leftDrawer").classList.add("open");
+    document.getElementById("drawerBackdrop").classList.add("open");
+    document.getElementById("menuToggleBtn").classList.add("active");
+  }
+
+  function closeDrawer() {
+    document.getElementById("leftDrawer").classList.remove("open");
+    document.getElementById("drawerBackdrop").classList.remove("open");
+    document.getElementById("menuToggleBtn").classList.remove("active");
+  }
+
+  function toggleDrawer() {
+    var d = document.getElementById("leftDrawer");
+    if (d.classList.contains("open")) closeDrawer();
+    else openDrawer();
+  }
+
+  function switchTab(tabId) {
+    document.querySelectorAll(".tab, .tab-content").forEach(function(el) { el.classList.remove("active"); });
+    var tBtn = document.querySelector('.tab[data-tab="' + tabId + '"]');
+    var tBox = document.getElementById(tabId);
+    if (tBtn) tBtn.classList.add("active");
+    if (tBox) tBox.classList.add("active");
+    applyFilter();
+  }
+
+  var initialVocab = [];
+  try {
+    initialVocab = JSON.parse(readStore("nihongo_listen_vocab", "[]")) || [];
+  } catch (e) { initialVocab = []; }
+
+  var state = {
+    cues: [],
+    activeCueIndex: -1,
+    offset: 0,
+    loopLine: false,
+    autoPauseLine: false,
+    lastAutoPausedCue: -1,
+    blurSubs: false,
+    posColors: false,
+    wasPlayingBeforeLookup: false,
+    currentLookup: null,
+    savedVocab: initialVocab,
+    isScrubbing: false
+  };
+
+  var dictionary = {
+    "私": { reading: "わたし · watashi", pos: "Noun", meaning: "I, me" },
+    "僕": { reading: "ぼく · boku", pos: "Noun", meaning: "I, me (casual/masculine)" },
+    "毎日": { reading: "まいにち · mainichi", pos: "Noun", meaning: "every day" },
+    "アニメ": { reading: "あにめ · anime", pos: "Noun", meaning: "animation, anime" },
+    "日本語": { reading: "にほんご · nihongo", pos: "Noun", meaning: "Japanese language" },
+    "勉強": { reading: "べんきょう · benkyou", pos: "Noun", meaning: "study" },
+    "新しい": { reading: "あたらしい · atarashii", pos: "i-Adjective", meaning: "new" },
+    "言葉": { reading: "ことば · kotoba", pos: "Noun", meaning: "word, language, speech" },
+    "時": { reading: "とき · toki", pos: "Noun", meaning: "time, moment, when" },
+    "意味": { reading: "いみ · imi", pos: "Noun", meaning: "meaning, significance" },
+    "明日": { reading: "あした · ashita", pos: "Noun", meaning: "tomorrow" },
+    "一緒": { reading: "いっしょ · issho", pos: "Noun", meaning: "together" },
+    "練習": { reading: "れんしゅう · renshuu", pos: "Noun", meaning: "practice, training" },
+    "は": { reading: "は · wa", pos: "Particle", meaning: "topic marker particle" },
+    "が": { reading: "が · ga", pos: "Particle", meaning: "subject marker particle" },
+    "を": { reading: "を · o", pos: "Particle", meaning: "direct object marker particle" },
+    "に": { reading: "に · ni", pos: "Particle", meaning: "time / direction / target particle" },
+    "も": { reading: "も · mo", pos: "Particle", meaning: "also, too (particle)" },
+    "の": { reading: "の · no", pos: "Particle", meaning: "possessive / connecting particle" }
+  };
+
+  function escapeHtml(s) {
+    return String(s || "").replace(/[&<>"']/g, function(c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function parseTime(ts) {
+    var parts = ts.trim().replace(",", ".").split(":");
+    if (parts.length === 3) return Number(parts[0]) * 3600 + Number(parts[1]) * 60 + Number(parts[2]);
+    if (parts.length === 2) return Number(parts[0]) * 60 + Number(parts[1]);
+    return 0;
+  }
+
+  function fmtTime(sec) {
+    if (!isFinite(sec) || sec < 0) sec = 0;
+    var m = Math.floor(sec / 60);
+    var s = Math.floor(sec % 60);
+    return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+  }
+
+  var toastTimer = null;
+  function showToast(label) {
+    var toast = document.getElementById("stageToast");
+    toast.textContent = label;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() {
+      toast.classList.remove("show");
+    }, 650);
+  }
+
+  var idleTimer = null;
+  function bumpControlsActivity() {
+    var stage = document.getElementById("videoStage");
+    var vid = document.getElementById("videoPlayer");
+    stage.classList.remove("controls-hidden");
+    clearTimeout(idleTimer);
+    if (vid.src && !vid.paused && !state.isScrubbing) {
+      idleTimer = setTimeout(function() {
+        stage.classList.add("controls-hidden");
+      }, 2600);
+    }
+  }
+
+  function getTimelineDuration() {
+    var vid = document.getElementById("videoPlayer");
+    if (vid.src && isFinite(vid.duration) && vid.duration > 0) return vid.duration;
+    if (state.cues.length) return state.cues[state.cues.length - 1].end;
+    return 0;
+  }
+
+  function renderCueTicks() {
+    var layer = document.getElementById("cueTicksLayer");
+    var dur = getTimelineDuration();
+    if (!dur || !state.cues.length) {
+      layer.innerHTML = "";
+      return;
+    }
+    layer.innerHTML = state.cues.map(function(c) {
+      var pct = Math.min(100, Math.max(0, (c.start / dur) * 100));
+      return '<span class="cue-tick" style="left:' + pct.toFixed(2) + '%;"></span>';
+    }).join("");
+  }
+
+  function updatePlayerUI() {
+    var vid = document.getElementById("videoPlayer");
+    var stage = document.getElementById("videoStage");
+    var playBtn = document.getElementById("playPauseBtn");
+    var isPaused = !vid.src || vid.paused;
+    stage.classList.toggle("paused", isPaused);
+    playBtn.textContent = isPaused ? "▶" : "⏸";
+
+    var dur = getTimelineDuration();
+    var cur = vid.src ? vid.currentTime : (state.activeCueIndex >= 0 && state.cues[state.activeCueIndex] ? state.cues[state.activeCueIndex].start : 0);
+    var pct = dur > 0 ? Math.min(100, Math.max(0, (cur / dur) * 100)) : 0;
+
+    document.getElementById("scrubberFill").style.width = pct.toFixed(2) + "%";
+    document.getElementById("scrubberThumb").style.left = pct.toFixed(2) + "%";
+    document.getElementById("curTimeText").textContent = fmtTime(cur);
+    document.getElementById("durTimeText").textContent = fmtTime(dur);
+
+    var cueNum = state.activeCueIndex >= 0 ? (state.activeCueIndex + 1) : 0;
+    document.getElementById("cueIndicatorChip").textContent = "CUE " + cueNum + " / " + state.cues.length;
+  }
+
+  function togglePlayPause() {
+    var vid = document.getElementById("videoPlayer");
+    if (!vid.src) {
+      if (!state.cues.length) loadSample();
+      showToast("✨ Sample Mode");
+      return;
+    }
+    if (vid.paused) {
+      vid.play().catch(function() {});
+      showToast("▶ Play");
+    } else {
+      vid.pause();
+      showToast("⏸ Pause");
+    }
+    bumpControlsActivity();
+  }
+
+  function jumpToCue(index) {
+    if (!state.cues.length) return;
+    var clamped = Math.max(0, Math.min(state.cues.length - 1, index));
+    var cue = state.cues[clamped];
+    var vid = document.getElementById("videoPlayer");
+    state.activeCueIndex = clamped;
+    state.lastAutoPausedCue = -1;
+    renderActiveSubtitle(cue);
+    if (vid.src) {
+      vid.currentTime = Math.max(0, cue.start - state.offset + 0.02);
+    }
+    updatePlayerUI();
+    showToast("Cue #" + (clamped + 1));
+  }
+
+  function stepSeek(deltaSec) {
+    var vid = document.getElementById("videoPlayer");
+    if (!vid.src) return;
+    vid.currentTime = Math.max(0, Math.min(vid.duration || 0, vid.currentTime + deltaSec));
+    updatePlayerUI();
+    showToast((deltaSec > 0 ? "+" : "") + deltaSec + "s");
+    bumpControlsActivity();
+  }
+
+  function segmentLine(text) {
+    var keys = Object.keys(dictionary).sort(function(a, b) { return b.length - a.length; });
+    var tokens = [];
+    var i = 0;
+    while (i < text.length) {
+      var matched = null;
+      for (var k = 0; k < keys.length; k++) {
+        if (text.slice(i, i + keys[k].length) === keys[k]) {
+          matched = keys[k];
+          break;
+        }
+      }
+      if (matched) {
+        tokens.push({
+          surface: matched,
+          base: matched,
+          reading: dictionary[matched].reading,
+          pos: dictionary[matched].pos === "Particle" ? "助詞" : (dictionary[matched].pos === "Noun" ? "名詞" : "Word"),
+          meaning: dictionary[matched].meaning
+        });
+        i += matched.length;
+      } else {
+        var ch = text[i];
+        tokens.push({
+          surface: ch,
+          base: ch,
+          reading: ch,
+          pos: "Word",
+          meaning: "Character / kana segment: " + ch
+        });
+        i += 1;
+      }
+    }
+    return tokens;
+  }
+
+  function renderActiveSubtitle(cue) {
+    var box = document.getElementById("subtitleBox");
+    if (!cue) {
+      box.style.display = "none";
+      updatePlayerUI();
+      return;
+    }
+    var tokens = segmentLine(cue.text);
+    box.style.display = "flex";
+    box.innerHTML = "";
+    tokens.forEach(function(tok) {
+      var span = document.createElement("span");
+      span.className = "token";
+      span.textContent = tok.surface;
+      span.dataset.pos = tok.pos;
+      if (!/^[、。！？「」『』（）・\s.,!?]+$/.test(tok.surface)) {
+        span.addEventListener("click", function(ev) {
+          ev.stopPropagation();
+          box.querySelectorAll(".token").forEach(function(t) { t.classList.remove("selected"); });
+          span.classList.add("selected");
+          openLookup(tok, cue);
+        });
+      }
+      box.appendChild(span);
+    });
+
+    document.querySelectorAll("#transcriptTab .cue-item").forEach(function(el) {
+      var isAct = Number(el.dataset.idx) === cue.id;
+      el.classList.toggle("active", isAct);
+      if (isAct) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+    updatePlayerUI();
+  }
+
+  function openLookup(tok, cue) {
+    var vid = document.getElementById("videoPlayer");
+    if (vid.src && !vid.paused) {
+      state.wasPlayingBeforeLookup = true;
+      vid.pause();
+    }
+    document.getElementById("dictSurface").textContent = tok.surface;
+    document.getElementById("dictReading").textContent = tok.reading;
+    document.getElementById("dictBaseForm").textContent = "Base: " + tok.base;
+    document.getElementById("dictPos").textContent = "POS: " + tok.pos;
+    document.getElementById("dictMeanings").innerHTML = "<div><b>1.</b> " + escapeHtml(tok.meaning) + "</div>";
+    document.getElementById("dictPopover").classList.add("open");
+
+    state.currentLookup = {
+      surface: tok.surface,
+      base: tok.base,
+      reading: tok.reading,
+      meaning: tok.meaning,
+      sentence: cue.text,
+      time: fmtTime(cue.start)
+    };
+  }
+
+  function closeLookup(resume) {
+    document.getElementById("dictPopover").classList.remove("open");
+    document.querySelectorAll("#subtitleBox .token").forEach(function(t) { t.classList.remove("selected"); });
+    var vid = document.getElementById("videoPlayer");
+    if (resume && state.wasPlayingBeforeLookup && vid.src) vid.play().catch(function() {});
+    state.wasPlayingBeforeLookup = false;
+  }
+
+  function loadSubtitles(raw) {
+    var blocks = String(raw || "").replace(/\r/g, "").replace(/^WEBVTT.*\n+/i, "").trim().split(/\n\n+/);
+    var cues = [];
+    for (var i = 0; i < blocks.length; i++) {
+      var lines = blocks[i].split("\n").map(function(l) { return l.trim(); }).filter(Boolean);
+      var tIdx = lines.findIndex(function(l) { return l.indexOf("-->") !== -1; });
+      if (tIdx === -1) continue;
+      var range = lines[tIdx].split("-->");
+      if (range.length < 2) continue;
+      var text = lines.slice(tIdx + 1).join(" ").replace(/<[^>]+>/g, "").trim();
+      if (!text) continue;
+      cues.push({ id: cues.length, start: parseTime(range[0]), end: parseTime(range[1].trim().split(/\s+/)[0]), text: text });
+    }
+    state.cues = cues;
+    state.activeCueIndex = -1;
+    state.lastAutoPausedCue = -1;
+    document.getElementById("cueCount").textContent = cues.length;
+    document.getElementById("drawerCueBadge").textContent = cues.length;
+    renderCueTicks();
+    updatePlayerUI();
+
+    var tTab = document.getElementById("transcriptTab");
+    if (!cues.length) {
+      renderActiveSubtitle(null);
+      tTab.innerHTML = '<div style="color:var(--text-secondary);font-size:0.83rem;padding:12px;line-height:1.58;">No valid subtitle lines found in this file.</div>';
+      return;
+    }
+    tTab.innerHTML = cues.map(function(c, idx) {
+      return '<div class="cue-item" data-idx="' + idx + '">' +
+        '<div class="cue-time">' + fmtTime(c.start) + ' → ' + fmtTime(c.end) + '</div>' +
+        '<div class="cue-text">' + escapeHtml(c.text) + '</div>' +
+      '</div>';
+    }).join("");
+
+    tTab.querySelectorAll(".cue-item").forEach(function(el) {
+      el.addEventListener("click", function() {
+        var idx = Number(el.dataset.idx);
+        jumpToCue(idx);
+        var vid = document.getElementById("videoPlayer");
+        if (vid.src) vid.play().catch(function() {});
+      });
+    });
+    applyFilter();
+    var vidElCheck = document.getElementById("videoPlayer");
+    if (!vidElCheck.src && cues.length > 0) {
+      document.getElementById("emptyState").style.display = "none";
+      state.activeCueIndex = 0;
+      renderActiveSubtitle(cues[0]);
+    }
+  }
+
+  var currentVideoUrl = null;
+  function loadVideoFile(file) {
+    if (!file) return;
+    var vid = document.getElementById("videoPlayer");
+    if (currentVideoUrl) {
+      try { URL.revokeObjectURL(currentVideoUrl); } catch (e) {}
+    }
+    currentVideoUrl = URL.createObjectURL(file);
+    vid.src = currentVideoUrl;
+    document.getElementById("emptyState").style.display = "none";
+    document.getElementById("mediaTitleText").textContent = file.name;
+    showToast("🎬 Loaded");
+    bumpControlsActivity();
+  }
+
+  function loadSubFile(file) {
+    if (!file) return;
+    var r = new FileReader();
+    r.onload = function(ev) {
+      loadSubtitles((ev.target && ev.target.result) || "");
+      showToast("📄 Subtitles Ready");
+    };
+    r.readAsText(file);
+  }
+
+  function loadSample() {
+    var srt = [
+      "1\n00:00:00,000 --> 00:00:05,000\n私は毎日アニメを見ながら日本語を勉強しています。",
+      "2\n00:00:05,000 --> 00:00:10,000\n新しい言葉が分からない時は、クリックして意味を調べます。",
+      "3\n00:00:10,000 --> 00:00:15,000\n明日も一緒に練習しましょう！"
+    ].join("\n\n");
+    loadSubtitles(srt);
+    document.getElementById("emptyState").style.display = "none";
+    document.getElementById("mediaTitleText").textContent = "Sample Japanese Dialogue";
+    state.activeCueIndex = 0;
+    renderActiveSubtitle(state.cues[0]);
+  }
+
+  function renderVocab() {
+    document.getElementById("vocabCount").textContent = state.savedVocab.length;
+    document.getElementById("drawerVocabBadge").textContent = state.savedVocab.length;
+    var listEl = document.getElementById("vocabList");
+    if (!state.savedVocab.length) {
+      listEl.innerHTML = '<div style="color:var(--text-secondary);font-size:0.83rem;line-height:1.55;">Click any Japanese word in a subtitle and press <b>Save Card</b>.</div>';
+      return;
+    }
+    listEl.innerHTML = state.savedVocab.map(function(item, idx) {
+      return '<div class="vocab-card">' +
+        '<div class="vocab-top"><span>' + escapeHtml(item.surface) + '</span><button type="button" class="mini-btn" data-del="' + idx + '">✕</button></div>' +
+        '<div class="vocab-sub">' + escapeHtml(item.reading) + '</div>' +
+        '<div>' + escapeHtml(item.meaning) + '</div>' +
+        '<div class="vocab-sentence">[' + escapeHtml(item.time) + '] ' + escapeHtml(item.sentence) + '</div>' +
+      '</div>';
+    }).join("");
+
+    listEl.querySelectorAll("[data-del]").forEach(function(b) {
+      b.addEventListener("click", function() {
+        state.savedVocab.splice(Number(b.dataset.del), 1);
+        writeStore("nihongo_listen_vocab", JSON.stringify(state.savedVocab));
+        renderVocab();
+      });
+    });
+    applyFilter();
+  }
+
+  function applyFilter() {
+    var q = (document.getElementById("inspectorFilter").value || "").trim().toLowerCase();
+    document.querySelectorAll("#transcriptTab .cue-item").forEach(function(el) {
+      el.style.display = !q || el.textContent.toLowerCase().indexOf(q) !== -1 ? "" : "none";
+    });
+    document.querySelectorAll("#vocabList .vocab-card").forEach(function(el) {
+      el.style.display = !q || el.textContent.toLowerCase().indexOf(q) !== -1 ? "" : "none";
+    });
+  }
+
+  function exportVocab() {
+    var blob = new Blob([JSON.stringify(state.savedVocab, null, 2)], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "choukai_saved_vocab.json";
+    a.click();
+    setTimeout(function() {
+      try { URL.revokeObjectURL(url); } catch (e) {}
+    }, 1000);
+  }
+
+  /* Custom Player Transport Bindings */
+  var vidEl = document.getElementById("videoPlayer");
+  var stageEl = document.getElementById("videoStage");
+  var scrubWrap = document.getElementById("scrubberWrap");
+
+  vidEl.addEventListener("click", togglePlayPause);
+  vidEl.addEventListener("dblclick", function() {
+    document.getElementById("fullscreenBtn").click();
+  });
+
+  vidEl.addEventListener("loadedmetadata", function() {
+    renderCueTicks();
+    updatePlayerUI();
+  });
+
+  vidEl.addEventListener("play", function() {
+    updatePlayerUI();
+    bumpControlsActivity();
+  });
+
+  vidEl.addEventListener("pause", function() {
+    updatePlayerUI();
+    bumpControlsActivity();
+  });
+
+  vidEl.addEventListener("progress", function() {
+    if (!vidEl.duration || !vidEl.buffered.length) return;
+    var end = vidEl.buffered.end(vidEl.buffered.length - 1);
+    document.getElementById("scrubberBuffer").style.width = Math.min(100, (end / vidEl.duration) * 100).toFixed(2) + "%";
+  });
+
+  stageEl.addEventListener("mousemove", bumpControlsActivity);
+  stageEl.addEventListener("mouseleave", function() {
+    if (vidEl.src && !vidEl.paused && !state.isScrubbing) {
+      stageEl.classList.add("controls-hidden");
+    }
+  });
+
+  /* Drag & Drop Media onto Stage */
+  stageEl.addEventListener("dragover", function(e) {
+    e.preventDefault();
+    stageEl.classList.add("drag-over");
+  });
+  stageEl.addEventListener("dragleave", function() {
+    stageEl.classList.remove("drag-over");
+  });
+  stageEl.addEventListener("drop", function(e) {
+    e.preventDefault();
+    stageEl.classList.remove("drag-over");
+    var files = e.dataTransfer && e.dataTransfer.files;
+    if (!files || !files.length) return;
+    for (var i = 0; i < files.length; i++) {
+      var f = files[i];
+      if (/\.(srt|vtt)$/i.test(f.name)) loadSubFile(f);
+      else if (f.type.indexOf("video/") === 0 || /\.(mp4|mkv|webm|mov)$/i.test(f.name)) loadVideoFile(f);
+    }
+  });
+
+  /* Scrubber Pointer Scrubbing & Hover Preview */
+  function scrubFromClientX(clientX, commitSeek) {
+    var rect = scrubWrap.getBoundingClientRect();
+    if (!rect.width) return;
+    var ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    var dur = getTimelineDuration();
+    var targetSec = ratio * dur;
+
+    var tip = document.getElementById("scrubTooltip");
+    tip.style.left = (ratio * 100).toFixed(2) + "%";
+    tip.textContent = fmtTime(targetSec);
+
+    if (commitSeek) {
+      if (vidEl.src && isFinite(vidEl.duration)) {
+        vidEl.currentTime = targetSec;
+      } else if (state.cues.length) {
+        var idx = state.cues.findIndex(function(c) { return targetSec >= c.start && targetSec <= c.end; });
+        if (idx >= 0) jumpToCue(idx);
+      }
+      updatePlayerUI();
+    }
+  }
+
+  scrubWrap.addEventListener("mousemove", function(e) {
+    scrubFromClientX(e.clientX, state.isScrubbing);
+  });
+
+  scrubWrap.addEventListener("mousedown", function(e) {
+    state.isScrubbing = true;
+    scrubFromClientX(e.clientX, true);
+  });
+
+  window.addEventListener("mousemove", function(e) {
+    if (state.isScrubbing) scrubFromClientX(e.clientX, true);
+  });
+
+  window.addEventListener("mouseup", function() {
+    if (state.isScrubbing) {
+      state.isScrubbing = false;
+      bumpControlsActivity();
+    }
+  });
+
+  /* Transport Buttons */
+  document.getElementById("playPauseBtn").addEventListener("click", togglePlayPause);
+  document.getElementById("prevCueBtn").addEventListener("click", function() {
+    jumpToCue(state.activeCueIndex > 0 ? state.activeCueIndex - 1 : 0);
+  });
+  document.getElementById("replayCueBtn").addEventListener("click", function() {
+    jumpToCue(state.activeCueIndex >= 0 ? state.activeCueIndex : 0);
+  });
+  document.getElementById("nextCueBtn").addEventListener("click", function() {
+    jumpToCue(state.activeCueIndex + 1);
+  });
+  document.getElementById("skipBackBtn").addEventListener("click", function() { stepSeek(-3); });
+  document.getElementById("skipFwdBtn").addEventListener("click", function() { stepSeek(3); });
+
+  /* Volume & Mute */
+  var volSlider = document.getElementById("volumeSlider");
+  var muteBtn = document.getElementById("muteBtn");
+  function syncVolumeUI() {
+    var muted = vidEl.muted || vidEl.volume === 0;
+    muteBtn.textContent = muted ? "🔇" : (vidEl.volume < 0.5 ? "🔉" : "🔊");
+    volSlider.value = muted ? 0 : vidEl.volume;
+  }
+  muteBtn.addEventListener("click", function() {
+    vidEl.muted = !vidEl.muted;
+    syncVolumeUI();
+    showToast(vidEl.muted ? "🔇 Muted" : "🔊 Unmuted");
+  });
+  volSlider.addEventListener("input", function() {
+    vidEl.volume = Number(volSlider.value);
+    vidEl.muted = vidEl.volume === 0;
+    syncVolumeUI();
+  });
+
+  /* Fit/Crop, PiP, Fullscreen */
+  document.getElementById("aspectFitBtn").addEventListener("click", function(e) {
+    var isCover = vidEl.classList.toggle("cover-fit");
+    e.currentTarget.textContent = isCover ? "Fill" : "Fit";
+    showToast(isCover ? "Crop Fill" : "Original Fit");
+  });
+
+  document.getElementById("pipBtn").addEventListener("click", function() {
+    if (!vidEl.src || !document.pictureInPictureEnabled) return;
+    if (document.pictureInPictureElement) document.exitPictureInPicture();
+    else vidEl.requestPictureInPicture().catch(function() {});
+  });
+
+  document.getElementById("fullscreenBtn").addEventListener("click", function() {
+    if (!document.fullscreenElement) stageEl.requestFullscreen().catch(function() {});
+    else document.exitFullscreen().catch(function() {});
+  });
+
+  /* Keyboard Shortcuts */
+  document.addEventListener("keydown", function(e) {
+    var tag = (e.target && e.target.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if (e.code === "Space") { e.preventDefault(); togglePlayPause(); }
+    else if (e.code === "ArrowLeft") { e.preventDefault(); stepSeek(-3); }
+    else if (e.code === "ArrowRight") { e.preventDefault(); stepSeek(3); }
+    else if (e.key === "[" || e.key === "{") { jumpToCue(state.activeCueIndex > 0 ? state.activeCueIndex - 1 : 0); }
+    else if (e.key === "]" || e.key === "}") { jumpToCue(state.activeCueIndex + 1); }
+    else if (e.key === "a" || e.key === "A") { jumpToCue(state.activeCueIndex >= 0 ? state.activeCueIndex : 0); }
+    else if (e.key === "r" || e.key === "R") { document.getElementById("loopLineBtn").click(); }
+    else if (e.key === "h" || e.key === "H") { document.getElementById("blurSubBtn").click(); }
+    else if (e.key === "m" || e.key === "M") { muteBtn.click(); }
+    else if (e.key === "f" || e.key === "F") { document.getElementById("fullscreenBtn").click(); }
+  });
+
+  /* Drawer, Header & Study Control Bindings */
+  document.getElementById("inspectorFilter").addEventListener("input", applyFilter);
+  document.getElementById("menuToggleBtn").addEventListener("click", toggleDrawer);
+  document.getElementById("closeDrawerBtn").addEventListener("click", closeDrawer);
+  document.getElementById("drawerBackdrop").addEventListener("click", closeDrawer);
+  document.getElementById("themeToggleBtn").addEventListener("click", toggleDarkMode);
+  document.getElementById("drawerThemeBtn").addEventListener("click", toggleDarkMode);
+  document.getElementById("demoBtn").addEventListener("click", loadSample);
+  document.getElementById("drawerSampleBtn").addEventListener("click", function() { loadSample(); closeDrawer(); });
+  document.getElementById("drawerVideoBtn").addEventListener("click", function() { document.getElementById("videoInput").click(); closeDrawer(); });
+  document.getElementById("drawerSubBtn").addEventListener("click", function() { document.getElementById("subInput").click(); closeDrawer(); });
+  document.getElementById("drawerTranscriptBtn").addEventListener("click", function() { switchTab("transcriptTab"); closeDrawer(); });
+  document.getElementById("drawerVocabBtn").addEventListener("click", function() { switchTab("vocabTab"); closeDrawer(); });
+  document.getElementById("drawerExportBtn").addEventListener("click", function() { exportVocab(); closeDrawer(); });
+
+  document.getElementById("videoInput").addEventListener("change", function(e) {
+    var f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    loadVideoFile(f);
+  });
+
+  document.getElementById("subInput").addEventListener("change", function(e) {
+    var f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    loadSubFile(f);
+  });
+
+  document.getElementById("closePopoverBtn").addEventListener("click", function() { closeLookup(true); });
+  document.getElementById("resumeVideoBtn").addEventListener("click", function() { closeLookup(true); });
+
+  document.getElementById("saveVocabBtn").addEventListener("click", function() {
+    if (!state.currentLookup) return;
+    state.savedVocab.unshift(Object.assign({}, state.currentLookup));
+    writeStore("nihongo_listen_vocab", JSON.stringify(state.savedVocab));
+    renderVocab();
+    showToast("🔖 Saved");
+  });
+
+  document.getElementById("exportVocabBtn").addEventListener("click", exportVocab);
+  document.getElementById("clearVocabBtn").addEventListener("click", function() {
+    state.savedVocab = [];
+    writeStore("nihongo_listen_vocab", "[]");
+    renderVocab();
+  });
+
+  document.getElementById("loopLineBtn").addEventListener("click", function(e) {
+    state.loopLine = !state.loopLine;
+    e.currentTarget.classList.toggle("active", state.loopLine);
+    showToast(state.loopLine ? "🔁 Loop ON" : "🔁 Loop OFF");
+  });
+
+  document.getElementById("autoPauseLineBtn").addEventListener("click", function(e) {
+    state.autoPauseLine = !state.autoPauseLine;
+    state.lastAutoPausedCue = -1;
+    e.currentTarget.classList.toggle("active", state.autoPauseLine);
+    showToast(state.autoPauseLine ? "⏸ Auto-Pause ON" : "⏸ Auto-Pause OFF");
+  });
+
+  document.getElementById("blurSubBtn").addEventListener("click", function(e) {
+    state.blurSubs = !state.blurSubs;
+    document.getElementById("subtitleBox").classList.toggle("blurred", state.blurSubs);
+    e.currentTarget.classList.toggle("active", state.blurSubs);
+  });
+
+  document.getElementById("posColorBtn").addEventListener("click", function(e) {
+    state.posColors = !state.posColors;
+    document.getElementById("subtitleBox").classList.toggle("highlight-pos", state.posColors);
+    e.currentTarget.classList.toggle("active", state.posColors);
+  });
+
+  function shiftOffset(d) {
+    state.offset = Math.round((state.offset + d) * 10) / 10;
+    document.getElementById("offsetDisplay").textContent = (state.offset > 0 ? "+" : "") + state.offset.toFixed(1) + "s";
+  }
+
+  document.getElementById("offsetMinusBtn").addEventListener("click", function() { shiftOffset(-0.5); });
+  document.getElementById("offsetPlusBtn").addEventListener("click", function() { shiftOffset(0.5); });
+  document.getElementById("speedSelect").addEventListener("change", function(e) {
+    vidEl.playbackRate = Number(e.target.value);
+    showToast(e.target.value + "x Speed");
+  });
+
+  document.querySelectorAll(".tab").forEach(function(tab) {
+    tab.addEventListener("click", function() { switchTab(tab.dataset.tab); });
+  });
+
+  vidEl.addEventListener("timeupdate", function() {
+    updatePlayerUI();
+    if (!state.cues.length) return;
+    var t = vidEl.currentTime + state.offset;
+    if (state.loopLine && state.activeCueIndex >= 0) {
+      var cur = state.cues[state.activeCueIndex];
+      if (t >= cur.end) { vidEl.currentTime = Math.max(0, cur.start - state.offset); return; }
+    }
+    if (state.autoPauseLine && state.activeCueIndex >= 0) {
+      var cur2 = state.cues[state.activeCueIndex];
+      if (t >= cur2.end - 0.05 && state.lastAutoPausedCue !== cur2.id) {
+        state.lastAutoPausedCue = cur2.id;
+        vidEl.pause();
+        return;
+      }
+    }
+    var found = state.cues.findIndex(function(c) { return t >= c.start && t <= c.end; });
+    if (found !== state.activeCueIndex) {
+      state.activeCueIndex = found;
+      renderActiveSubtitle(found >= 0 ? state.cues[found] : null);
+    }
+  });
+
+  renderVocab();
+  updatePlayerUI();
+})();
+</script>
+</body>
+</html>

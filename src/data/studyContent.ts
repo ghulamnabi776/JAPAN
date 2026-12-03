@@ -1,14 +1,14 @@
 import type {
   ChoukaiTrack,
-  DokkaiPassage,
   HeroSlide,
   PillarCardMeta,
   TangoSubAppMeta,
 } from "../types/studio";
 import { SECTION_MEDIA } from "./scenes";
+export { DOKKAI_GENRES, DOKKAI_PASSAGES } from "./dokkaiStories";
 
 function resolveAssetPath(relPath: string): string {
-  const base = import.meta.env.BASE_URL || "/";
+  const base = import.meta.env?.BASE_URL || "/";
   const cleanBase = base.endsWith("/") ? base : `${base}/`;
   return `${cleanBase}${relPath.replace(/^\/+/, "")}`;
 }
@@ -19,13 +19,19 @@ export const BUNPO_SUBAPP = {
   badgeLabel: "Bunpo Studio",
 };
 
+export const CHOUKAI_SUBAPP = {
+  id: "choukai-workbench" as const,
+  url: resolveAssetPath("assets/aistudio/Dokkai-v11_04ba3676.html"),
+  badgeLabel: "Choukai Workbench",
+};
+
 export const TANGO_SUBAPPS: TangoSubAppMeta[] = [
   {
     id: "kanjikaku",
     title: "KANJIKAKU",
     jp: "漢字筆順 · かく漢字",
     subtitle: "N5–N3 stroke order, radicals & SRS",
-    image: SECTION_MEDIA.japaneseCastleMist,
+    image: SECTION_MEDIA.kanjikakuCalligraphy,
     url: resolveAssetPath("subapps/kanjikaku.html"),
     badgeJp: "漢字筆順辞典",
     badgeLabel: "KanjiKaku N5–N3",
@@ -35,124 +41,10 @@ export const TANGO_SUBAPPS: TangoSubAppMeta[] = [
     title: "CORE 2000",
     jp: "核心単語 · 2000語彙",
     subtitle: "2000 essential vocabulary lexicon",
-    image: SECTION_MEDIA.arashiyamaBambooDawn,
+    image: SECTION_MEDIA.core2000Flashcards,
     url: resolveAssetPath("subapps/core2000.html"),
     badgeJp: "核心単語",
     badgeLabel: "Core 2000 Lexicon",
-  },
-];
-
-export const DOKKAI_PASSAGES: DokkaiPassage[] = [
-  {
-    id: "d-1",
-    level: "N5",
-    titleJp: "京都の朝",
-    titleEn: "Morning in Kyoto",
-    image: SECTION_MEDIA.kyotoCourtyard,
-    sentences: [
-      {
-        jp: "日曜[にちよう]日[び]の朝[あさ]、わたしは六時[ろくじ]に起[お]きました。",
-        romaji: "Nichiyoubi no asa, watashi wa roku-ji ni okimashita.",
-        en: "On Sunday morning, I woke up at six o'clock.",
-        ur: "اتوار کی صبح میں چھ بجے جاگا۔",
-        sd: "آچر جي صبح جو مان ڇھين بجي اٿيس.",
-      },
-      {
-        jp: "外[そと]はまだ涼[すず]しくて、とても静[しず]かでした。",
-        romaji: "Soto wa mada suzushikute, totemo shizuka deshita.",
-        en: "Outside it was still cool and very quiet.",
-        ur: "باہر ابھی خنکی تھی اور بہت خاموشی تھی۔",
-        sd: "ٻاهر اڃا ٿڌڪار ۽ تمام گهڻي خاموشي هئي.",
-      },
-      {
-        jp: "近[ちか]くの神社[じんじゃ]まで歩[ある]いて、温[あたた]かいお茶[ちゃ]を飲[の]みました。",
-        romaji: "Chikaku no jinja made aruite, atatakai ocha wo nomimashita.",
-        en: "I walked to a nearby shrine and drank warm green tea.",
-        ur: "میں قریبی مندر تک پیدل گیا اور گرم سبز چائے پی۔",
-        sd: "مان ويجهي مندر تائين پنڌ ويس ۽ گرم سائي چانهه پيتم.",
-      },
-    ],
-    question: "What did the writer do after walking to the shrine?",
-    options: [
-      "Slept until noon",
-      "Drank warm green tea",
-      "Boarded a Shinkansen",
-    ],
-    answerIndex: 1,
-  },
-  {
-    id: "d-2",
-    level: "N5",
-    titleJp: "駅のカフェ",
-    titleEn: "Café by the Station",
-    image: SECTION_MEDIA.kyotoUmbrellaRain,
-    sentences: [
-      {
-        jp: "駅前[えきまえ]に小[ちい]さくてきれいなカフェがあります。",
-        romaji: "Ekimae ni chiisakute kirei na kafe ga arimasu.",
-        en: "There is a small and pretty café in front of the station.",
-        ur: "اسٹیشن کے سامنے ایک چھوٹا اور خوبصورت کیفے ہے۔",
-        sd: "اسٽيشن جي سامهون هڪ ننڍڙو ۽ سهڻو ڪيفي آهي.",
-      },
-      {
-        jp: "わたしは毎週[まいしゅう]金曜日[きんようび]にそこで日本語[にほんご]の本[ほん]を読[よ]みます。",
-        romaji:
-          "Watashi wa maishuu kinyoubi ni soko de Nihongo no hon wo yomimasu.",
-        en: "Every Friday I read a Japanese book there.",
-        ur: "میں ہر جمعہ وہاں جاپانی کتاب پڑھتا ہوں۔",
-        sd: "مان هر جمعي تي اتي جاپاني ڪتاب پڙهندو آهيان.",
-      },
-      {
-        jp: "今日[きょう]はコーヒーとケーキを注文[ちゅうもん]しました。",
-        romaji: "Kyou wa koohii to keeki wo chuumon shimashita.",
-        en: "Today I ordered coffee and cake.",
-        ur: "آج میں نے کافی اور کیک منگوایا۔",
-        sd: "اڄ مون ڪافي ۽ ڪيڪ آرڊر ڪيو.",
-      },
-    ],
-    question: "How often does the writer read a Japanese book at the café?",
-    options: ["Every Monday", "Once a year", "Every Friday"],
-    answerIndex: 2,
-  },
-  {
-    id: "d-3",
-    level: "N4",
-    titleJp: "雨の日の約束",
-    titleEn: "Rainy Day Promise",
-    image: SECTION_MEDIA.sakuraPagoda,
-    sentences: [
-      {
-        jp: "朝[あさ]から雨[あめ]が降[ふ]っていましたが、友達[ともだち]と会[あ]う約束[やくそく]をしていました。",
-        romaji:
-          "Asa kara ame ga futte imashita ga, tomodachi to au yakusoku wo shite imashita.",
-        en: "It had been raining since morning, yet I had a promise to meet a friend.",
-        ur: "صبح سے بارش ہو رہی تھی لیکن دوست سے ملنے کا وعدہ تھا۔",
-        sd: "صبح کان مينهن وسندو رهيو هو پر دوست سان ملڻ جو واعدو هوم.",
-      },
-      {
-        jp: "赤[あか]い傘[かさ]をさして、駅[えき]の西口[にしぐち]で十分[じゅっぷん]ぐらい待[ま]ちました。",
-        romaji:
-          "Akai kasa wo sashite, eki no nishiguchi de juppun gurai machimashita.",
-        en: "Holding a red umbrella, I waited about ten minutes at the west exit.",
-        ur: "لال چھتری لیے میں نے اسٹیشن کے مغربی دروازے پر دس منٹ انتظار کیا۔",
-        sd: "ڳاڙهي ڇتري کڻي اسٽيشن جي اولھ دروازي وٽ ڏھ منٽ انتظار ڪيم.",
-      },
-      {
-        jp: "二人[ふたり]で美術館[びじゅつかん]へ行[い]ったおかげで、雨[あめ]の日[ひ]も楽[たの]しくなりました。",
-        romaji:
-          "Futari de bijutsukan e itta okage de, ame no hi mo tanoshiku narimashita.",
-        en: "Thanks to visiting the art museum together, even the rainy day became joyful.",
-        ur: "اکٹھے آرٹ میوزیم جانے کی بدولت بارش کا دن بھی خوشگوار ہو گیا۔",
-        sd: "گڏجي آرٽ ميوزيم وڃڻ جي ڪري مينهن وارو ڏينهن به خوشگوار ٿي ويو.",
-      },
-    ],
-    question: "Where did the narrator wait for their friend?",
-    options: [
-      "At the station's west exit",
-      "Inside the art museum",
-      "At a library entrance",
-    ],
-    answerIndex: 0,
   },
 ];
 
@@ -245,28 +137,28 @@ export const PILLAR_CARDS: PillarCardMeta[] = [
     title: "BUNPO",
     jp: "文法 · ぶんぽう",
     subtitle: "Complete N5 & N4 Japanese studio",
-    image: SECTION_MEDIA.kyotoCanopy,
+    image: SECTION_MEDIA.bunpoGrammar,
   },
   {
     id: "tango",
     title: "TANGO",
     jp: "単語 · たんご",
     subtitle: "Essential words, kanji & audio",
-    image: SECTION_MEDIA.japaneseCastleMist,
+    image: SECTION_MEDIA.tangoVocabulary,
   },
   {
     id: "dokkai",
     title: "DOKKAI",
     jp: "読解 · どっかい",
-    subtitle: "Kyoto stories & furigana reading",
-    image: SECTION_MEDIA.sakuraPagoda,
+    subtitle: "300 N5–N3 anime stories · Shinobi reader",
+    image: SECTION_MEDIA.dokkaiReading,
   },
   {
     id: "choukai",
     title: "CHOUKAI",
     jp: "聴解 · ちょうかい",
-    subtitle: "Spoken Japanese ear training",
-    image: SECTION_MEDIA.kyotoUmbrellaRain,
+    subtitle: "Video & subtitle listening workbench",
+    image: SECTION_MEDIA.choukaiListening,
   },
 ];
 

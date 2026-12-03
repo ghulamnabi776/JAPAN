@@ -46,10 +46,13 @@ export function QuickSearchModal({
             alignItems: "center",
             gap: "0.75rem",
             padding: "0.9rem 1.1rem",
-            borderBottom: "1px solid rgba(255,255,255,0.09)",
+            borderBottom: "1px solid var(--lj-border)",
           }}
         >
-          <Search className="h-4 w-4 shrink-0" style={{ color: "#D95B38" }} />
+          <Search
+            className="h-4 w-4 shrink-0"
+            style={{ color: "var(--lj-accent)" }}
+          />
           <input
             type="text"
             autoFocus
@@ -61,7 +64,7 @@ export function QuickSearchModal({
               background: "transparent",
               border: "none",
               outline: "none",
-              color: "#FFFFFF",
+              color: "var(--lj-text)",
               fontSize: "0.9rem",
             }}
           />
@@ -79,7 +82,7 @@ export function QuickSearchModal({
           {results.length === 0 ? (
             <div
               className="py-8 text-center text-xs"
-              style={{ color: "rgba(226,232,240,0.65)" }}
+              style={{ color: "var(--lj-muted)" }}
             >
               No matching grammar rules found for &ldquo;{query}&rdquo;.
             </div>
@@ -89,7 +92,7 @@ export function QuickSearchModal({
                 key={rule.id}
                 type="button"
                 onClick={() => onSelectRule(rule.id)}
-                className="hover:bg-white/[0.06] transition-colors"
+                className="transition-colors hover:bg-slate-100 dark:hover:bg-white/[0.08]"
                 style={{
                   cursor: "pointer",
                   width: "100%",
@@ -100,17 +103,17 @@ export function QuickSearchModal({
                   gap: "1rem",
                   padding: "0.7rem 0.85rem",
                   borderRadius: "0.6rem",
-                  color: "#F1F5F9",
+                  color: "var(--lj-text)",
                 }}
               >
                 <div>
-                  <div className="text-sm font-semibold text-white">
+                  <div
+                    className="text-sm font-semibold"
+                    style={{ color: "var(--lj-text)" }}
+                  >
                     {formatCleanPattern(rule.pattern)}
                   </div>
-                  <div
-                    className="text-xs"
-                    style={{ color: "rgba(226,232,240,0.68)" }}
-                  >
+                  <div className="text-xs" style={{ color: "var(--lj-muted)" }}>
                     {rule.meaning}
                   </div>
                 </div>
@@ -118,7 +121,7 @@ export function QuickSearchModal({
                   style={{
                     fontSize: "11px",
                     fontWeight: 700,
-                    color: "#D95B38",
+                    color: "var(--lj-accent)",
                   }}
                 >
                   {rule.level}

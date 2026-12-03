@@ -7,6 +7,7 @@ export interface StudioAudioEngine {
   playSwipe: (stepIdx: number, dir: number) => void;
   playEnterPortal: () => void;
   playUiTap: (isPrimary?: boolean) => void;
+  playGlitchPulse: () => void;
   setMuted: (nextMuted: boolean, inIntro?: boolean, elapsedSec?: number) => string;
   getState: () => string;
   isMuted: () => boolean;
@@ -127,6 +128,7 @@ export function getPS5AudioEngine(): StudioAudioEngine | null {
   let logoWavUrl: string | null = null;
   let muted = false;
   let noteStep = 0;
+  let fadeGeneration = 0;
 
   try {
     const saved = localStorage.getItem(UI_SOUND_STORAGE_KEY);
@@ -139,7 +141,7 @@ export function getPS5AudioEngine(): StudioAudioEngine | null {
     if (logoWavUrl || !OfflineCtx) return logoWavUrl;
     try {
       const sr = 22050;
-      const dur = 6.2;
+      const dur = 20.6;
       const off = new OfflineCtx(2, Math.floor(sr * dur), sr);
       const master = off.createGain();
       master.gain.value = 0.88;
@@ -148,9 +150,9 @@ export function getPS5AudioEngine(): StudioAudioEngine | null {
       const echo = off.createGain();
       echo.gain.value = 1;
       const dly = off.createDelay(1.0);
-      dly.delayTime.value = 0.32;
+      dly.delayTime.value = 0.34;
       const fb = off.createGain();
-      fb.gain.value = 0.34;
+      fb.gain.value = 0.36;
       const damp = off.createBiquadFilter();
       damp.type = "lowpass";
       damp.frequency.value = 2100;
@@ -174,7 +176,7 @@ export function getPS5AudioEngine(): StudioAudioEngine | null {
         o.type = type;
         o.frequency.setValueAtTime(freq, t);
         g.gain.setValueAtTime(0.0001, t);
-        g.gain.linearRampToValueAtTime(pk, t + Math.min(0.06, d * 0.2));
+        g.gain.linearRampToValueAtTime(pk, t + Math.min(0.08, d * 0.22));
         g.gain.exponentialRampToValueAtTime(0.0001, t + d);
         o.connect(g);
         g.connect(echo);
@@ -197,7 +199,7 @@ export function getPS5AudioEngine(): StudioAudioEngine | null {
         src.buffer = b;
         const fl = off.createBiquadFilter();
         fl.type = "bandpass";
-        fl.Q.value = 1.4;
+        fl.Q.value = 1.35;
         fl.frequency.setValueAtTime(f0, t);
         fl.frequency.exponentialRampToValueAtTime(f1, t + d);
         const g = off.createGain();
@@ -211,60 +213,86 @@ export function getPS5AudioEngine(): StudioAudioEngine | null {
         src.stop(t + d + 0.03);
       };
 
-      // Warm soft pad bed throughout logo reveal
-      [146.83, 220.0].forEach((f, idx) => {
+      // Warm evolving atmospheric pad spanning 0s -> 20.5s
+      [146.83, 220.0, 293.66].forEach((f, idx) => {
         const o = off.createOscillator();
         const g = off.createGain();
         o.type = "sine";
         o.frequency.setValueAtTime(f, 0);
         g.gain.setValueAtTime(0.0001, 0);
-        g.gain.linearRampToValueAtTime(idx === 0 ? 0.034 : 0.024, 0.95);
-        g.gain.linearRampToValueAtTime(0.02, 4.9);
-        g.gain.exponentialRampToValueAtTime(0.0001, 6.1);
+        g.gain.linearRampToValueAtTime(
+          idx === 0 ? 0.034 : idx === 1 ? 0.022 : 0.012,
+          1.4
+        );
+        g.gain.linearRampToValueAtTime(
+          idx === 0 ? 0.042 : 0.026,
+          15.8
+        );
+        g.gain.exponentialRampToValueAtTime(0.0001, 20.4);
         o.connect(g);
         g.connect(master);
         o.start(0);
-        o.stop(6.15);
+        o.stop(20.5);
       });
 
-      // Phase 1: Diamond unfold & Torii reveal
-      whoosh(0.02, 1.84, 180, 880, 0.046);
-      tone(293.66, 0.14, 2.2, 0.044);
-      tone(440.0, 0.56, 2.2, 0.042);
-      tone(587.33, 0.98, 2.2, 0.044);
-      tone(880.0, 1.4, 2.2, 0.036);
+      // Phase 1 & 2 (0.0s - 4.9s): Single Comet ("IT STARTED WITH AN IDEA" -> "A SIMPLE THOUGHT")
+      whoosh(0.12, 2.2, 160, 540, 0.035);
+      tone(293.66, 0.25, 2.4, 0.04);
+      tone(440.0, 1.45, 2.2, 0.034);
+      whoosh(2.6, 2.0, 220, 720, 0.038);
+      tone(587.33, 2.75, 2.3, 0.04);
+      tone(659.25, 3.85, 1.9, 0.03);
 
-      // Phase 2: Kanji Seal Lock
+      // Phase 3 (4.8s - 8.8s): 9-Ribbon Fountain Burst ("WHICH EVOLVED INTO MANY") + gentle rhythmic synth pulse
+      whoosh(4.8, 2.0, 240, 1180, 0.052);
+      const pulseNotes = [587.33, 739.99, 880.0, 987.77, 1174.66, 880.0, 1174.66, 1318.51];
+      pulseNotes.forEach((pf, idx) => {
+        tone(pf, 4.9 + idx * 0.46, 1.5, 0.034);
+        tone(pf * 0.5, 4.9 + idx * 0.46, 0.9, 0.018, "triangle");
+      });
+
+      // Phase 4 (8.5s - 13.0s): 3D Geometric Lattice Zoom ("AND WENT VIRAL")
+      whoosh(8.6, 2.8, 300, 1480, 0.044);
+      [440.0, 659.25, 880.0, 1108.73, 1318.51, 1479.98, 1318.51, 1760.0].forEach(
+        (pf, idx) => {
+          tone(pf, 8.7 + idx * 0.52, 1.5, 0.032);
+        }
+      );
+
+      // Phase 5 (12.8s - 15.0s): High-Speed Horizontal Streaks ("ALL OVER THE WEB")
+      whoosh(12.85, 1.45, 360, 2250, 0.058);
+      tone(1174.66, 12.95, 1.5, 0.036);
+      tone(1760.0, 13.35, 1.4, 0.026);
+
+      // Phase 6 (14.7s - 19.5s): Vertical Rain Rays -> Liquid Morph -> NIHONGO Reveal
+      [14.75, 14.95, 15.15, 15.35].forEach((rt, idx) => {
+        tone(1174.66 + idx * 140, rt, 1.2, 0.022);
+      });
+      whoosh(15.2, 1.15, 480, 1650, 0.036);
+
+      // Deep cinematic sub-bass drop + warm resonant chord on NIHONGO draw-in (15.55s)
       const sub = off.createOscillator();
       const sg = off.createGain();
       sub.type = "sine";
-      sub.frequency.setValueAtTime(94, 1.87);
-      sub.frequency.exponentialRampToValueAtTime(38, 2.75);
-      sg.gain.setValueAtTime(0.0001, 1.87);
-      sg.gain.linearRampToValueAtTime(0.24, 1.91);
-      sg.gain.exponentialRampToValueAtTime(0.0001, 2.86);
+      sub.frequency.setValueAtTime(92, 15.55);
+      sub.frequency.exponentialRampToValueAtTime(36, 16.85);
+      sg.gain.setValueAtTime(0.0001, 15.55);
+      sg.gain.linearRampToValueAtTime(0.24, 15.6);
+      sg.gain.exponentialRampToValueAtTime(0.0001, 17.1);
       sub.connect(sg);
       sg.connect(master);
-      sub.start(1.87);
-      sub.stop(2.9);
+      sub.start(15.55);
+      sub.stop(17.15);
 
-      tone(293.66, 1.88, 2.9, 0.056, "triangle");
-      tone(587.33, 1.9, 2.9, 0.06);
-      tone(739.99, 1.96, 3.0, 0.048);
-      tone(880.0, 2.02, 3.0, 0.046);
-      tone(1318.51, 2.1, 3.1, 0.034);
+      tone(293.66, 15.58, 3.8, 0.052, "triangle");
+      tone(587.33, 15.6, 3.8, 0.056);
+      tone(739.99, 15.68, 3.8, 0.044);
+      tone(880.0, 15.78, 3.8, 0.042);
+      tone(1318.51, 15.92, 3.7, 0.03);
 
-      // Phase 3: NIHONGO STUDIO reveal shimmer
-      whoosh(2.58, 0.72, 540, 1780, 0.026);
-      tone(880.0, 2.68, 2.0, 0.032);
-      tone(987.77, 2.82, 2.0, 0.028);
-      tone(1174.66, 3.0, 2.1, 0.034);
-      tone(739.99, 3.3, 2.1, 0.024);
-      tone(1479.98, 3.3, 2.2, 0.028);
-      tone(1760.0, 3.68, 1.9, 0.018);
-
-      // Warp transition
-      whoosh(5.05, 0.85, 250, 1320, 0.046);
+      // Soft atmospheric micro-shimmer as slow glitch starts (18.4s)
+      whoosh(18.35, 0.22, 1100, 2800, 0.015);
+      tone(1479.98, 18.4, 0.85, 0.012);
 
       const rendered = await off.startRendering();
       logoWavUrl = encodeWavBlob(rendered);
@@ -473,6 +501,7 @@ export function getPS5AudioEngine(): StudioAudioEngine | null {
     ambientActive = false;
     window.clearInterval(sparkleTimer);
     sparkleTimer = 0;
+    const myGen = ++fadeGeneration;
 
     if (logoAudioEl && !logoAudioEl.paused) {
       try {
@@ -480,12 +509,14 @@ export function getPS5AudioEngine(): StudioAudioEngine | null {
         const startVol = el.volume;
         const t0 = performance.now();
         const fadeStep = () => {
+          if (fadeGeneration !== myGen) return;
           const p = Math.min(1, (performance.now() - t0) / (fadeSec * 1000));
           el.volume = Math.max(0, startVol * (1 - p));
           if (p < 1) requestAnimationFrame(fadeStep);
-          else {
+          else if (fadeGeneration === myGen) {
             el.pause();
             el.currentTime = 0;
+            el.volume = 0.88;
           }
         };
         requestAnimationFrame(fadeStep);
@@ -540,78 +571,64 @@ export function getPS5AudioEngine(): StudioAudioEngine | null {
     } catch {
       // Ignore
     }
-    if (elapsed < 0.25) {
-      playLogoTone(293.66, now + Math.max(0.02, 0.14 - elapsed), 2.2, 0.044);
-    }
-    if (elapsed < 0.65) {
-      playLogoTone(440.0, now + Math.max(0.02, 0.56 - elapsed), 2.2, 0.042);
-    }
-    if (elapsed < 1.05) {
-      playLogoTone(587.33, now + Math.max(0.02, 0.98 - elapsed), 2.2, 0.044);
-    }
-    if (elapsed < 1.48) {
-      playAirBrush(
-        now,
-        Math.max(0.4, 1.84 - elapsed),
-        180,
-        880,
-        0.044,
-        logoMaster
-      );
-      playLogoTone(880.0, now + Math.max(0.02, 1.4 - elapsed), 2.2, 0.036);
-    }
-    if (elapsed < 2.15) {
-      const tLock = now + Math.max(0.02, 1.88 - elapsed);
+
+    const sched = (atSec: number, fn: (when: number) => void) => {
+      if (elapsed <= atSec + 0.25) {
+        fn(now + Math.max(0.02, atSec - elapsed));
+      }
+    };
+
+    sched(0.15, (w) => {
+      playAirBrush(w, 2.2, 160, 540, 0.035, logoMaster);
+      playLogoTone(293.66, w + 0.1, 2.4, 0.04);
+    });
+    sched(1.45, (w) => playLogoTone(440.0, w, 2.2, 0.034));
+    sched(2.65, (w) => {
+      playAirBrush(w, 2.0, 220, 720, 0.038, logoMaster);
+      playLogoTone(587.33, w + 0.1, 2.3, 0.04);
+    });
+    sched(4.8, (w) => {
+      playAirBrush(w, 2.0, 240, 1180, 0.052, logoMaster);
+      playLogoTone(587.33, w + 0.1, 1.5, 0.036);
+      playLogoTone(739.99, w + 0.56, 1.5, 0.036);
+      playLogoTone(880.0, w + 1.02, 1.5, 0.036);
+      playLogoTone(1174.66, w + 1.5, 1.5, 0.032);
+    });
+    sched(8.6, (w) => {
+      playAirBrush(w, 2.8, 300, 1480, 0.044, logoMaster);
+      playLogoTone(440.0, w + 0.1, 1.6, 0.034, "triangle");
+      playLogoTone(659.25, w + 0.62, 1.5, 0.034);
+      playLogoTone(880.0, w + 1.15, 1.6, 0.036);
+      playLogoTone(1108.73, w + 1.68, 1.6, 0.032);
+      playLogoTone(1318.51, w + 2.2, 1.7, 0.03);
+    });
+    sched(12.85, (w) => {
+      playAirBrush(w, 1.45, 360, 2250, 0.058, logoMaster);
+      playLogoTone(1174.66, w + 0.1, 1.5, 0.036);
+    });
+    sched(15.55, (w) => {
       try {
         const sub = c.createOscillator();
         const sg = c.createGain();
         sub.type = "sine";
-        sub.frequency.setValueAtTime(94, tLock);
-        sub.frequency.exponentialRampToValueAtTime(38, tLock + 0.8);
-        sg.gain.setValueAtTime(0.0001, tLock);
-        sg.gain.linearRampToValueAtTime(0.24, tLock + 0.04);
-        sg.gain.exponentialRampToValueAtTime(0.0001, tLock + 0.9);
+        sub.frequency.setValueAtTime(92, w);
+        sub.frequency.exponentialRampToValueAtTime(36, w + 1.25);
+        sg.gain.setValueAtTime(0.0001, w);
+        sg.gain.linearRampToValueAtTime(0.24, w + 0.05);
+        sg.gain.exponentialRampToValueAtTime(0.0001, w + 1.5);
         sub.connect(sg);
-        sg.connect(logoMaster);
-        sub.start(tLock);
-        sub.stop(tLock + 0.94);
+        sg.connect(logoMaster!);
+        sub.start(w);
+        sub.stop(w + 1.55);
       } catch {
         // Ignore sub bass errors
       }
-      playLogoTone(293.66, tLock, 2.9, 0.056, "triangle");
-      playLogoTone(587.33, tLock + 0.02, 2.9, 0.06);
-      playLogoTone(739.99, tLock + 0.08, 3.0, 0.048);
-      playLogoTone(880.0, tLock + 0.14, 3.0, 0.046);
-      playLogoTone(1318.51, tLock + 0.22, 3.1, 0.034);
-    }
-    if (elapsed < 3.45) {
-      if (elapsed < 2.75) {
-        const tNih = now + Math.max(0.02, 2.68 - elapsed);
-        playAirBrush(
-          now + Math.max(0.01, 2.58 - elapsed),
-          0.72,
-          540,
-          1780,
-          0.026,
-          logoMaster
-        );
-        playLogoTone(880.0, tNih, 2.0, 0.032);
-        playLogoTone(987.77, tNih + 0.14, 2.0, 0.028);
-      }
-      if (elapsed < 3.08) {
-        playLogoTone(1174.66, now + Math.max(0.02, 3.0 - elapsed), 2.1, 0.034);
-      }
-      const tSt = now + Math.max(0.02, 3.3 - elapsed);
-      playLogoTone(739.99, tSt, 2.1, 0.024);
-      playLogoTone(1479.98, tSt, 2.2, 0.028);
-    }
-    if (elapsed < 3.78) {
-      playLogoTone(1760.0, now + Math.max(0.02, 3.68 - elapsed), 1.9, 0.018);
-    }
-    if (elapsed < 5.15) {
-      const tWarp = now + Math.max(0.08, 5.05 - elapsed);
-      playAirBrush(tWarp, 0.85, 250, 1320, 0.046, logoMaster);
-    }
+      playLogoTone(293.66, w + 0.02, 3.8, 0.052, "triangle");
+      playLogoTone(587.33, w + 0.05, 3.8, 0.056);
+      playLogoTone(739.99, w + 0.12, 3.8, 0.044);
+      playLogoTone(880.0, w + 0.22, 3.8, 0.042);
+      playLogoTone(1318.51, w + 0.36, 3.7, 0.03);
+    });
   };
 
   const stopLogoAudio = (fadeSec = 0.32) => {
@@ -656,6 +673,7 @@ export function getPS5AudioEngine(): StudioAudioEngine | null {
     elapsedSec = 0,
     forceRestart = false
   ): Promise<string> => {
+    const myStartGen = ++fadeGeneration;
     if (muted) return "muted";
     if (forceRestart) {
       cuesPlayed = false;
@@ -676,26 +694,35 @@ export function getPS5AudioEngine(): StudioAudioEngine | null {
     }
 
     if (
-      elapsedSec < 4.5 &&
+      elapsedSec < 17.5 &&
       typeof window !== "undefined" &&
       typeof window.Audio === "function"
     ) {
       try {
         const url = await (wavPromise || buildLogoWav());
+        if (fadeGeneration !== myStartGen || muted) return "cancelled";
         if (url && (!cuesPlayed || forceRestart)) {
           if (!logoAudioEl) {
             logoAudioEl = new window.Audio(url);
             logoAudioEl.preload = "auto";
           }
           logoAudioEl.muted = muted;
-          logoAudioEl.currentTime = Math.max(0, elapsedSec);
+          logoAudioEl.currentTime = Math.max(0, Math.min(20.4, elapsedSec));
           logoAudioEl.volume = 0.88;
           await logoAudioEl.play();
+          if (fadeGeneration !== myStartGen || muted) {
+            logoAudioEl.pause();
+            return "cancelled";
+          }
           cuesPlayed = true;
           if (c) {
             if (c.state === "suspended") {
               c.resume()
-                .then(() => startMagicalPS5Sparkles())
+                .then(() => {
+                  if (fadeGeneration === myStartGen && !muted) {
+                    startMagicalPS5Sparkles();
+                  }
+                })
                 .catch(() => {});
             } else if (c.state === "running") {
               startMagicalPS5Sparkles();
@@ -708,6 +735,7 @@ export function getPS5AudioEngine(): StudioAudioEngine | null {
       }
     }
 
+    if (fadeGeneration !== myStartGen || muted) return "cancelled";
     if (!c) return "unavailable";
     if (c.state === "suspended") {
       try {
@@ -716,6 +744,7 @@ export function getPS5AudioEngine(): StudioAudioEngine | null {
         // Autoplay policy locked
       }
     }
+    if (fadeGeneration !== myStartGen || muted) return "cancelled";
     if (c.state === "running") {
       startMagicalPS5Sparkles();
       if (!cuesPlayed) scheduleLogoCues(elapsedSec);
@@ -725,7 +754,11 @@ export function getPS5AudioEngine(): StudioAudioEngine | null {
   };
 
   const resetIntroCues = () => {
+    fadeGeneration++;
     cuesPlayed = false;
+    ambientActive = false;
+    window.clearInterval(sparkleTimer);
+    sparkleTimer = 0;
     if (ctx && logoMaster) {
       try {
         logoMaster.gain.cancelScheduledValues(ctx.currentTime);
@@ -743,7 +776,6 @@ export function getPS5AudioEngine(): StudioAudioEngine | null {
         // Ignore
       }
     }
-    stopMagicalSparkles(0.12);
   };
 
   const getLogoCurrentTime = (): number | null => {
@@ -812,43 +844,44 @@ export function getPS5AudioEngine(): StudioAudioEngine | null {
     if (c.state === "suspended") c.resume().catch(() => {});
     const now = c.currentTime;
     if (!muted && uiMaster) {
+      playAirBrush(now, 0.78, 180, 1950, 0.068, uiMaster);
       try {
         const sub = c.createOscillator();
         const sg = c.createGain();
         sub.type = "sine";
-        sub.frequency.setValueAtTime(84, now);
-        sub.frequency.exponentialRampToValueAtTime(36, now + 0.88);
+        sub.frequency.setValueAtTime(98, now);
+        sub.frequency.exponentialRampToValueAtTime(34, now + 0.96);
         sg.gain.setValueAtTime(0.0001, now);
-        sg.gain.linearRampToValueAtTime(0.18, now + 0.045);
-        sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.98);
+        sg.gain.linearRampToValueAtTime(0.22, now + 0.04);
+        sg.gain.exponentialRampToValueAtTime(0.0001, now + 1.05);
         sub.connect(sg);
         sg.connect(uiMaster);
         sub.start(now);
-        sub.stop(now + 1.02);
+        sub.stop(now + 1.1);
       } catch {
         // Ignore
       }
-      const chord = [293.66, 440.0, 587.33, 739.99, 880.0];
+      const chord = [293.66, 440.0, 587.33, 739.99, 880.0, 1174.66];
       chord.forEach((freq, idx) => {
         try {
-          const t = now + idx * 0.045;
+          const t = now + idx * 0.048;
           const osc = c.createOscillator();
           const g = c.createGain();
-          osc.type = "sine";
+          osc.type = idx === 0 ? "triangle" : "sine";
           osc.frequency.setValueAtTime(freq, t);
           g.gain.setValueAtTime(0.0001, t);
-          g.gain.linearRampToValueAtTime(0.04 - idx * 0.004, t + 0.025);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
+          g.gain.linearRampToValueAtTime(0.042 - idx * 0.004, t + 0.025);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 1.55);
           osc.connect(g);
           g.connect(uiMaster!);
           osc.start(t);
-          osc.stop(t + 1.45);
+          osc.stop(t + 1.6);
         } catch {
           // Ignore
         }
       });
     }
-    stopMagicalSparkles(1.0);
+    stopMagicalSparkles(0.92);
   };
 
   const playUiTap = (isPrimary = false) => {
@@ -922,14 +955,16 @@ export function getPS5AudioEngine(): StudioAudioEngine | null {
       c.resume()
         .then(() => {
           if (inIntro) {
-            startMagicalPS5Sparkles();
-            if (!cuesPlayed) scheduleLogoCues(elapsedSec);
+            startIntro(elapsedSec).catch(() => {});
           }
         })
         .catch(() => {});
     } else if (!muted && inIntro) {
-      startMagicalPS5Sparkles();
-      if (!cuesPlayed) scheduleLogoCues(elapsedSec);
+      if (!cuesPlayed || (logoAudioEl && logoAudioEl.paused && elapsedSec < 17.5)) {
+        startIntro(elapsedSec).catch(() => {});
+      } else {
+        startMagicalPS5Sparkles();
+      }
     }
 
     try {
@@ -967,6 +1002,15 @@ export function getPS5AudioEngine(): StudioAudioEngine | null {
     return c.state;
   };
 
+  const playGlitchPulse = () => {
+    if (muted) return;
+    const c = ensureCtx();
+    if (!c || !logoMaster || c.state !== "running") return;
+    const now = c.currentTime;
+    playAirBrush(now, 0.14, 1400, 3600, 0.014, logoMaster);
+    playLogoTone(1479.98, now + 0.01, 0.48, 0.01);
+  };
+
   audioEngineSingleton = {
     startIntro,
     resetIntroCues,
@@ -976,6 +1020,7 @@ export function getPS5AudioEngine(): StudioAudioEngine | null {
     playSwipe,
     playEnterPortal,
     playUiTap,
+    playGlitchPulse,
     setMuted,
     getState: () =>
       ctx

@@ -33,7 +33,8 @@ export function EmbeddedSubAppView({
         src={src}
         title={title}
         className="embedded-web-iframe"
-        allow="autoplay"
+        allow="autoplay; fullscreen; picture-in-picture"
+        allowFullScreen
         onLoad={onFrameReady}
         onError={onFrameReady}
       />

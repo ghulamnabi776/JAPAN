@@ -1,20 +1,67 @@
 import { useEffect, useRef } from "react";
 
 interface StudioCreationCanvasProps {
-  paused: boolean;
-  getSyncTime: (nowMs: number, startMs: number) => number;
+  exiting: boolean;
+  isDarkTarget?: boolean;
+  reducedMotion?: boolean;
+  onPhaseChange?: (t: number) => void;
+}
+
+interface NetworkNode {
+  x: number;
+  y: number;
+  z: number;
+  label?: string;
+}
+
+const CONSTELLATION_LABELS = [
+  "BUNPO",
+  "TANGO",
+  "DOKKAI",
+  "CHOUKAI",
+  "KANJI",
+  "JLPT N5",
+];
+
+function easeInOutCubic(x: number): number {
+  const c = Math.max(0, Math.min(1, x));
+  return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
+}
+
+function easeOutCubic(x: number): number {
+  const c = Math.max(0, Math.min(1, x));
+  return 1 - Math.pow(1 - c, 3);
 }
 
 export function StudioCreationCanvas({
-  paused,
-  getSyncTime,
+  exiting,
+  isDarkTarget = true,
+  reducedMotion = false,
+  onPhaseChange,
 }: StudioCreationCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const pausedRef = useRef(Boolean(paused));
-  pausedRef.current = Boolean(paused);
+  const exitingRef = useRef(exiting);
+  const exitStartedAtRef = useRef<number | null>(null);
+  if (exiting && exitStartedAtRef.current === null) {
+    exitStartedAtRef.current = performance.now();
+  } else if (!exiting && exitStartedAtRef.current !== null) {
+    exitStartedAtRef.current = null;
+  }
+  exitingRef.current = exiting;
 
-  const getSyncTimeRef = useRef(getSyncTime);
-  getSyncTimeRef.current = getSyncTime;
+  const isDarkTargetRef = useRef(isDarkTarget);
+  isDarkTargetRef.current = isDarkTarget;
+
+  const onPhaseRef = useRef(onPhaseChange);
+  onPhaseRef.current = onPhaseChange;
+
+  const triggerExitLoopRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    if (exiting && reducedMotion) {
+      triggerExitLoopRef.current?.();
+    }
+  }, [exiting, reducedMotion]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -22,214 +69,747 @@ export function StudioCreationCanvas({
     const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return;
 
-    const makeOrbSprite = (inner: string, mid: string) => {
-      const sc = document.createElement("canvas");
-      sc.width = 28;
-      sc.height = 28;
-      const sctx = sc.getContext("2d");
-      if (sctx) {
-        const g = sctx.createRadialGradient(14, 14, 0, 14, 14, 14);
-        g.addColorStop(0, inner);
-        g.addColorStop(0.35, mid);
-        g.addColorStop(1, "rgba(0,0,0,0)");
-        sctx.fillStyle = g;
-        sctx.fillRect(0, 0, 28, 28);
+    const makeOrbSprite = (core: string, mid: string, edge: string) => {
+      const s = document.createElement("canvas");
+      s.width = 64;
+      s.height = 64;
+      const gctx = s.getContext("2d");
+      if (gctx) {
+        const g = gctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+        g.addColorStop(0, core);
+        g.addColorStop(0.16, mid);
+        g.addColorStop(0.55, edge);
+        g.addColorStop(1, "rgba(18, 7, 2, 0)");
+        gctx.fillStyle = g;
+        gctx.fillRect(0, 0, 64, 64);
       }
-      return sc;
+      return s;
     };
 
-    const goldOrb = makeOrbSprite(
-      "rgba(255,250,232,1)",
-      "rgba(230,184,92,0.58)"
+    const crispWhiteOrb = makeOrbSprite(
+      "rgba(255, 255, 255, 1)",
+      "rgba(255, 240, 222, 0.86)",
+      "rgba(218, 144, 82, 0.16)"
     );
-    const crimsonOrb = makeOrbSprite(
-      "rgba(255,232,216,0.95)",
-      "rgba(217,91,56,0.58)"
+    const warmAmberOrb = makeOrbSprite(
+      "rgba(255, 245, 230, 0.88)",
+      "rgba(230, 170, 114, 0.42)",
+      "rgba(155, 76, 30, 0.09)"
     );
 
-    let animId = 0;
-    let w = window.innerWidth;
-    let h = window.innerHeight;
+    let w = 0;
+    let h = 0;
+    let dpr = 1;
 
     const resize = () => {
-      const maxSide = 860;
-      const rawW = window.innerWidth;
-      const rawH = window.innerHeight;
-      const scale = Math.min(1, maxSide / Math.max(rawW, rawH));
-      w = Math.max(320, Math.floor(rawW * scale));
-      h = Math.max(240, Math.floor(rawH * scale));
-      canvas.width = w;
-      canvas.height = h;
+      dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+      w = Math.max(320, window.innerWidth);
+      h = Math.max(240, window.innerHeight);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
     };
 
     resize();
     window.addEventListener("resize", resize);
 
-    const N = 56;
-    const particles = Array.from({ length: N }, (_, i) => ({
-      ang: (i / N) * Math.PI * 2,
-      ring: 0.34 + (i % 6) * 0.16,
-      speed: 0.36 + (i % 5) * 0.11,
-      size: 7 + (i % 4) * 3.2,
-      warpX: (Math.random() - 0.5) * 1.9,
-      warpY: (Math.random() - 0.5) * 1.9,
-      warpZ: Math.random() * 0.92 + 0.08,
-      emberX: (Math.random() - 0.5) * 1.4,
-      emberY: Math.random(),
-      emberSpeed: 0.06 + Math.random() * 0.11,
-      gold: i % 3 !== 0,
+    // Warm glossy floor bokeh specks (video 00:00-00:21)
+    const bokehParticles = Array.from({ length: 112 }, (_, i) => ({
+      x: ((i * 73) % 100) / 100 + (i % 7) * 0.008,
+      y: ((i * 37) % 100) / 100,
+      r: 0.85 + (i % 6) * 0.52,
+      alpha: 0.12 + (i % 5) * 0.055,
+      speed: 0.005 + (i % 4) * 0.003,
+      phase: i * 0.63,
     }));
 
-    const start = performance.now();
+    // 9 fountain-loop ribbons (video 00:05-00:08)
+    const ribbons = Array.from({ length: 9 }, (_, i) => {
+      const spreadIdx = i - 4;
+      return {
+        arcLift: -0.26 + (i % 5) * 0.092 + spreadIdx * 0.015,
+        loopBack: -0.078 - (i % 3) * 0.032,
+        yEnd: spreadIdx * 0.02,
+        waveAmp: 0.016 + (i % 3) * 0.011,
+        wavePhase: i * 0.56,
+        speedScale: 0.88 + (i % 3) * 0.08,
+        bright: i % 2 === 0,
+      };
+    });
 
-    const render = (now: number) => {
-      if (pausedRef.current) return;
-      const t = getSyncTimeRef.current(now, start);
-      const cx = w * 0.5;
-      const cy = h * 0.39;
-      const baseR = Math.min(w, h) * 0.27;
+    // 3D geometric wireframe lattice nodes (video 00:09-00:13)
+    const nodes: NetworkNode[] = [
+      { x: 0.14, y: -0.28, z: 0.55, label: CONSTELLATION_LABELS[0] },
+      { x: -0.34, y: -0.18, z: 0.42, label: CONSTELLATION_LABELS[1] },
+      { x: 0.44, y: 0.06, z: 0.48, label: CONSTELLATION_LABELS[2] },
+      { x: -0.12, y: 0.28, z: 0.38, label: CONSTELLATION_LABELS[3] },
+      { x: 0.28, y: -0.05, z: 0.34, label: CONSTELLATION_LABELS[4] },
+      { x: -0.46, y: 0.12, z: 0.52, label: CONSTELLATION_LABELS[5] },
+      { x: 0.02, y: -0.08, z: 0.45 },
+      { x: -0.22, y: -0.32, z: 0.62 },
+      { x: 0.52, y: -0.22, z: 0.68 },
+      { x: 0.36, y: 0.26, z: 0.58 },
+      { x: -0.58, y: -0.08, z: 0.72 },
+      { x: -0.04, y: 0.42, z: 0.66 },
+      { x: 0.22, y: -0.42, z: 0.74 },
+      { x: -0.32, y: 0.34, z: 0.7 },
+      { x: 0.62, y: 0.16, z: 0.8 },
+      { x: -0.18, y: 0.04, z: 0.31 },
+      { x: 0.12, y: 0.18, z: 0.41 },
+      { x: 0.48, y: -0.34, z: 0.54 },
+      { x: -0.48, y: -0.3, z: 0.58 },
+      { x: 0.06, y: -0.36, z: 0.48 },
+    ];
 
+    const edges: Array<[number, number]> = [
+      [0, 6], [6, 1], [6, 4], [4, 2], [2, 9], [9, 3], [3, 5], [5, 1],
+      [1, 15], [15, 6], [15, 3], [15, 16], [16, 4], [16, 9], [16, 2],
+      [0, 7], [7, 1], [7, 18], [18, 10], [10, 5], [5, 13], [13, 3],
+      [3, 11], [11, 9], [9, 14], [14, 2], [2, 8], [8, 17], [17, 0],
+      [0, 12], [12, 19], [19, 7], [4, 8], [6, 19], [1, 10], [16, 11],
+      [0, 4], [15, 5], [2, 17],
+    ];
+
+    // Speed beams (video 00:13-00:15)
+    const speedStreaks = [
+      { y0: 0.42, y1: 0.42, thickness: 4.2, speed: 1.48, delay: 0.0 },
+      { y0: 0.52, y1: 0.52, thickness: 2.8, speed: 1.36, delay: 0.12 },
+      { y0: 0.25, y1: 0.25, thickness: 3.0, speed: 1.62, delay: 0.24 },
+      { y0: 0.16, y1: 0.22, thickness: 2.0, speed: 1.72, delay: 0.36 },
+      { y0: 0.04, y1: 0.34, thickness: 4.6, speed: 1.44, delay: 0.54 },
+      { y0: 0.60, y1: 0.48, thickness: 2.2, speed: 1.54, delay: 0.68 },
+    ];
+
+    // Vertical descending hairlines with pinpoint tips (video 00:15-00:18)
+    const verticalBeams = Array.from({ length: 18 }, (_, i) => ({
+      xNorm: 0.04 + (i / 17) * 0.92 + (i % 2 === 0 ? -0.01 : 0.01),
+      delay: (i % 6) * 0.08,
+      stopY: 0.52 + (i % 5) * 0.068,
+      opacity: 0.42 + (i % 3) * 0.2,
+    }));
+
+    // Liquid outline swirl arcs right before NIHONGO forms (video 00:16)
+    const morphWisps = Array.from({ length: 16 }, (_, i) => ({
+      cx: 0.31 + (i / 15) * 0.38,
+      cy: 0.49 + ((i % 3) - 1) * 0.025,
+      rx: 0.022 + (i % 3) * 0.012,
+      ry: 0.032 + (i % 2) * 0.016,
+      phase: i * 0.82,
+      dir: i % 2 === 0 ? 1 : -1,
+    }));
+
+    const startTime = performance.now();
+    let lastReportTime = -1;
+    let rafId = 0;
+
+    // Gentle gliding comet curve matching frames 00:00-00:04
+    const cometPos = (progress: number) => {
+      const px = -0.02 + progress * 0.62;
+      const arc = Math.sin(progress * Math.PI * 0.9) * 0.115;
+      const py = 0.55 - progress * 0.04 - arc;
+      return { x: px * w, y: py * h };
+    };
+
+    // Crisp 4-point optical lens-flare glint
+    const drawStarGlint = (x: number, y: number, armX: number, armY: number, alpha: number) => {
+      if (alpha <= 0.01) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      const gH = ctx.createLinearGradient(x - armX, y, x + armX, y);
+      gH.addColorStop(0, "rgba(255,250,242,0)");
+      gH.addColorStop(0.5, "rgba(255,253,248,0.96)");
+      gH.addColorStop(1, "rgba(255,250,242,0)");
+      ctx.lineWidth = 1.15;
+      ctx.strokeStyle = gH;
+      ctx.beginPath();
+      ctx.moveTo(x - armX, y);
+      ctx.lineTo(x + armX, y);
+      ctx.stroke();
+
+      const gV = ctx.createLinearGradient(x, y - armY, x, y + armY);
+      gV.addColorStop(0, "rgba(255,250,242,0)");
+      gV.addColorStop(0.5, "rgba(255,253,248,0.85)");
+      gV.addColorStop(1, "rgba(255,250,242,0)");
+      ctx.lineWidth = 0.95;
+      ctx.strokeStyle = gV;
+      ctx.beginPath();
+      ctx.moveTo(x, y - armY);
+      ctx.lineTo(x, y + armY);
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    const drawFrame = (now: number) => {
+      const exitElapsed =
+        exitingRef.current && exitStartedAtRef.current !== null
+          ? Math.max(0, (now - exitStartedAtRef.current) / 1000)
+          : 0;
+      const exitProg = exitingRef.current
+        ? easeInOutCubic(Math.min(1, exitElapsed / 1.1))
+        : 0;
+      const sceneFadeOut = exitingRef.current
+        ? Math.max(0, Math.pow(1 - exitProg, 1.35))
+        : 1;
+
+      const t = reducedMotion ? 19.5 : (now - startTime) / 1000;
+
+      if (!exitingRef.current && Math.abs(t - lastReportTime) > 0.035) {
+        lastReportTime = t;
+        onPhaseRef.current?.(t);
+      }
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
       ctx.clearRect(0, 0, w, h);
 
-      // Twin silky orbital comet ribbons (0s - 2.08s)
-      if (t < 2.08) {
-        const prog = t / 2.08;
-        const rad = baseR * (1.5 - prog * 1.04);
-        const fade =
-          t > 1.72
-            ? Math.max(0, 1 - (t - 1.72) / 0.36)
-            : Math.min(1, t / 0.4);
-        ctx.lineWidth = 1.8;
+      const horizonY = h * 0.625;
 
-        for (let s = 0; s < 2; s++) {
-          const dir = s === 0 ? 1 : -1;
-          const baseA = t * 2.25 * dir + s * Math.PI;
-          ctx.strokeStyle =
-            s === 0
-              ? `rgba(246, 223, 155, ${0.7 * fade})`
-              : `rgba(217, 91, 56, ${0.75 * fade})`;
-          ctx.beginPath();
-          let hx = cx;
-          let hy = cy;
-          for (let k = 0; k <= 14; k++) {
-            const ang = baseA - k * 0.14 * dir;
-            const r2 = rad * (1 + k * 0.024);
-            const px = cx + Math.cos(ang) * r2;
-            const py = cy + Math.sin(ang) * r2 * 0.54;
-            if (k === 0) {
-              hx = px;
-              hy = py;
-              ctx.moveTo(px, py);
-            } else {
-              ctx.lineTo(px, py);
-            }
-          }
-          ctx.stroke();
-          ctx.globalAlpha = fade;
-          ctx.drawImage(
-            s === 0 ? goldOrb : crimsonOrb,
-            hx - 12,
-            hy - 12,
-            24,
-            24
-          );
-          ctx.globalAlpha = 1;
-        }
-      }
+      // 1. Warm Chestnut-Bronze Studio Sky & Dark Mirror Floor (Exact match to video)
+      ctx.save();
+      ctx.globalAlpha = sceneFadeOut;
+      const skyGrad = ctx.createRadialGradient(
+        w * 0.5,
+        h * 0.16,
+        w * 0.04,
+        w * 0.5,
+        h * 0.4,
+        Math.max(w, h) * 0.86
+      );
+      skyGrad.addColorStop(0, "#4B240E");
+      skyGrad.addColorStop(0.38, "#341708");
+      skyGrad.addColorStop(0.74, "#1C0B03");
+      skyGrad.addColorStop(1, "#0B0401");
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, h);
 
-      // Expanding Kamon Octagon & Shock Ripples on Lock (1.92s & 2.15s)
-      const b1 = t - 1.92;
-      if (b1 > 0 && b1 < 1.55) {
-        const alpha = (1 - b1 / 1.55) * 0.65;
-        const rOct = baseR * (0.32 + b1 * 1.52);
-        ctx.strokeStyle = `rgba(255, 245, 214, ${alpha})`;
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        for (let k = 0; k <= 8; k++) {
-          const a = (k / 8) * Math.PI * 2 + b1 * 0.35;
-          const px = cx + Math.cos(a) * rOct;
-          const py = cy + Math.sin(a) * rOct;
-          if (k === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
-        ctx.stroke();
-      }
+      // Glossy mirror floor below horizonY
+      const floorGrad = ctx.createLinearGradient(0, horizonY - 12, 0, h);
+      floorGrad.addColorStop(0, "rgba(28, 12, 4, 0.18)");
+      floorGrad.addColorStop(0.12, "rgba(12, 5, 2, 0.91)");
+      floorGrad.addColorStop(1, "#030100");
+      ctx.fillStyle = floorGrad;
+      ctx.fillRect(0, horizonY - 12, w, h - horizonY + 12);
+      ctx.restore();
 
-      const b2 = t - 2.15;
-      if (b2 > 0 && b2 < 1.55) {
-        ctx.strokeStyle = `rgba(217, 91, 56, ${(1 - b2 / 1.55) * 0.54})`;
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.arc(cx, cy, baseR * (0.28 + b2 * 1.25), 0, Math.PI * 2);
-        ctx.stroke();
-      }
+      // Horizon soft mist
+      const horizonGlow = ctx.createRadialGradient(
+        w * 0.5,
+        horizonY,
+        10,
+        w * 0.5,
+        horizonY,
+        w * 0.65
+      );
+      horizonGlow.addColorStop(0, "rgba(176, 94, 40, 0.14)");
+      horizonGlow.addColorStop(0.55, "rgba(104, 48, 18, 0.06)");
+      horizonGlow.addColorStop(1, "rgba(16, 7, 2, 0)");
+      ctx.fillStyle = horizonGlow;
+      ctx.fillRect(0, horizonY - 110, w, 220);
 
-      // Additive GPU-blitted stardust & floating sakura-gold motes
+      // 2. Bokeh Stardust across reflective floor + faint upper motes
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
-      if (t < 5.0) {
-        for (let i = 0; i < N; i++) {
-          const p = particles[i];
-          const sprite = p.gold ? goldOrb : crimsonOrb;
-          if (t < 2.15) {
-            const a = p.ang + t * p.speed;
-            const r = baseR * p.ring * (1.38 - (t / 2.15) * 0.44);
-            const px = cx + Math.cos(a) * r;
-            const py = cy + Math.sin(a) * r * 0.64;
-            ctx.globalAlpha = Math.min(0.92, t / 0.55);
-            ctx.drawImage(
-              sprite,
-              px - p.size * 0.5,
-              py - p.size * 0.5,
-              p.size,
-              p.size
-            );
-          } else {
-            const et = t - 2.15;
-            const ey = ((((p.emberY - et * p.emberSpeed) % 1) + 1) % 1) * h;
-            const ex =
-              cx + p.emberX * w * 0.46 + Math.sin(et * 1.2 + i) * 14;
-            ctx.globalAlpha = 0.68;
-            const sz = p.size * 0.92;
-            ctx.drawImage(sprite, ex - sz * 0.5, ey - sz * 0.5, sz, sz);
-          }
-        }
-      } else {
-        ctx.globalAlpha = 0.85;
-        ctx.lineWidth = 1.5;
-        const wt = t - 5.0;
-        for (let i = 0; i < N; i++) {
-          const p = particles[i];
-          const zNear = Math.max(0.05, p.warpZ - wt * 0.95);
-          const zFar = Math.min(1.25, zNear + 0.22);
-          const x1 = cx + (p.warpX * w * 0.38) / zNear;
-          const y1 = cy + (p.warpY * h * 0.38) / zNear;
-          const x2 = cx + (p.warpX * w * 0.38) / zFar;
-          const y2 = cy + (p.warpY * h * 0.38) / zFar;
-          ctx.strokeStyle = p.gold
-            ? "rgba(246, 223, 155, 0.75)"
-            : "rgba(217, 91, 56, 0.75)";
-          ctx.beginPath();
-          ctx.moveTo(x2, y2);
-          ctx.lineTo(x1, y1);
-          ctx.stroke();
-        }
+      for (let i = 0; i < bokehParticles.length; i++) {
+        const b = bokehParticles[i];
+        const bx = ((b.x + t * b.speed * 0.25) % 1) * w;
+        const isFloor = i < 88;
+        const by = isFloor
+          ? horizonY + 4 + b.y * (h - horizonY - 4)
+          : b.y * 0.6 * h;
+        const twinkle = 0.55 + 0.45 * Math.sin(t * 1.35 + b.phase);
+        const alpha = b.alpha * twinkle * (isFloor ? 0.95 : 0.34);
+        const size = b.r * (isFloor ? 1.35 + b.y * 2.15 : 1.0);
+        ctx.globalAlpha = alpha * sceneFadeOut;
+        ctx.drawImage(
+          i % 3 === 0 ? crispWhiteOrb : warmAmberOrb,
+          bx - size * 2,
+          by - size * 2,
+          size * 4,
+          size * 4
+        );
       }
       ctx.restore();
 
-      if (t < 6.4) {
-        animId = requestAnimationFrame(render);
+      // 3. PHASE 1 & 2 (0.0s - 5.1s): Single Comet Trail & Year ("IT STARTED WITH AN IDEA" -> "A SIMPLE THOUGHT")
+      if (t < 5.3) {
+        const phaseProg = easeInOutCubic(t / 4.85);
+        const fadeOut = t > 4.6 ? Math.max(0, 1 - (t - 4.6) / 0.7) : 1;
+        const fadeIn = Math.min(1, t / 0.35);
+        const alpha = fadeIn * fadeOut;
+
+        const steps = 68;
+        const tailSpan = 0.44;
+        const headP = Math.min(0.92, 0.1 + phaseProg * 0.82);
+
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+
+        for (let pass = 0; pass < 2; pass++) {
+          const isRef = pass === 1;
+          ctx.lineWidth = isRef ? 1.25 : 1.65;
+          for (let k = 0; k < steps; k++) {
+            const f1 = k / steps;
+            const f2 = (k + 1) / steps;
+            const p1 = Math.max(0, headP - (1 - f1) * tailSpan);
+            const p2 = Math.max(0, headP - (1 - f2) * tailSpan);
+            const pt1 = cometPos(p1);
+            const pt2 = cometPos(p2);
+            const y1 = isRef ? horizonY + (horizonY - pt1.y) * 0.54 + 14 : pt1.y;
+            const y2 = isRef ? horizonY + (horizonY - pt2.y) * 0.54 + 14 : pt2.y;
+            const segAlpha = Math.pow(f2, 2.0) * alpha * (isRef ? 0.15 : 0.92);
+            ctx.strokeStyle = `rgba(255, 249, 240, ${segAlpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.moveTo(pt1.x, y1);
+            ctx.lineTo(pt2.x, y2);
+            ctx.stroke();
+          }
+        }
+
+        const head = cometPos(headP);
+        const headRefY = horizonY + (horizonY - head.y) * 0.54 + 14;
+
+        ctx.globalAlpha = alpha * sceneFadeOut;
+        ctx.drawImage(crispWhiteOrb, head.x - 24, head.y - 24, 48, 48);
+        drawStarGlint(head.x, head.y, 26, 14, alpha * sceneFadeOut * 0.85);
+        ctx.globalAlpha = alpha * sceneFadeOut * 0.24;
+        ctx.drawImage(warmAmberOrb, head.x - 18, headRefY - 10, 36, 20);
+
+        ctx.globalAlpha = alpha * sceneFadeOut * 0.88;
+        ctx.font = '600 10px "IBM Plex Mono", monospace';
+        ctx.fillStyle = "#FFF7EB";
+        ctx.textAlign = "center";
+        const yearVal = Math.round(1996 + phaseProg * 15);
+        ctx.fillText(String(yearVal), head.x, head.y - 13);
+
+        ctx.restore();
+      }
+
+      // 4. PHASE 3 (4.8s - 9.4s): Fountain Loop Burst -> 9 Streaming Ribbons -> Connecting Wave into Cluster (video 00:05-00:09)
+      if (t >= 4.8 && t < 9.5) {
+        const localT = t - 4.8;
+        const burstProg = easeOutCubic(Math.min(1, localT / 1.45));
+        const reachProg = easeOutCubic(Math.min(1, localT / 3.0));
+        const fadeOut = t > 8.6 ? Math.max(0, 1 - (t - 8.6) / 0.9) : 1;
+        const fadeIn = Math.min(1, localT / 0.35);
+        const alpha = fadeIn * fadeOut;
+
+        const originX = w * 0.25;
+        const originY = h * 0.44;
+
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+
+        for (let rIdx = 0; rIdx < ribbons.length; rIdx++) {
+          const rb = ribbons[rIdx];
+          const reach = Math.min(1, reachProg * rb.speedScale);
+          const steps = 48;
+          const tailStart = Math.max(0, reach - 0.62);
+
+          const samplePoint = (u: number) => {
+            const loopFactor = Math.sin(u * Math.PI) * (1 - u);
+            const px =
+              originX +
+              u * w * 0.64 +
+              loopFactor * w * rb.loopBack * burstProg;
+            const archY =
+              Math.sin(u * Math.PI * 1.15) * rb.arcLift * h * (1 - u * 0.5);
+            const streamY =
+              u * rb.yEnd * h +
+              Math.sin(u * 2.4 * Math.PI + rb.wavePhase + localT * 1.1) *
+                rb.waveAmp *
+                h *
+                u;
+            return { x: px, y: originY + archY + streamY };
+          };
+
+          const tip = samplePoint(reach);
+
+          // Silky outer glow pass
+          ctx.lineWidth = rb.bright ? 4.4 : 2.8;
+          ctx.beginPath();
+          for (let k = 0; k <= 24; k++) {
+            const u = tailStart + (reach - tailStart) * (k / 24);
+            const pt = samplePoint(u);
+            if (k === 0) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+          }
+          ctx.strokeStyle = `rgba(246, 198, 146, ${(alpha * sceneFadeOut * 0.16).toFixed(3)})`;
+          ctx.stroke();
+
+          ctx.lineWidth = rb.bright ? 1.8 : 1.15;
+          for (let k = 0; k < steps; k++) {
+            const f1 = k / steps;
+            const f2 = (k + 1) / steps;
+            const u1 = tailStart + (reach - tailStart) * f1;
+            const u2 = tailStart + (reach - tailStart) * f2;
+            const p1 = samplePoint(u1);
+            const p2 = samplePoint(u2);
+            const segAlpha =
+              Math.pow(f2, 1.35) * alpha * sceneFadeOut * (rb.bright ? 0.88 : 0.58);
+            ctx.strokeStyle = rb.bright
+              ? `rgba(255, 251, 245, ${segAlpha.toFixed(3)})`
+              : `rgba(246, 214, 178, ${segAlpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+
+            if (k % 2 === 0) {
+              const ry1 = horizonY + (horizonY - p1.y) * 0.45 + 14;
+              const ry2 = horizonY + (horizonY - p2.y) * 0.45 + 14;
+              ctx.strokeStyle = `rgba(235, 178, 125, ${(segAlpha * 0.16).toFixed(3)})`;
+              ctx.beginPath();
+              ctx.moveTo(p1.x, ry1);
+              ctx.lineTo(p2.x, ry2);
+              ctx.stroke();
+            }
+          }
+
+          ctx.globalAlpha = alpha * sceneFadeOut * 0.96;
+          ctx.drawImage(crispWhiteOrb, tip.x - 16, tip.y - 16, 32, 32);
+          if (rb.bright) {
+            drawStarGlint(tip.x, tip.y, 16, 10, alpha * sceneFadeOut * 0.72);
+          }
+        }
+
+        // Single bridging wave at 00:08-00:09 connecting ribbons to the right-side wireframe cluster
+        if (localT > 2.65) {
+          const bridgeP = easeInOutCubic((localT - 2.65) / 1.45);
+          ctx.lineWidth = 2.0;
+          ctx.strokeStyle = `rgba(255, 249, 240, ${(alpha * 0.82).toFixed(3)})`;
+          ctx.beginPath();
+          const bSteps = 36;
+          for (let k = 0; k <= bSteps; k++) {
+            const u = (k / bSteps) * bridgeP;
+            const bx = u * w * 0.78;
+            const by = h * 0.43 + Math.sin(u * Math.PI * 2.2) * h * 0.035;
+            if (k === 0) ctx.moveTo(bx, by);
+            else ctx.lineTo(bx, by);
+          }
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      // 5. PHASE 4 (8.5s - 13.4s): Right-Side Wireframe -> 3D Zoom Through Laser Lattice ("AND WENT VIRAL", video 00:09-00:13)
+      if (t >= 8.5 && t < 13.55) {
+        const localT = t - 8.5;
+        const fadeIn = Math.min(1, localT / 0.55);
+        const fadeOut = t > 12.65 ? Math.max(0, 1 - (t - 12.65) / 0.9) : 1;
+        const alpha = fadeIn * fadeOut;
+
+        const zoomProg = easeInOutCubic(Math.max(0, (localT - 0.65) / 3.8));
+        const zoom = 0.36 + zoomProg * 1.62;
+        const centerX = w * (0.78 - zoomProg * 0.28);
+        const centerY = h * (0.43 - zoomProg * 0.02);
+
+        const projected = nodes.map((n, i) => {
+          const driftX = n.x + Math.sin(localT * 0.65 + i) * 0.014;
+          const driftY = n.y + Math.cos(localT * 0.6 + i * 1.2) * 0.014;
+          const depthScale = zoom / Math.max(0.24, n.z);
+          return {
+            x: centerX + driftX * w * 0.34 * depthScale,
+            y: centerY + driftY * h * 0.34 * depthScale,
+            depth: depthScale,
+            label: n.label,
+          };
+        });
+
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+
+        for (let e = 0; e < edges.length; e++) {
+          const [aIdx, bIdx] = edges[e];
+          const a = projected[aIdx];
+          const b = projected[bIdx];
+          const reveal = Math.min(1, Math.max(0, localT * 1.9 - e * 0.025));
+          if (reveal <= 0) continue;
+
+          const ex = a.x + (b.x - a.x) * reveal;
+          const ey = a.y + (b.y - a.y) * reveal;
+          const edgeAlpha = alpha * Math.min(0.88, 0.28 + reveal * 0.58);
+
+          ctx.lineWidth = e % 4 === 0 ? 2.4 : 1.2;
+          ctx.strokeStyle =
+            e % 3 === 0
+              ? `rgba(255, 252, 246, ${edgeAlpha.toFixed(3)})`
+              : `rgba(246, 214, 178, ${(edgeAlpha * 0.85).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(ex, ey);
+          ctx.stroke();
+
+          if (e % 4 === 0) {
+            const ry1 = horizonY + (horizonY - a.y) * 0.35 + 14;
+            const ry2 = horizonY + (horizonY - ey) * 0.35 + 14;
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = `rgba(235, 178, 125, ${(edgeAlpha * 0.14).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.moveTo(a.x, ry1);
+            ctx.lineTo(ex, ry2);
+            ctx.stroke();
+          }
+        }
+
+        for (let i = 0; i < projected.length; i++) {
+          const p = projected[i];
+          const sz = Math.min(78, Math.max(22, 24 * p.depth));
+          ctx.globalAlpha = alpha * sceneFadeOut * 0.96;
+          ctx.drawImage(
+            i % 2 === 0 ? crispWhiteOrb : warmAmberOrb,
+            p.x - sz * 0.5,
+            p.y - sz * 0.5,
+            sz,
+            sz
+          );
+          if (i % 3 === 0 || p.depth > 1.35) {
+            drawStarGlint(
+              p.x,
+              p.y,
+              sz * 0.65,
+              sz * 0.36,
+              alpha * sceneFadeOut * 0.78
+            );
+          }
+
+          if (p.label && localT > 1.0 && localT < 4.0) {
+            ctx.globalAlpha = alpha * sceneFadeOut * 0.62;
+            ctx.font = '600 9px "IBM Plex Mono", monospace';
+            ctx.fillStyle = "#FBE6CE";
+            ctx.textAlign = "left";
+            ctx.fillText(p.label, p.x + 12, p.y - 6);
+          }
+        }
+
+        ctx.restore();
+      }
+
+      // 6. PHASE 5 (12.8s - 15.1s): Wide Horizontal & Diagonal Speed Streaks ("ALL OVER THE WEB", video 00:13-00:15)
+      if (t >= 12.8 && t < 15.25) {
+        const localT = t - 12.8;
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+
+        for (let i = 0; i < speedStreaks.length; i++) {
+          const st = speedStreaks[i];
+          const lt = localT - st.delay;
+          if (lt <= 0) continue;
+          const p = Math.min(1.5, lt * st.speed);
+          const x2 = Math.min(w * 1.2, p * w * 1.1);
+          const x1 = Math.max(-w * 0.2, x2 - w * 0.72);
+          const yA = st.y0 * h;
+          const yB = st.y1 * h;
+          const fade =
+            Math.max(0, 1 - Math.max(0, p - 0.95) * 2.1) * sceneFadeOut;
+
+          const grad = ctx.createLinearGradient(x1, yA, x2, yB);
+          grad.addColorStop(0, "rgba(255, 248, 238, 0)");
+          grad.addColorStop(0.55, `rgba(255, 240, 220, ${(0.78 * fade).toFixed(3)})`);
+          grad.addColorStop(1, `rgba(255, 255, 255, ${(0.96 * fade).toFixed(3)})`);
+          ctx.lineWidth = st.thickness;
+          ctx.strokeStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(x1, yA);
+          ctx.lineTo(x2, yB);
+          ctx.stroke();
+
+          ctx.globalAlpha = fade * 0.9;
+          ctx.drawImage(crispWhiteOrb, x2 - 18, yB - 18, 36, 36);
+        }
+
+        ctx.restore();
+      }
+
+      // 7. PHASE 6 (14.7s+): Vertical Light Rays Dropping -> Liquid Swirl Arcs -> NIHONGO Reveal (video 00:15-00:21+)
+      if (t >= 14.7) {
+        const localT = t - 14.7;
+        // Rays drop in (0..1.2s), hold briefly, then retract smoothly upward (2.2s..3.6s) just like video 00:15 -> 00:18
+        const retract = localT > 2.1 ? Math.min(1, (localT - 2.1) / 1.45) : 0;
+        const beamLife = 1 - retract;
+
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+
+        if (beamLife > 0.01) {
+          for (let i = 0; i < verticalBeams.length; i++) {
+            const bm = verticalBeams[i];
+            const bt = Math.max(0, localT - bm.delay);
+            if (bt <= 0) continue;
+            const dropProg = easeOutCubic(Math.min(1, bt / 0.78));
+            const x = bm.xNorm * w;
+            const endY = bm.stopY * h * dropProg * (1 - retract * 0.85);
+
+            const grad = ctx.createLinearGradient(x, 0, x, endY);
+            grad.addColorStop(0, "rgba(246, 214, 178, 0)");
+            grad.addColorStop(
+              0.42,
+              `rgba(253, 232, 206, ${(0.34 * bm.opacity * beamLife).toFixed(3)})`
+            );
+            grad.addColorStop(
+              1,
+              `rgba(255, 255, 255, ${(0.85 * bm.opacity * beamLife).toFixed(3)})`
+            );
+
+            ctx.lineWidth = i % 3 === 0 ? 1.4 : 0.95;
+            ctx.strokeStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, endY);
+            ctx.stroke();
+
+            ctx.globalAlpha = bm.opacity * beamLife * sceneFadeOut;
+            ctx.drawImage(crispWhiteOrb, x - 12, endY - 12, 24, 24);
+            drawStarGlint(x, endY, 10, 6, bm.opacity * beamLife * sceneFadeOut * 0.6);
+
+            const refY = horizonY + (horizonY - endY) * 0.42 + 12;
+            ctx.globalAlpha = bm.opacity * beamLife * sceneFadeOut * 0.22;
+            ctx.drawImage(warmAmberOrb, x - 12, refY - 6, 24, 12);
+          }
+        }
+
+        // Liquid luminous arcs curling in center before NIHONGO snaps in (video 00:16)
+        if (localT >= 0.45 && localT <= 2.05) {
+          const wispAlpha =
+            Math.sin(((localT - 0.45) / 1.6) * Math.PI) * 0.92 * sceneFadeOut;
+          for (let i = 0; i < morphWisps.length; i++) {
+            const mw = morphWisps[i];
+            const startAng = mw.phase + localT * 3.1 * mw.dir;
+            const endAng = startAng + Math.PI * 0.95;
+            ctx.lineWidth = 1.75;
+            ctx.strokeStyle = `rgba(255, 250, 242, ${wispAlpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.ellipse(
+              mw.cx * w,
+              mw.cy * h,
+              mw.rx * w,
+              mw.ry * h,
+              0,
+              startAng,
+              endAng
+            );
+            ctx.stroke();
+          }
+        }
+
+        // Warm soft studio glow behind NIHONGO finale
+        const bloomAlpha = easeOutCubic(
+          Math.min(1, Math.max(0, localT - 0.7) / 1.25)
+        );
+        if (bloomAlpha > 0) {
+          const pulse = 0.9 + 0.1 * Math.sin(t * 1.15);
+          const halo = ctx.createRadialGradient(
+            w * 0.5,
+            h * 0.48,
+            10,
+            w * 0.5,
+            h * 0.48,
+            Math.min(w, h) * 0.42
+          );
+          halo.addColorStop(
+            0,
+            `rgba(246, 198, 146, ${(0.18 * bloomAlpha * pulse * sceneFadeOut).toFixed(3)})`
+          );
+          halo.addColorStop(
+            0.55,
+            `rgba(148, 72, 28, ${(0.09 * bloomAlpha * pulse * sceneFadeOut).toFixed(3)})`
+          );
+          halo.addColorStop(1, "rgba(16, 7, 2, 0)");
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = halo;
+          ctx.fillRect(0, 0, w, h);
+
+          // Ultra-slow soft atmospheric light scanline synced with slow glitch phase (t > 18.0)
+          if (!reducedMotion && t > 18.0 && !exitingRef.current) {
+            const cyc = (t * 0.11) % 1;
+            if (cyc > 0.72 && cyc < 0.92) {
+              const gAlpha = Math.sin(((cyc - 0.72) / 0.2) * Math.PI) * 0.14;
+              const scanY = h * (0.44 + ((Math.floor(t * 0.5) % 4) * 0.022));
+              const scanGrad = ctx.createLinearGradient(w * 0.22, scanY, w * 0.78, scanY);
+              scanGrad.addColorStop(0, "rgba(255, 248, 238, 0)");
+              scanGrad.addColorStop(0.5, `rgba(255, 248, 238, ${gAlpha.toFixed(3)})`);
+              scanGrad.addColorStop(1, "rgba(255, 248, 238, 0)");
+              ctx.lineWidth = 1.2;
+              ctx.strokeStyle = scanGrad;
+              ctx.beginPath();
+              ctx.moveTo(w * 0.22, scanY);
+              ctx.lineTo(w * 0.78, scanY);
+              ctx.stroke();
+            }
+          }
+        }
+
+        ctx.restore();
+      }
+
+      // 8. SMOOTH ENTER VEIL DISSOLVE: Soft warm-to-studio luminosity lift & rising horizon haze
+      if (exitingRef.current && exitProg > 0 && exitProg < 1) {
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+        const maxRad = Math.hypot(w, h) * 0.7;
+        const veilBell = Math.sin(exitProg * Math.PI);
+
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+
+        const softBloom = ctx.createRadialGradient(cx, cy, 10, cx, cy, maxRad * 0.68);
+        softBloom.addColorStop(
+          0,
+          isDarkTargetRef.current
+            ? `rgba(216, 180, 254, ${(0.18 * veilBell).toFixed(3)})`
+            : `rgba(255, 252, 248, ${(0.34 * veilBell).toFixed(3)})`
+        );
+        softBloom.addColorStop(
+          0.5,
+          `rgba(246, 198, 146, ${(0.11 * veilBell).toFixed(3)})`
+        );
+        softBloom.addColorStop(1, "rgba(16, 0, 43, 0)");
+        ctx.fillStyle = softBloom;
+        ctx.fillRect(0, 0, w, h);
+
+        for (let i = 0; i < 18; i++) {
+          const b = bokehParticles[i * 4];
+          const bx = ((b.x + t * b.speed * 0.25) % 1) * w;
+          const by = (horizonY + b.y * (h - horizonY)) - exitProg * h * (0.28 + (i % 4) * 0.08);
+          const sz = b.r * 3.2;
+          ctx.globalAlpha = 0.28 * veilBell;
+          ctx.drawImage(crispWhiteOrb, bx - sz, by - sz, sz * 2, sz * 2);
+        }
+
+        ctx.restore();
+      }
+
+      ctx.restore();
+
+      if (!reducedMotion || (exitingRef.current && exitProg < 1)) {
+        rafId = requestAnimationFrame(drawFrame);
       }
     };
 
-    animId = requestAnimationFrame(render);
+    triggerExitLoopRef.current = () => {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(drawFrame);
+    };
+
+    if (reducedMotion && !exitingRef.current) {
+      drawFrame(performance.now());
+    } else {
+      rafId = requestAnimationFrame(drawFrame);
+    }
+
     return () => {
-      cancelAnimationFrame(animId);
+      triggerExitLoopRef.current = null;
+      cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
     };
-  }, []);
+  }, [reducedMotion]);
 
   return (
-    <canvas ref={canvasRef} aria-hidden="true" className="kyoto-aaa-canvas" />
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 h-full w-full"
+    />
   );
 }

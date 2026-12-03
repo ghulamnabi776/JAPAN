@@ -5,6 +5,7 @@ import {
   Search,
   SlidersHorizontal,
 } from "lucide-react";
+import { PWAInstallButton } from "./PWAInstallButton";
 import { SoundStatusIcon } from "./SoundStatusIcon";
 
 export interface StudioNavItem {
@@ -106,6 +107,7 @@ export function StudioHeader({
         </nav>
 
         <div className="flex items-center gap-2">
+          <PWAInstallButton compact />
           <button
             type="button"
             data-audio-toggle="true"

@@ -15,6 +15,14 @@
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#DFE1E5" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Nihongo" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="alternate icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -23,9 +31,13 @@
     />
     <script>
       (function () {
+        if (window.location && window.location.protocol === "file:") {
+          window.location.replace("./nihongo-studio-offline.html");
+          return;
+        }
         try {
-          var t = localStorage.getItem("bunpou_studio_theme_v1");
-          if (t !== "light") {
+          var t = localStorage.getItem("nihongo_studio_theme_v2");
+          if (t === "dark") {
             document.documentElement.classList.add("dark");
           }
         } catch (e) {}
@@ -33,7 +45,7 @@
     </script>
   </head>
   <body
-    class="bg-[#F3ECE0] text-[#1F1A17] dark:bg-[#101726] dark:text-[#F4EFE6] antialiased selection:bg-[#B9382C]/15 selection:text-[#1F1A17] dark:selection:bg-[#E6B85C]/25 dark:selection:text-[#F4EFE6]"
+    class="bg-[#DFE1E5] text-[#262930] dark:bg-[#10002B] dark:text-[#F5F3FF] antialiased selection:bg-slate-600/20 selection:text-slate-900 dark:selection:bg-[#A78BFA]/25 dark:selection:text-[#F5F3FF]"
   >
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>

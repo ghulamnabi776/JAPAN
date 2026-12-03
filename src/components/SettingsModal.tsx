@@ -51,16 +51,16 @@ function SliderRow({
       <div className="flex items-center justify-between gap-2">
         <label
           htmlFor={id}
-          className="text-xs font-semibold text-[#1F1A17] dark:text-[#F4EFE6]"
+          className="text-xs font-semibold text-slate-900 dark:text-[#F5F3FF]"
         >
           {label}
         </label>
-        <span className="rounded-md border border-[#DFD3BE] bg-[#F5EDE0]/80 px-2 py-0.5 font-[var(--font-mono)] text-[11px] font-semibold text-[#1D3557] tabular-nums dark:border-[#2E3C59] dark:bg-[#1E2940] dark:text-[#E6B85C]">
+        <span className="rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 font-[var(--font-mono)] text-[11px] font-semibold text-[#6D28D9] tabular-nums dark:border-[#34176E] dark:bg-[#240A54] dark:text-[#C4B5FD]">
           {valueLabel}
         </span>
       </div>
       {hint && (
-        <p className="mt-0.5 text-[11px] text-[#5E5245] dark:text-[#9AA8C2]">
+        <p className="mt-0.5 text-[11px] text-slate-600 dark:text-[#C4B5FD]/80">
           {hint}
         </p>
       )}
@@ -73,7 +73,7 @@ function SliderRow({
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="mt-2 h-2 w-full cursor-pointer appearance-none rounded-lg bg-[#DFD3BE] accent-[#B9382C] dark:bg-[#2A3958] dark:accent-[#E6B85C]"
+        className="mt-2 h-2 w-full cursor-pointer appearance-none rounded-lg bg-slate-200 accent-[#6D28D9] dark:bg-[#2E0D6B] dark:accent-[#A78BFA]"
       />
     </div>
   );
@@ -156,34 +156,34 @@ export function SettingsModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="settings-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F1A17]/20 p-3 sm:p-5 dark:bg-[#060911]/45"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/30 p-3 sm:p-5 dark:bg-[#090018]/65"
       onClick={onClose}
     >
       <div
-        className="animate-modal-pop flex max-h-[90vh] w-full max-w-[660px] flex-col overflow-hidden rounded-2xl border border-white/65 bg-[#FAF4E8]/88 shadow-2xl backdrop-blur-xl dark:border-white/15 dark:bg-[#131B2C]/88"
+        className="animate-modal-pop flex max-h-[90vh] w-full max-w-[660px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white/95 shadow-2xl backdrop-blur-xl dark:border-[#34176E] dark:bg-[#10002B]/95"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[#DFD3BE]/80 px-5 py-4 sm:px-6 dark:border-[#28354F]">
+        <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4 sm:px-6 dark:border-[#34176E]">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#B9382C]/25 bg-[#B9382C]/10 text-[#B9382C] dark:border-[#E6B85C]/30 dark:bg-[#E6B85C]/15 dark:text-[#E6B85C]">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#6D28D9]/25 bg-[#6D28D9]/10 text-[#6D28D9] dark:border-[#A78BFA]/35 dark:bg-[#8B5CF6]/20 dark:text-[#C4B5FD]">
               <SlidersHorizontal className="h-4 w-4" />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <h2
                   id="settings-modal-title"
-                  className="font-[var(--font-display)] text-lg font-semibold text-[#1F1A17] sm:text-xl dark:text-[#F4EFE6]"
+                  className="font-[var(--font-display)] text-lg font-semibold text-slate-900 sm:text-xl dark:text-[#F5F3FF]"
                 >
                   Studio Settings
                 </h2>
-                <span className="rounded-md border border-[#DFD3BE] bg-white/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#5E5245] dark:border-[#2E3C59] dark:bg-[#1E2940] dark:text-[#E6B85C]">
+                <span className="rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-600 dark:border-[#34176E] dark:bg-[#240A54] dark:text-[#C4B5FD]">
                   {settings.glassPreset === "custom"
                     ? "Custom Glass"
                     : GLASS_PRESETS.find((p) => p.id === settings.glassPreset)
                         ?.name}
                 </span>
               </div>
-              <p className="mt-0.5 text-xs text-[#5E5245] dark:text-[#B4C0D4]">
+              <p className="mt-0.5 text-xs text-slate-600 dark:text-[#C4B5FD]/85">
                 Live controls — adjust blur, glass transparency, background &amp;
                 study options
               </p>
@@ -194,14 +194,14 @@ export function SettingsModal({
             type="button"
             onClick={onClose}
             aria-label="Close settings"
-            className="cursor-pointer flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#D5C7B0] bg-white/60 text-[#5E5245] transition-colors hover:bg-white hover:text-[#1F1A17] dark:border-[#2E3C59] dark:bg-[#1E2940] dark:text-[#B4C0D4] dark:hover:text-[#F4EFE6]"
+            className="cursor-pointer flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:border-[#34176E] dark:bg-[#1A0640] dark:text-[#C4B5FD] dark:hover:text-[#F5F3FF]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="border-b border-[#DFD3BE]/70 bg-[#EFE5D3]/50 px-5 py-2.5 sm:px-6 dark:border-[#28354F] dark:bg-[#0E1524]/60">
-          <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-[#DFD3BE]/80 bg-[#FAF4E8]/60 p-1 dark:border-[#28354F] dark:bg-[#172033]/80">
+        <div className="border-b border-slate-200 bg-slate-50 px-5 py-2.5 sm:px-6 dark:border-[#34176E] dark:bg-[#150436]">
+          <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-[#34176E] dark:bg-[#1A0640]">
             {tabs.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -210,7 +210,7 @@ export function SettingsModal({
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`cursor-pointer flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors ${isActive ? "bg-white text-[#1F1A17] shadow-xs dark:bg-[#2A3958] dark:text-[#F4EFE6] dark:shadow-none" : "text-[#5E5245] hover:text-[#1F1A17] dark:text-[#B4C0D4] dark:hover:text-[#F4EFE6]"}`}
+                  className={`cursor-pointer flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors ${isActive ? "bg-white text-slate-900 shadow-xs dark:bg-[#34176E] dark:text-[#F5F3FF] dark:shadow-none" : "text-slate-600 hover:text-slate-900 dark:text-[#C4B5FD] dark:hover:text-[#F5F3FF]"}`}
                 >
                   <Icon className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">{tab.label}</span>
@@ -224,7 +224,7 @@ export function SettingsModal({
           {activeTab === "glass" && (
             <div className="space-y-6">
               <div>
-                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#7A6B5C] dark:text-[#8C9AB3]">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-[#A78BFA]">
                   Glass Style Presets
                 </h3>
                 <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -235,21 +235,21 @@ export function SettingsModal({
                         key={preset.id}
                         type="button"
                         onClick={() => applyPreset(preset)}
-                        className={`cursor-pointer flex items-start gap-3 rounded-xl border p-3 text-left transition-colors ${active ? "border-[#1D3557] bg-[#1D3557]/[0.07] dark:border-[#E6B85C] dark:bg-[#E6B85C]/[0.1]" : "border-[#DFD3BE] bg-white/55 hover:bg-white/80 dark:border-[#28354F] dark:bg-[#172033]/75 dark:hover:bg-[#1E2940]"}`}
+                        className={`cursor-pointer flex items-start gap-3 rounded-xl border p-3 text-left transition-colors ${active ? "border-[#6D28D9] bg-[#6D28D9]/[0.06] dark:border-[#A78BFA] dark:bg-[#8B5CF6]/20" : "border-slate-200 bg-slate-50/75 hover:bg-slate-100 dark:border-[#34176E] dark:bg-[#1A0640]/85 dark:hover:bg-[#240A54]"}`}
                       >
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#D5C7B0] bg-[#FAF4E8] font-[var(--font-jp)] text-xs font-bold text-[#B9382C] dark:border-[#2E3C59] dark:bg-[#131B2C] dark:text-[#E6B85C]">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white font-[var(--font-jp)] text-xs font-bold text-[#6D28D9] dark:border-[#34176E] dark:bg-[#10002B] dark:text-[#C4B5FD]">
                           {preset.jpName}
                         </span>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-semibold text-[#1F1A17] dark:text-[#F4EFE6]">
+                            <span className="text-xs font-semibold text-slate-900 dark:text-[#F5F3FF]">
                               {preset.name}
                             </span>
                             {active && (
-                              <Check className="h-3.5 w-3.5 shrink-0 text-[#1D3557] dark:text-[#E6B85C]" />
+                              <Check className="h-3.5 w-3.5 shrink-0 text-[#6D28D9] dark:text-[#C4B5FD]" />
                             )}
                           </div>
-                          <p className="mt-0.5 text-[11px] leading-snug text-[#5E5245] dark:text-[#9AA8C2]">
+                          <p className="mt-0.5 text-[11px] leading-snug text-slate-600 dark:text-[#C4B5FD]/80">
                             {preset.description}
                           </p>
                         </div>
@@ -259,7 +259,7 @@ export function SettingsModal({
                 </div>
               </div>
 
-              <div className="space-y-4 rounded-xl border border-[#DFD3BE]/80 bg-white/45 p-4 dark:border-[#28354F] dark:bg-[#172033]/60">
+              <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-[#34176E] dark:bg-[#1A0640]/70">
                 <SliderRow
                   id="slider-glass-blur"
                   label="Glass Blur Intensity"
@@ -305,7 +305,7 @@ export function SettingsModal({
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#7A6B5C] dark:text-[#8C9AB3]">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-[#A78BFA]">
                     Corner Roundness
                   </h3>
                   <div className="mt-2 grid grid-cols-3 gap-1.5">
@@ -325,7 +325,7 @@ export function SettingsModal({
                             cornerStyle: opt.id,
                           }))
                         }
-                        className={`cursor-pointer rounded-lg border px-2.5 py-2 text-xs font-medium transition-colors ${settings.cornerStyle === opt.id ? "border-[#1D3557] bg-[#1D3557]/10 text-[#1D3557] font-semibold dark:border-[#E6B85C] dark:bg-[#E6B85C]/15 dark:text-[#E6B85C]" : "border-[#DFD3BE] bg-white/55 text-[#5E5245] hover:text-[#1F1A17] dark:border-[#28354F] dark:bg-[#172033]/75 dark:text-[#B4C0D4]"}`}
+                        className={`cursor-pointer rounded-lg border px-2.5 py-2 text-xs font-medium transition-colors ${settings.cornerStyle === opt.id ? "border-[#6D28D9] bg-[#6D28D9]/10 text-[#6D28D9] font-semibold dark:border-[#A78BFA] dark:bg-[#8B5CF6]/20 dark:text-[#DDD6FE]" : "border-slate-200 bg-white text-slate-600 hover:text-slate-900 dark:border-[#34176E] dark:bg-[#1A0640] dark:text-[#C4B5FD]"}`}
                       >
                         {opt.label}
                       </button>
@@ -334,7 +334,7 @@ export function SettingsModal({
                 </div>
 
                 <div>
-                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#7A6B5C] dark:text-[#8C9AB3]">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-[#A78BFA]">
                     Glass Shadow Depth
                   </h3>
                   <div className="mt-2 grid grid-cols-3 gap-1.5">
@@ -349,7 +349,7 @@ export function SettingsModal({
                         key={opt.id}
                         type="button"
                         onClick={() => updateGlassField("shadowDepth", opt.id)}
-                        className={`cursor-pointer rounded-lg border px-2.5 py-2 text-xs font-medium transition-colors ${settings.shadowDepth === opt.id ? "border-[#1D3557] bg-[#1D3557]/10 text-[#1D3557] font-semibold dark:border-[#E6B85C] dark:bg-[#E6B85C]/15 dark:text-[#E6B85C]" : "border-[#DFD3BE] bg-white/55 text-[#5E5245] hover:text-[#1F1A17] dark:border-[#28354F] dark:bg-[#172033]/75 dark:text-[#B4C0D4]"}`}
+                        className={`cursor-pointer rounded-lg border px-2.5 py-2 text-xs font-medium transition-colors ${settings.shadowDepth === opt.id ? "border-[#6D28D9] bg-[#6D28D9]/10 text-[#6D28D9] font-semibold dark:border-[#A78BFA] dark:bg-[#8B5CF6]/20 dark:text-[#DDD6FE]" : "border-slate-200 bg-white text-slate-600 hover:text-slate-900 dark:border-[#34176E] dark:bg-[#1A0640] dark:text-[#C4B5FD]"}`}
                       >
                         {opt.label}
                       </button>
@@ -363,37 +363,37 @@ export function SettingsModal({
           {activeTab === "backdrop" && (
             <div className="space-y-6">
               <div>
-                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#7A6B5C] dark:text-[#8C9AB3]">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-[#A78BFA]">
                   Japanese Theme Mode
                 </h3>
                 <div className="mt-2.5 grid grid-cols-2 gap-2.5">
                   <button
                     type="button"
                     onClick={() => onToggleTheme(false)}
-                    className={`cursor-pointer flex items-center gap-2.5 rounded-xl border p-3 text-left transition-colors ${!isDark ? "border-[#1D3557] bg-[#1D3557]/[0.07]" : "border-[#DFD3BE] bg-white/55 hover:bg-white/80 dark:border-[#28354F] dark:bg-[#172033]/75"}`}
+                    className={`cursor-pointer flex items-center gap-2.5 rounded-xl border p-3 text-left transition-colors ${!isDark ? "border-[#6D28D9] bg-[#6D28D9]/[0.06]" : "border-slate-200 bg-white hover:bg-slate-50 dark:border-[#34176E] dark:bg-[#1A0640]"}`}
                   >
-                    <Sun className="h-4 w-4 text-[#B9382C]" />
+                    <Sun className="h-4 w-4 text-[#6D28D9]" />
                     <div>
-                      <div className="text-xs font-semibold text-[#1F1A17] dark:text-[#F4EFE6]">
-                        Kyoto Washi (Light)
+                      <div className="text-xs font-semibold text-slate-900 dark:text-[#F5F3FF]">
+                        Silver Matte (Light)
                       </div>
-                      <div className="text-[11px] text-[#5E5245] dark:text-[#9AA8C2]">
-                        Warm cream paper &amp; ink
+                      <div className="text-[11px] text-slate-600 dark:text-[#C4B5FD]/80">
+                        Soft matte silver &amp; slate ink
                       </div>
                     </div>
                   </button>
                   <button
                     type="button"
                     onClick={() => onToggleTheme(true)}
-                    className={`cursor-pointer flex items-center gap-2.5 rounded-xl border p-3 text-left transition-colors ${isDark ? "border-[#1D3557] bg-[#1D3557]/[0.07] dark:border-[#E6B85C] dark:bg-[#E6B85C]/[0.12]" : "border-[#DFD3BE] bg-white/55 hover:bg-white/80 dark:border-[#28354F] dark:bg-[#172033]/75"}`}
+                    className={`cursor-pointer flex items-center gap-2.5 rounded-xl border p-3 text-left transition-colors ${isDark ? "border-[#6D28D9] bg-[#6D28D9]/[0.06] dark:border-[#A78BFA] dark:bg-[#8B5CF6]/20" : "border-slate-200 bg-white hover:bg-slate-50 dark:border-[#34176E] dark:bg-[#1A0640]"}`}
                   >
-                    <Moon className="h-4 w-4 text-[#E6B85C]" />
+                    <Moon className="h-4 w-4 text-[#A78BFA]" />
                     <div>
-                      <div className="text-xs font-semibold text-[#1F1A17] dark:text-[#F4EFE6]">
-                        Edo Aizome (Dark)
+                      <div className="text-xs font-semibold text-slate-900 dark:text-[#F5F3FF]">
+                        Dark Amethyst (Dark)
                       </div>
-                      <div className="text-[11px] text-[#5E5245] dark:text-[#9AA8C2]">
-                        Indigo night &amp; warm gold
+                      <div className="text-[11px] text-slate-600 dark:text-[#C4B5FD]/80">
+                        Deep amethyst &amp; violet glow
                       </div>
                     </div>
                   </button>
@@ -401,7 +401,7 @@ export function SettingsModal({
               </div>
 
               <div>
-                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#7A6B5C] dark:text-[#8C9AB3]">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-[#A78BFA]">
                   Primary Action Accent
                 </h3>
                 <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -417,7 +417,7 @@ export function SettingsModal({
                             accentTheme: accent.id,
                           }))
                         }
-                        className={`cursor-pointer flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left transition-colors ${active ? "border-[#1D3557] bg-[#1D3557]/[0.08] dark:border-[#E6B85C] dark:bg-[#E6B85C]/[0.12]" : "border-[#DFD3BE] bg-white/55 hover:bg-white/80 dark:border-[#28354F] dark:bg-[#172033]/75"}`}
+                        className={`cursor-pointer flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left transition-colors ${active ? "border-[#6D28D9] bg-[#6D28D9]/[0.08] dark:border-[#A78BFA] dark:bg-[#8B5CF6]/20" : "border-slate-200 bg-white hover:bg-slate-50 dark:border-[#34176E] dark:bg-[#1A0640]"}`}
                       >
                         <span
                           aria-hidden="true"
@@ -425,10 +425,10 @@ export function SettingsModal({
                           style={{ backgroundColor: accent.swatch }}
                         />
                         <div className="min-w-0">
-                          <div className="truncate text-xs font-semibold text-[#1F1A17] dark:text-[#F4EFE6]">
+                          <div className="truncate text-xs font-semibold text-slate-900 dark:text-[#F5F3FF]">
                             {accent.label}
                           </div>
-                          <div className="text-[10px] text-[#5E5245] dark:text-[#9AA8C2]">
+                          <div className="text-[10px] text-slate-600 dark:text-[#C4B5FD]/80">
                             {accent.jpLabel}
                           </div>
                         </div>
@@ -438,13 +438,13 @@ export function SettingsModal({
                 </div>
               </div>
 
-              <div className="space-y-4 rounded-xl border border-[#DFD3BE]/80 bg-white/45 p-4 dark:border-[#28354F] dark:bg-[#172033]/60">
+              <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-[#34176E] dark:bg-[#1A0640]/70">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <div className="text-xs font-semibold text-[#1F1A17] dark:text-[#F4EFE6]">
+                    <div className="text-xs font-semibold text-slate-900 dark:text-[#F5F3FF]">
                       Show Japanese Cultural Photo
                     </div>
-                    <p className="text-[11px] text-[#5E5245] dark:text-[#9AA8C2]">
+                    <p className="text-[11px] text-slate-600 dark:text-[#C4B5FD]/80">
                       Toggle pagoda &amp; sakura background illustration
                     </p>
                   </div>
@@ -458,7 +458,7 @@ export function SettingsModal({
                         showBgImage: !prev.showBgImage,
                       }))
                     }
-                    className={`cursor-pointer relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ${settings.showBgImage ? "border-[#2A6B4E] bg-[#2A6B4E] dark:border-[#4CC38A] dark:bg-[#4CC38A]" : "border-[#D5C7B0] bg-[#DFD3BE] dark:border-[#2E3C59] dark:bg-[#1E2940]"}`}
+                    className={`cursor-pointer relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ${settings.showBgImage ? "border-[#6D28D9] bg-[#6D28D9] dark:border-[#8B5CF6] dark:bg-[#8B5CF6]" : "border-slate-300 bg-slate-200 dark:border-[#34176E] dark:bg-[#240A54]"}`}
                   >
                     <span
                       className={`inline-block h-4 w-4 rounded-full bg-white shadow-xs transition-transform ${settings.showBgImage ? "translate-x-5.5" : "translate-x-1"}`}
@@ -496,7 +496,7 @@ export function SettingsModal({
                   id="slider-bg-wash"
                   label="Background Soft Tint / Fadedness"
                   valueLabel={`${settings.bgWashOpacity}%`}
-                  hint="Controls the warm washi / indigo haze over the photo"
+                  hint="Controls the white / dark amethyst haze over the photo"
                   value={settings.bgWashOpacity}
                   min={0}
                   max={65}
@@ -508,19 +508,19 @@ export function SettingsModal({
               </div>
 
               {onReplayIntro && (
-                <div className="flex items-center justify-between gap-3 rounded-xl border border-[#DFD3BE]/80 bg-white/45 p-4 dark:border-[#28354F] dark:bg-[#172033]/60">
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-[#34176E] dark:bg-[#1A0640]/70">
                   <div>
-                    <div className="text-xs font-semibold text-[#1F1A17] dark:text-[#F4EFE6]">
+                    <div className="text-xs font-semibold text-slate-900 dark:text-[#F5F3FF]">
                       Welcome Intro Transition
                     </div>
-                    <p className="text-[11px] text-[#5E5245] dark:text-[#9AA8C2]">
-                      Replay the Japanese gateway intro and Shoji Enter sequence
+                    <p className="text-[11px] text-slate-600 dark:text-[#C4B5FD]/80">
+                      Replay the 3D light-trail opening and NIHONGO reveal
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={onReplayIntro}
-                    className="cursor-pointer inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-[#D5C7B0] bg-white/75 px-3.5 text-xs font-semibold text-[#1F1A17] transition-colors hover:bg-white dark:border-[#2E3C59] dark:bg-[#1E2940] dark:text-[#E6B85C] dark:hover:bg-[#263552]"
+                    className="cursor-pointer inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-900 transition-colors hover:bg-slate-100 dark:border-[#34176E] dark:bg-[#240A54] dark:text-[#C4B5FD] dark:hover:bg-[#34176E]"
                   >
                     <Play className="h-3.5 w-3.5" />
                     <span>Replay Intro</span>
@@ -533,7 +533,7 @@ export function SettingsModal({
           {activeTab === "study" && (
             <div className="space-y-6">
               <div>
-                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#7A6B5C] dark:text-[#8C9AB3]">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-[#A78BFA]">
                   Default Explanation Language
                 </h3>
                 <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -549,7 +549,7 @@ export function SettingsModal({
                       key={lang.id}
                       type="button"
                       onClick={() => onChangeExplanationLang(lang.id)}
-                      className={`cursor-pointer rounded-xl border px-3 py-2.5 text-xs font-medium transition-colors ${explanationLang === lang.id ? "border-[#1D3557] bg-[#1D3557]/10 text-[#1D3557] font-semibold dark:border-[#E6B85C] dark:bg-[#E6B85C]/15 dark:text-[#E6B85C]" : "border-[#DFD3BE] bg-white/55 text-[#5E5245] hover:text-[#1F1A17] dark:border-[#28354F] dark:bg-[#172033]/75 dark:text-[#B4C0D4]"}`}
+                      className={`cursor-pointer rounded-xl border px-3 py-2.5 text-xs font-medium transition-colors ${explanationLang === lang.id ? "border-[#6D28D9] bg-[#6D28D9]/10 text-[#6D28D9] font-semibold dark:border-[#A78BFA] dark:bg-[#8B5CF6]/20 dark:text-[#DDD6FE]" : "border-slate-200 bg-white text-slate-600 hover:text-slate-900 dark:border-[#34176E] dark:bg-[#1A0640] dark:text-[#C4B5FD]"}`}
                     >
                       {lang.label}
                     </button>
@@ -558,7 +558,7 @@ export function SettingsModal({
               </div>
 
               <div>
-                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#7A6B5C] dark:text-[#8C9AB3]">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-[#A78BFA]">
                   Japanese Text Size (Kanji &amp; Examples)
                 </h3>
                 <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -579,7 +579,7 @@ export function SettingsModal({
                           jpTextSize: sz.id,
                         }))
                       }
-                      className={`cursor-pointer rounded-xl border px-3 py-2.5 text-xs font-medium transition-colors ${settings.jpTextSize === sz.id ? "border-[#1D3557] bg-[#1D3557]/10 text-[#1D3557] font-semibold dark:border-[#E6B85C] dark:bg-[#E6B85C]/15 dark:text-[#E6B85C]" : "border-[#DFD3BE] bg-white/55 text-[#5E5245] hover:text-[#1F1A17] dark:border-[#28354F] dark:bg-[#172033]/75 dark:text-[#B4C0D4]"}`}
+                      className={`cursor-pointer rounded-xl border px-3 py-2.5 text-xs font-medium transition-colors ${settings.jpTextSize === sz.id ? "border-[#6D28D9] bg-[#6D28D9]/10 text-[#6D28D9] font-semibold dark:border-[#A78BFA] dark:bg-[#8B5CF6]/20 dark:text-[#DDD6FE]" : "border-slate-200 bg-white text-slate-600 hover:text-slate-900 dark:border-[#34176E] dark:bg-[#1A0640] dark:text-[#C4B5FD]"}`}
                     >
                       {sz.label}
                     </button>
@@ -587,15 +587,15 @@ export function SettingsModal({
                 </div>
               </div>
 
-              <div className="space-y-3.5 rounded-xl border border-[#DFD3BE]/80 bg-white/45 p-4 dark:border-[#28354F] dark:bg-[#172033]/60">
+              <div className="space-y-3.5 rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-[#34176E] dark:bg-[#1A0640]/70">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-start gap-2.5">
-                    <Eye className="mt-0.5 h-4 w-4 text-[#1D3557] dark:text-[#7AA7F9]" />
+                    <Eye className="mt-0.5 h-4 w-4 text-[#6D28D9] dark:text-[#A78BFA]" />
                     <div>
-                      <div className="text-xs font-semibold text-[#1F1A17] dark:text-[#F4EFE6]">
+                      <div className="text-xs font-semibold text-slate-900 dark:text-[#F5F3FF]">
                         Furigana Readings (振り仮名)
                       </div>
-                      <p className="text-[11px] text-[#5E5245] dark:text-[#9AA8C2]">
+                      <p className="text-[11px] text-slate-600 dark:text-[#C4B5FD]/80">
                         Show small hiragana pronunciation above kanji in examples
                         &amp; quizzes
                       </p>
@@ -606,7 +606,7 @@ export function SettingsModal({
                     role="switch"
                     aria-checked={showFurigana}
                     onClick={() => onToggleFurigana(!showFurigana)}
-                    className={`cursor-pointer relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ${showFurigana ? "border-[#2A6B4E] bg-[#2A6B4E] dark:border-[#4CC38A] dark:bg-[#4CC38A]" : "border-[#D5C7B0] bg-[#DFD3BE] dark:border-[#2E3C59] dark:bg-[#1E2940]"}`}
+                    className={`cursor-pointer relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ${showFurigana ? "border-[#6D28D9] bg-[#6D28D9] dark:border-[#8B5CF6] dark:bg-[#8B5CF6]" : "border-slate-300 bg-slate-200 dark:border-[#34176E] dark:bg-[#240A54]"}`}
                   >
                     <span
                       className={`inline-block h-4 w-4 rounded-full bg-white shadow-xs transition-transform ${showFurigana ? "translate-x-5.5" : "translate-x-1"}`}
@@ -614,12 +614,12 @@ export function SettingsModal({
                   </button>
                 </div>
 
-                <div className="border-t border-[#DFD3BE]/60 pt-3.5 dark:border-[#28354F] flex items-center justify-between gap-3">
+                <div className="border-t border-slate-200 pt-3.5 dark:border-[#34176E] flex items-center justify-between gap-3">
                   <div>
-                    <div className="text-xs font-semibold text-[#1F1A17] dark:text-[#F4EFE6]">
+                    <div className="text-xs font-semibold text-slate-900 dark:text-[#F5F3FF]">
                       Show Romaji Pronunciation
                     </div>
-                    <p className="text-[11px] text-[#5E5245] dark:text-[#9AA8C2]">
+                    <p className="text-[11px] text-slate-600 dark:text-[#C4B5FD]/80">
                       Display Latin romaji readings in grammar headers, examples
                       &amp; flashcards
                     </p>
@@ -634,7 +634,7 @@ export function SettingsModal({
                         showRomaji: !prev.showRomaji,
                       }))
                     }
-                    className={`cursor-pointer relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ${settings.showRomaji ? "border-[#2A6B4E] bg-[#2A6B4E] dark:border-[#4CC38A] dark:bg-[#4CC38A]" : "border-[#D5C7B0] bg-[#DFD3BE] dark:border-[#2E3C59] dark:bg-[#1E2940]"}`}
+                    className={`cursor-pointer relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ${settings.showRomaji ? "border-[#6D28D9] bg-[#6D28D9] dark:border-[#8B5CF6] dark:bg-[#8B5CF6]" : "border-slate-300 bg-slate-200 dark:border-[#34176E] dark:bg-[#240A54]"}`}
                   >
                     <span
                       className={`inline-block h-4 w-4 rounded-full bg-white shadow-xs transition-transform ${settings.showRomaji ? "translate-x-5.5" : "translate-x-1"}`}
@@ -642,12 +642,12 @@ export function SettingsModal({
                   </button>
                 </div>
 
-                <div className="border-t border-[#DFD3BE]/60 pt-3.5 dark:border-[#28354F] flex items-center justify-between gap-3">
+                <div className="border-t border-slate-200 pt-3.5 dark:border-[#34176E] flex items-center justify-between gap-3">
                   <div>
-                    <div className="text-xs font-semibold text-[#1F1A17] dark:text-[#F4EFE6]">
+                    <div className="text-xs font-semibold text-slate-900 dark:text-[#F5F3FF]">
                       Reduced Motion
                     </div>
-                    <p className="text-[11px] text-[#5E5245] dark:text-[#9AA8C2]">
+                    <p className="text-[11px] text-slate-600 dark:text-[#C4B5FD]/80">
                       Disable UI transitions for instant snappy switching
                     </p>
                   </div>
@@ -661,7 +661,7 @@ export function SettingsModal({
                         reducedMotion: !prev.reducedMotion,
                       }))
                     }
-                    className={`cursor-pointer relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ${settings.reducedMotion ? "border-[#2A6B4E] bg-[#2A6B4E] dark:border-[#4CC38A] dark:bg-[#4CC38A]" : "border-[#D5C7B0] bg-[#DFD3BE] dark:border-[#2E3C59] dark:bg-[#1E2940]"}`}
+                    className={`cursor-pointer relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ${settings.reducedMotion ? "border-[#6D28D9] bg-[#6D28D9] dark:border-[#8B5CF6] dark:bg-[#8B5CF6]" : "border-slate-300 bg-slate-200 dark:border-[#34176E] dark:bg-[#240A54]"}`}
                   >
                     <span
                       className={`inline-block h-4 w-4 rounded-full bg-white shadow-xs transition-transform ${settings.reducedMotion ? "translate-x-5.5" : "translate-x-1"}`}
@@ -673,12 +673,12 @@ export function SettingsModal({
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-3 border-t border-[#DFD3BE]/80 bg-[#F5EDE0]/80 px-5 py-3.5 sm:px-6 dark:border-[#28354F] dark:bg-[#0E1524]/80">
+        <div className="flex items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-5 py-3.5 sm:px-6 dark:border-[#34176E] dark:bg-[#150436]">
           <button
             type="button"
             disabled={isDefault}
             onClick={onResetSettings}
-            className="cursor-pointer inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#D5C7B0] bg-white/70 px-3.5 text-xs font-medium text-[#5E5245] transition-colors hover:bg-white hover:text-[#1F1A17] disabled:cursor-not-allowed disabled:opacity-45 dark:border-[#2E3C59] dark:bg-[#1E2940] dark:text-[#B4C0D4] dark:hover:text-[#F4EFE6]"
+            className="cursor-pointer inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-45 dark:border-[#34176E] dark:bg-[#240A54] dark:text-[#C4B5FD] dark:hover:text-[#F5F3FF]"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>Reset Defaults</span>

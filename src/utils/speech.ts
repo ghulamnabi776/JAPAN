@@ -48,7 +48,11 @@ export function speakJapanese(
 
   try {
     window.speechSynthesis.cancel();
-    const clean = stripFuriganaBrackets(text);
+    const clean = stripFuriganaBrackets(text).trim();
+    if (!clean) {
+      if (onDone) onDone();
+      return;
+    }
     const utter = new SpeechSynthesisUtterance(clean);
     utter.lang = "ja-JP";
     utter.rate = finalRate;

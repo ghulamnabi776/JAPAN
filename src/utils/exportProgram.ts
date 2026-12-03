@@ -13,7 +13,7 @@ import {
 import { formatCleanPattern } from "./speech";
 
 export function resolvePublicUrl(relPath: string): string {
-  const base = import.meta.env.BASE_URL || "/";
+  const base = import.meta.env?.BASE_URL || "/";
   const cleanBase = base.endsWith("/") ? base : `${base}/`;
   return `${cleanBase}${relPath.replace(/^\/+/, "")}`;
 }
@@ -127,14 +127,14 @@ export function buildOfflineStudyBookHtml(
     body {
       margin: 0;
       padding: 32px 20px 60px;
-      background: #F3ECE0;
-      color: #1F1A17;
+      background: #FFFFFF;
+      color: #0F172A;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans JP", sans-serif;
       line-height: 1.6;
     }
     .container { max-width: 960px; margin: 0 auto; }
     header {
-      border-bottom: 2px solid #DFD3BE;
+      border-bottom: 2px solid #E2E8F0;
       padding-bottom: 20px;
       margin-bottom: 28px;
     }
@@ -144,29 +144,29 @@ export function buildOfflineStudyBookHtml(
       gap: 10px;
       font-size: 13px;
       font-weight: 600;
-      color: #B9382C;
+      color: #6D28D9;
     }
     .seal {
-      border: 1.5px solid #B9382C;
+      border: 1.5px solid #6D28D9;
       padding: 2px 7px;
       border-radius: 6px;
-      background: rgba(185, 56, 44, 0.08);
+      background: rgba(109, 40, 217, 0.08);
     }
-    h1 { margin: 10px 0 6px; font-size: 28px; color: #1F1A17; }
-    .subtitle { margin: 0; font-size: 14px; color: #5E5245; }
+    h1 { margin: 10px 0 6px; font-size: 28px; color: #0F172A; }
+    .subtitle { margin: 0; font-size: 14px; color: #475569; }
     .rule-card {
-      background: #FAF4E8;
-      border: 1px solid #DFD3BE;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
       border-radius: 16px;
       padding: 22px 24px;
       margin-bottom: 20px;
       break-inside: avoid;
     }
-    .rule-meta { font-size: 12px; color: #5E5245; font-weight: 600; }
+    .rule-meta { font-size: 12px; color: #475569; font-weight: 600; }
     .rule-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; margin-top: 8px; }
-    .rule-head h2 { margin: 0; font-size: 26px; color: #1F1A17; }
-    .rule-sub { font-size: 14px; color: #5E5245; }
-    .meaning-en { margin-top: 10px; font-size: 16px; font-weight: 600; color: #1D3557; }
+    .rule-head h2 { margin: 0; font-size: 26px; color: #0F172A; }
+    .rule-sub { font-size: 14px; color: #475569; }
+    .meaning-en { margin-top: 10px; font-size: 16px; font-weight: 600; color: #6D28D9; }
     .meaning-rtl, .exp-rtl, .ex-rtl {
       text-align: right;
       font-size: 16px;
@@ -174,11 +174,11 @@ export function buildOfflineStudyBookHtml(
       margin-top: 6px;
       font-family: "Noto Naskh Arabic", Tahoma, Arial, sans-serif;
     }
-    .tag-ur { color: #1D3557; font-weight: 700; font-size: 12px; margin-left: 6px; }
-    .tag-sd { color: #B9382C; font-weight: 700; font-size: 12px; margin-left: 6px; }
-    .section { margin-top: 16px; padding-top: 14px; border-top: 1px solid #E6DAC5; }
-    .sec-label { font-size: 12px; font-weight: 700; color: #5E5245; margin-bottom: 6px; }
-    .exp-en { margin: 0 0 8px; font-size: 14.5px; color: #332B24; }
+    .tag-ur { color: #6D28D9; font-weight: 700; font-size: 12px; margin-left: 6px; }
+    .tag-sd { color: #7C3AED; font-weight: 700; font-size: 12px; margin-left: 6px; }
+    .section { margin-top: 16px; padding-top: 14px; border-top: 1px solid #E2E8F0; }
+    .sec-label { font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 6px; }
+    .exp-en { margin: 0 0 8px; font-size: 14.5px; color: #334155; }
     .meta-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -186,18 +186,18 @@ export function buildOfflineStudyBookHtml(
       margin-top: 14px;
     }
     .meta-box {
-      background: #F5EDE0;
-      border: 1px solid #E6DAC5;
+      background: #F1F5F9;
+      border: 1px solid #E2E8F0;
       border-radius: 12px;
       padding: 12px 14px;
     }
-    .jp-val { font-size: 14px; font-weight: 600; color: #1F1A17; }
-    .example { padding: 10px 0; border-bottom: 1px dashed #E6DAC5; }
+    .jp-val { font-size: 14px; font-weight: 600; color: #0F172A; }
+    .example { padding: 10px 0; border-bottom: 1px dashed #E2E8F0; }
     .example:last-child { border-bottom: none; padding-bottom: 0; }
-    .ex-jp { font-size: 18px; font-weight: 500; color: #1F1A17; }
-    ruby rt { font-size: 0.56em; color: #5E5245; }
-    .ex-romaji { font-size: 12px; color: #7A6B5C; margin-top: 2px; }
-    .ex-en { font-size: 14px; color: #332B24; margin-top: 4px; }
+    .ex-jp { font-size: 18px; font-weight: 500; color: #0F172A; }
+    ruby rt { font-size: 0.56em; color: #475569; }
+    .ex-romaji { font-size: 12px; color: #64748B; margin-top: 2px; }
+    .ex-en { font-size: 14px; color: #334155; margin-top: 4px; }
     @media print {
       body { background: #FFFFFF; padding: 0; }
       .rule-card { break-inside: avoid; }
@@ -423,7 +423,10 @@ async function fetchHtmlAssetText(relPath: string): Promise<string | null> {
     if (!res.ok) return null;
     const ct = res.headers.get("content-type") || "";
     const text = await res.text();
-    if (!ct.includes("html") && !text.trimStart().startsWith("<!doctype")) {
+    if (
+      !ct.includes("html") &&
+      !text.trimStart().toLowerCase().startsWith("<!doctype")
+    ) {
       return null;
     }
     return text;

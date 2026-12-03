@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { CardPortalOverlay } from "./components/CardPortalOverlay";
-import { ChoukaiStudio } from "./components/ChoukaiStudio";
 import { DokkaiStudio } from "./components/DokkaiStudio";
 import { DownloadModal } from "./components/DownloadModal";
 import { EmbeddedSubAppView } from "./components/EmbeddedSubAppView";
@@ -8,6 +7,7 @@ import { HeroSection } from "./components/HeroSection";
 import { InspireSection } from "./components/InspireSection";
 import { IntroCurtain } from "./components/IntroCurtain";
 import { MainSideDrawer } from "./components/MainSideDrawer";
+import { OfflineIndicator } from "./components/OfflineIndicator";
 import { PillarGridSection } from "./components/PillarGridSection";
 import { QuickSearchModal } from "./components/QuickSearchModal";
 import { SettingsModal } from "./components/SettingsModal";
@@ -19,6 +19,7 @@ import { ALL_GRAMMAR_RULES } from "./data/allGrammar";
 import { SECTION_MEDIA } from "./data/scenes";
 import {
   BUNPO_SUBAPP,
+  CHOUKAI_SUBAPP,
   CHOUKAI_TRACKS,
   DOKKAI_PASSAGES,
   PILLAR_CARDS,
@@ -75,9 +76,11 @@ export default function App() {
   const [bunpoTargetRuleId, setBunpoTargetRuleId] = useState<string | null>(
     null
   );
+  const [dokkaiTargetStoryId, setDokkaiTargetStoryId] = useState<string | null>(
+    null
+  );
 
   const [heroSlideIdx, setHeroSlideIdx] = useState(0);
-  const [activeStripIdx, setActiveStripIdx] = useState(0);
   const [quickSearchOpen, setQuickSearchOpen] = useState(false);
   const [quickSearchQuery, setQuickSearchQuery] = useState("");
   const [inspirePlaying, setInspirePlaying] = useState(false);
@@ -117,9 +120,9 @@ export default function App() {
   const [isDark, setIsDark] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem(THEME_STORAGE_KEY);
-      return saved === null ? true : saved === "dark";
+      return saved === "dark";
     } catch {
-      return true;
+      return false;
     }
   });
   const [settings, setSettings] = useState<AppSettings>(loadAppSettings);
@@ -135,6 +138,7 @@ export default function App() {
   const [introState, setIntroState] = useState<"visible" | "entering" | "done">(
     "visible"
   );
+  const [introSessionId, setIntroSessionId] = useState(0);
   const [uiMuted, setUiMuted] = useState<boolean>(() => {
     const e = getPS5AudioEngine();
     return e ? e.isMuted() : false;
@@ -207,8 +211,10 @@ export default function App() {
     } else {
       root.removeAttribute("data-palette");
     }
-    root.setAttribute("data-glow", mainCore.glowColor || "blue");
+    root.setAttribute("data-glow", mainCore.glowColor || "slate");
     root.setAttribute("data-washi", mainCore.washiTexture ? "on" : "off");
+    root.setAttribute("data-sunlight", mainCore.sunlightShadow ? "on" : "off");
+    root.setAttribute("data-mono", mainCore.monochromeMedia ? "on" : "off");
     root.setAttribute("data-density", mainCore.cardDensity || "comfortable");
     setGlobalSpeechRate(Number(mainCore.speechRate) || 0.92);
   }, [mainCore]);
@@ -217,7 +223,14 @@ export default function App() {
     const root = document.documentElement;
     root.setAttribute("data-font-scale", settings.jpTextSize || "standard");
     root.setAttribute("data-motion", settings.reducedMotion ? "off" : "on");
-  }, [settings.jpTextSize, settings.reducedMotion]);
+    root.setAttribute("data-corners", settings.cornerStyle || "classic");
+    root.setAttribute("data-depth", settings.shadowDepth || "subtle");
+  }, [
+    settings.jpTextSize,
+    settings.reducedMotion,
+    settings.cornerStyle,
+    settings.shadowDepth,
+  ]);
 
   const clearPortalTimers = useCallback(() => {
     transitionTimersRef.current.forEach((id) => window.clearTimeout(id));
@@ -263,7 +276,8 @@ export default function App() {
       sectionId: StudioSectionId | null,
       _bunpoView?: BunpoView,
       ev?: ReactMouseEvent<HTMLElement>,
-      ruleId?: string | null
+      ruleId?: string | null,
+      storyId?: string | null
     ) => {
       clearPortalTimers();
       portalIframePendingRef.current = false;
@@ -273,6 +287,7 @@ export default function App() {
       const applyTarget = () => {
         setTangoSubApp(null);
         setBunpoTargetRuleId(sectionId === "bunpo" ? ruleId || null : null);
+        setDokkaiTargetStoryId(sectionId === "dokkai" ? storyId || null : null);
         setActiveSection(sectionId);
         if (sectionId === null) {
           refreshStudyData();
@@ -298,11 +313,11 @@ export default function App() {
         bunpo: "文法 · GRAMMAR",
         tango: "単語 · LEXICON",
         dokkai: "読解 · READING",
-        choukai: "聴解 · AUDIO",
+        choukai: "聴解 · WORKBENCH",
         home: "日本語 · HOME",
       };
       const origin = getClickOrigin(ev);
-      const isEmbedTarget = sectionId === "bunpo";
+      const isEmbedTarget = sectionId === "bunpo" || sectionId === "choukai";
       const closeMs = sectionId === null ? 210 : 270;
 
       setCardTransition({
@@ -405,6 +420,28 @@ export default function App() {
     []
   );
 
+  const handleReplayIntro = useCallback(() => {
+    stopJapaneseSpeech();
+    setInspirePlaying(false);
+    setMainDrawerOpen(false);
+    setSettingsModalOpen(false);
+    setQuickSearchOpen(false);
+    setDownloadModalOpen(false);
+    setIntroSessionId((id) => id + 1);
+    setIntroState("visible");
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, []);
+
+  const handleStartEnter = useCallback(() => {
+    setIntroState("entering");
+    const e = getPS5AudioEngine();
+    if (e) setUiMuted(e.isMuted());
+  }, []);
+
+  const handleIntroComplete = useCallback(() => {
+    setIntroState("done");
+  }, []);
+
   useEffect(() => {
     const eng = getPS5AudioEngine();
 
@@ -419,7 +456,7 @@ export default function App() {
       if (!tgt) return;
       spawnButtonBloom(tgt);
       if (
-        introState !== "visible" &&
+        introState === "done" &&
         eng &&
         (tgt as HTMLElement).dataset.audioToggle !== "true"
       ) {
@@ -442,7 +479,7 @@ export default function App() {
         if (tgt) {
           spawnButtonBloom(tgt);
           if (
-            introState !== "visible" &&
+            introState === "done" &&
             eng &&
             (tgt as HTMLElement).dataset.audioToggle !== "true"
           ) {
@@ -486,10 +523,10 @@ export default function App() {
     setInspirePlaying(true);
     speakJapanese(
       "継続は力なり。毎日の小さな一歩が、あなたの日本語を未来へつなぎます。",
-      0.92,
+      Number(mainCore.speechRate) || 0.92,
       () => setInspirePlaying(false)
     );
-  }, [inspirePlaying]);
+  }, [inspirePlaying, mainCore.speechRate]);
 
   const quickSearchResults = useMemo(() => {
     const q = quickSearchQuery.trim().toLowerCase();
@@ -552,6 +589,13 @@ export default function App() {
         title: BUNPO_SUBAPP.badgeLabel,
       };
     }
+    if (activeSection === "choukai") {
+      return {
+        key: `${CHOUKAI_SUBAPP.id}-${isDark ? "dark" : "light"}`,
+        src: `${CHOUKAI_SUBAPP.url}?theme=${isDark ? "dark" : "light"}`,
+        title: CHOUKAI_SUBAPP.badgeLabel,
+      };
+    }
     if (activeSection === "tango" && tangoSubApp) {
       const found =
         TANGO_SUBAPPS.find((a) => a.id === tangoSubApp) || TANGO_SUBAPPS[0];
@@ -562,22 +606,29 @@ export default function App() {
       };
     }
     return null;
-  }, [activeSection, tangoSubApp, bunpoTargetRuleId]);
+  }, [activeSection, tangoSubApp, bunpoTargetRuleId, isDark]);
 
   return (
     <>
-      {introState === "visible" ? (
-        <div style={{ minHeight: "100vh", backgroundColor: "#05070b" }} />
-      ) : embeddedApp ? (
-        <EmbeddedSubAppView
-          appKey={embeddedApp.key}
-          src={embeddedApp.src}
-          title={embeddedApp.title}
-          onBackHome={() => openSection(null)}
-          onFrameReady={releasePortalOut}
-        />
-      ) : activeSection !== null && activeSection !== "bunpo" ? (
-        <div className="min-h-screen flex flex-col lj-studio-reveal lj-theme-shell">
+      {embeddedApp ? (
+        <div
+          className={shellClass}
+          aria-hidden={introState === "visible"}
+        >
+          <EmbeddedSubAppView
+            appKey={embeddedApp.key}
+            src={embeddedApp.src}
+            title={embeddedApp.title}
+            onBackHome={() => openSection(null)}
+            onFrameReady={releasePortalOut}
+          />
+        </div>
+      ) : activeSection !== null && activeSection !== "bunpo" && activeSection !== "choukai" ? (
+        <div
+          className={`min-h-screen flex flex-col lj-studio-reveal lj-theme-shell ${shellClass}`}
+          aria-hidden={introState === "visible"}
+        >
+          <div className="lj-sunlight-shadow" aria-hidden="true" />
           <StudioHeader
             mode="sub"
             navItems={navItems}
@@ -607,19 +658,16 @@ export default function App() {
                 showRomaji={settings.showRomaji}
                 explanationLang={explanationLang}
                 onToggleFurigana={() => setShowFurigana((v) => !v)}
-              />
-            )}
-            {activeSection === "choukai" && (
-              <ChoukaiStudio
-                showFurigana={showFurigana}
-                explanationLang={explanationLang}
+                initialStoryId={dokkaiTargetStoryId}
+                onClearInitialStory={() => setDokkaiTargetStoryId(null)}
               />
             )}
           </main>
         </div>
       ) : (
         <div className="relative min-h-screen flex flex-col lj-theme-shell">
-          <div className={shellClass}>
+          <div className="lj-sunlight-shadow" aria-hidden="true" />
+          <div className={shellClass} aria-hidden={introState === "visible"}>
             <StudioHeader
               mode="home"
               navItems={navItems}
@@ -645,20 +693,25 @@ export default function App() {
             <HeroSection
               heroRef={heroRef}
               heroSlideIdx={heroSlideIdx}
-              activeStripIdx={activeStripIdx}
               reducedMotion={settings.reducedMotion}
               totalRulesCount={ALL_GRAMMAR_RULES.length}
-              onChangeSlide={setHeroSlideIdx}
-              onChangeStrip={setActiveStripIdx}
+              isDark={isDark}
+              uiMuted={uiMuted}
+              onToggleTheme={() => setIsDark((d) => !d)}
+              onToggleAudio={toggleGlobalAudio}
               onOpenSection={openSection}
+              onOpenTangoSubApp={openTangoSubApp}
             />
 
             <PillarGridSection onOpenSection={openSection} />
 
             <InspireSection
+              heroSlideIdx={heroSlideIdx}
               inspirePlaying={inspirePlaying}
+              onChangeSlide={setHeroSlideIdx}
               onToggleInspirePlay={handleToggleInspirePlay}
               onOpenSection={openSection}
+              onOpenTangoSubApp={openTangoSubApp}
             />
 
             <StudioFooter />
@@ -702,10 +755,7 @@ export default function App() {
         onToggleFurigana={setShowFurigana}
         explanationLang={explanationLang}
         onChangeExplanationLang={setExplanationLang}
-        onReplayIntro={() => {
-          setSettingsModalOpen(false);
-          setIntroState("visible");
-        }}
+        onReplayIntro={handleReplayIntro}
       />
 
       <MainSideDrawer
@@ -723,6 +773,7 @@ export default function App() {
         onResetAll={() => {
           handleResetSettings();
           setMainCore({ ...DEFAULT_MAIN_CORE });
+          setIsDark(false);
         }}
         showFurigana={showFurigana}
         onToggleFurigana={() => setShowFurigana((v) => !v)}
@@ -731,24 +782,26 @@ export default function App() {
         uiMuted={uiMuted}
         onToggleSound={toggleGlobalAudio}
         onOpenDownload={handleOpenDownload}
-        onReplayIntro={() => setIntroState("visible")}
+        onOpenFullSettings={() => {
+          setMainDrawerOpen(false);
+          setSettingsModalOpen(true);
+        }}
+        onReplayIntro={handleReplayIntro}
       />
 
       {introState !== "done" && (
         <IntroCurtain
+          key={introSessionId}
           isDark={isDark}
           reducedMotion={settings.reducedMotion}
-          onStartEnter={() => {
-            setIntroState("entering");
-            const e = getPS5AudioEngine();
-            if (e) setUiMuted(e.isMuted());
-          }}
-          onComplete={() => setIntroState("done")}
+          onStartEnter={handleStartEnter}
+          onComplete={handleIntroComplete}
           onNavigate={(view) => openSection("bunpo", view)}
         />
       )}
 
       <CardPortalOverlay transition={cardTransition} />
+      <OfflineIndicator />
     </>
   );
 }

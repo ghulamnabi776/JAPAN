@@ -1,177 +1,178 @@
-import { BookOpen, Play } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import type { MouseEvent } from "react";
-import { SECTION_MEDIA } from "../data/scenes";
-import type { BunpoView, StudioSectionId } from "../types/studio";
+import { ANIME_THUMB_DATA_URIS, SECTION_MEDIA } from "../data/scenes";
+import { HERO_SLIDES } from "../data/studyContent";
+import type { BunpoView, StudioSectionId, TangoSubAppId } from "../types/studio";
 
 interface InspireSectionProps {
+  heroSlideIdx: number;
   inspirePlaying: boolean;
+  onChangeSlide: (nextIdx: number) => void;
   onToggleInspirePlay: () => void;
   onOpenSection: (
     sectionId: StudioSectionId,
     bunpoView?: BunpoView,
     ev?: MouseEvent<HTMLElement>
   ) => void;
+  onOpenTangoSubApp: (
+    subId: TangoSubAppId,
+    ev?: MouseEvent<HTMLElement>
+  ) => void;
 }
 
 export function InspireSection({
+  heroSlideIdx,
   inspirePlaying,
+  onChangeSlide,
   onToggleInspirePlay,
   onOpenSection,
+  onOpenTangoSubApp,
 }: InspireSectionProps) {
+  const slide = HERO_SLIDES[heroSlideIdx] || HERO_SLIDES[0];
+
   return (
     <section id="inspire-section" className="lj-inspire-section">
-      <img
-        src={SECTION_MEDIA.starryMtFujiNight}
-        alt="Starry sky above Mt. Fuji"
-        referrerPolicy="no-referrer"
-        className="absolute inset-0 h-full w-full object-cover object-center"
-        style={{ filter: "brightness(0.75) contrast(1.08)" }}
-      />
-      <div
-        aria-hidden="true"
-        style={{
-          position: "absolute",
-          inset: 0,
-          background:
-            "linear-gradient(180deg, rgba(16,21,28,0.92) 0%, rgba(16,21,28,0.42) 45%, rgba(14,19,26,0.9) 100%)",
-        }}
-      />
+      <div className="lj-container">
+        <div className="lj-inspire-bento-grid">
+          {/* Left Card: Embossed Number Medallions Deck inside Recessed Tray */}
+          <div className="lj-neu-card p-6 sm:p-7">
+            <div className="text-center">
+              <h2 className="lj-bento-card-heading">STUDY DECKS</h2>
+              <p className="mt-0.5 text-xs font-medium text-[var(--lj-muted)]">
+                Quick Module Launch
+              </p>
+            </div>
 
-      <div className="lj-inspire-inner">
-        <div>
-          <h2 className="lj-inspire-title">
-            <span style={{ display: "block" }}>LEARN AND</span>
-            <span style={{ display: "block" }}>INSPIRE YOUR</span>
-            <span style={{ display: "block" }}>LIFE</span>
-          </h2>
-          <div className="mt-6 flex flex-wrap items-center gap-4">
-            <button
-              type="button"
-              onClick={onToggleInspirePlay}
-              className="lj-inspire-play"
-            >
-              <span className="lj-inspire-play-circle">
-                <Play className="h-4 w-4" />
-              </span>
-              <span>
-                {inspirePlaying
-                  ? "継続は力なり — Playing..."
-                  : "Listen in Japanese · 日本語で聴く"}
-              </span>
-            </button>
+            <div className="lj-neu-well mt-5 space-y-3 rounded-[22px] p-4">
+              <div className="text-center text-[11px] font-semibold tracking-wider text-[var(--lj-muted)] uppercase">
+                Core Practice Tracks
+              </div>
+
+              <button
+                type="button"
+                onClick={(e) => onOpenTangoSubApp("core2000", e)}
+                className="lj-neu-list-row"
+              >
+                <span className="lj-neu-medallion">01</span>
+                <span className="min-w-0 flex-1 truncate text-left text-xs font-semibold text-[var(--lj-text)]">
+                  Core 2000 Vocabulary
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={(e) => onOpenTangoSubApp("kanjikaku", e)}
+                className="lj-neu-list-row"
+              >
+                <span className="lj-neu-medallion">02</span>
+                <span className="min-w-0 flex-1 truncate text-left text-xs font-semibold text-[var(--lj-text)]">
+                  Kanji Kaku Stroke Order
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={(e) => onOpenSection("dokkai", undefined, e)}
+                className="lj-neu-list-row"
+              >
+                <span className="lj-neu-medallion">03</span>
+                <span className="min-w-0 flex-1 truncate text-left text-xs font-semibold text-[var(--lj-text)]">
+                  300 Dokkai Stories (N5–N3)
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={(e) => onOpenSection("choukai", undefined, e)}
+                className="lj-neu-list-row"
+              >
+                <span className="lj-neu-medallion">04</span>
+                <span className="min-w-0 flex-1 truncate text-left text-xs font-semibold text-[var(--lj-text)]">
+                  Choukai · Video &amp; Subtitles
+                </span>
+              </button>
+            </div>
           </div>
-        </div>
 
-        <div className="lj-inspire-bottom">
-          <p
-            style={{
-              maxWidth: "24rem",
-              fontSize: "12px",
-              lineHeight: 1.65,
-              color: "rgba(226,232,240,0.74)",
-            }}
-          >
-            Fluency is built in quiet moments — one rule of Bunpo, one word of
-            Tango, one story of Dokkai, and one spoken phrase of Choukai every
-            single day.
-          </p>
-
-          <div className="lj-thumb-grid">
-            <button
-              type="button"
-              onClick={(e) => onOpenSection("dokkai", undefined, e)}
-              className="lj-thumb-card"
-            >
-              <img
-                src={SECTION_MEDIA.kyotoWaterfall}
-                alt="Dokkai Reading Practice"
-                referrerPolicy="no-referrer"
-                className="h-full w-full object-cover object-center"
-              />
-              <div
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  background: "rgba(10,14,20,0.42)",
-                }}
-              />
-              <div
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "0.3rem",
-                }}
-              >
-                <span
-                  className="lj-inspire-play-circle"
-                  style={{ width: "34px", height: "34px" }}
-                >
-                  <BookOpen className="h-3.5 w-3.5 text-white" />
-                </span>
-                <span
-                  style={{
-                    fontSize: "10px",
-                    fontWeight: 700,
-                    letterSpacing: "0.14em",
-                    color: "#FFFFFF",
-                  }}
-                >
-                  DOKKAI · 読解
-                </span>
+          {/* Right Column: Circular Monochrome Scene Orb + Transport Control Pad */}
+          <div className="flex flex-col justify-between gap-5">
+            <div className="lj-neu-card flex flex-col items-center justify-center p-6 sm:p-7">
+              <div className="lj-neu-orb-frame lj-neu-orb-frame--compact">
+                <div className="lj-neu-orb-inner">
+                  <img
+                    src={slide.image}
+                    alt={slide.label}
+                    referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      if (
+                        e.currentTarget.src !== SECTION_MEDIA.toriiMistLake &&
+                        !e.currentTarget.dataset.fb1
+                      ) {
+                        e.currentTarget.dataset.fb1 = "1";
+                        e.currentTarget.src = SECTION_MEDIA.toriiMistLake;
+                      } else if (
+                        e.currentTarget.src !==
+                        ANIME_THUMB_DATA_URIS.starryObservatory
+                      ) {
+                        e.currentTarget.src =
+                          ANIME_THUMB_DATA_URIS.starryObservatory;
+                      }
+                    }}
+                    className="lj-neu-mono-img h-full w-full object-cover object-center"
+                  />
+                </div>
               </div>
-            </button>
+            </div>
 
-            <button
-              type="button"
-              onClick={(e) => onOpenSection("choukai", undefined, e)}
-              className="lj-thumb-card"
-            >
-              <img
-                src={SECTION_MEDIA.kyotoCourtyard}
-                alt="Choukai Listening Practice"
-                referrerPolicy="no-referrer"
-                className="h-full w-full object-cover object-center"
-              />
-              <div
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  background: "rgba(10,14,20,0.42)",
-                }}
-              />
-              <div
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "0.3rem",
-                }}
-              >
-                <span
-                  className="lj-inspire-play-circle"
-                  style={{ width: "34px", height: "34px" }}
-                >
-                  <Play className="h-3.5 w-3.5 text-white" />
-                </span>
-                <span
-                  style={{
-                    fontSize: "10px",
-                    fontWeight: 700,
-                    letterSpacing: "0.14em",
-                    color: "#FFFFFF",
-                  }}
-                >
-                  CHOUKAI · 聴解
-                </span>
+            <div className="lj-neu-card flex flex-col items-center gap-3 p-5">
+              <div className="text-xs font-semibold tracking-wider text-[var(--lj-muted)] uppercase">
+                {slide.num} · {slide.label}
               </div>
-            </button>
+
+              <div className="lj-neu-transport-pad">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChangeSlide(
+                      (heroSlideIdx - 1 + HERO_SLIDES.length) %
+                        HERO_SLIDES.length
+                    )
+                  }
+                  aria-label="Previous Kyoto backdrop"
+                  className="lj-neu-transport-btn"
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onToggleInspirePlay}
+                  aria-label={
+                    inspirePlaying
+                      ? "Stop Japanese audio"
+                      : "Play Japanese audio"
+                  }
+                  className="lj-neu-transport-btn lj-neu-transport-btn--center"
+                >
+                  {inspirePlaying ? (
+                    <Pause className="h-4 w-4" />
+                  ) : (
+                    <Play className="h-4 w-4" />
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChangeSlide((heroSlideIdx + 1) % HERO_SLIDES.length)
+                  }
+                  aria-label="Next Kyoto backdrop"
+                  className="lj-neu-transport-btn"
+                >
+                  <ChevronRight className="h-5 w-5" />
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>

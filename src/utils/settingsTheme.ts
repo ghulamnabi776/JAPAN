@@ -15,12 +15,14 @@ export const PROGRESS_STORAGE_KEY = "bunpou_studio_progress_v1";
 export const FURIGANA_STORAGE_KEY = "bunpou_studio_furigana_v1";
 export const LANG_STORAGE_KEY = "bunpou_studio_lang_v1";
 export const SELECTED_RULES_STORAGE_KEY = "bunpou_studio_selected_rules_v1";
-export const THEME_STORAGE_KEY = "bunpou_studio_theme_v1";
+export const THEME_STORAGE_KEY = "nihongo_studio_theme_v2";
 
 export const DEFAULT_MAIN_CORE: MainCoreSettings = {
-  palette: "mocha",
-  glowColor: "blue",
+  palette: "amethyst",
+  glowColor: "slate",
   washiTexture: true,
+  sunlightShadow: true,
+  monochromeMedia: true,
   cardDensity: "comfortable",
   speechRate: 0.92,
 };
@@ -90,12 +92,12 @@ const CORNER_MAP: Record<CornerStyle, { card: string; control: string }> = {
 const SHADOW_MAP: Record<ShadowDepth, { light: string; dark: string }> = {
   flat: { light: "none", dark: "none" },
   subtle: {
-    light: "0 8px 28px rgba(31, 26, 23, 0.08)",
-    dark: "0 8px 32px rgba(0, 0, 0, 0.28)",
+    light: "0 8px 28px rgba(15, 23, 42, 0.08)",
+    dark: "0 8px 32px rgba(0, 0, 0, 0.36)",
   },
   elevated: {
-    light: "0 16px 42px rgba(31, 26, 23, 0.14)",
-    dark: "0 16px 46px rgba(0, 0, 0, 0.45)",
+    light: "0 16px 42px rgba(15, 23, 42, 0.12)",
+    dark: "0 16px 46px rgba(0, 0, 0, 0.52)",
   },
 };
 
@@ -143,10 +145,14 @@ export function loadMainCoreSettings(): MainCoreSettings {
     const p = JSON.parse(raw);
     return {
       palette:
-        p.palette === "mocha" || p.palette === "indigo" || p.palette === "matcha"
+        p.palette === "amethyst" ||
+        p.palette === "indigo" ||
+        p.palette === "matcha" ||
+        p.palette === "kintsugi"
           ? p.palette
-          : DEFAULT_MAIN_CORE.palette,
+          : "amethyst",
       glowColor:
+        p.glowColor === "slate" ||
         p.glowColor === "blue" ||
         p.glowColor === "violet" ||
         p.glowColor === "teal" ||
@@ -157,6 +163,14 @@ export function loadMainCoreSettings(): MainCoreSettings {
         typeof p.washiTexture === "boolean"
           ? p.washiTexture
           : DEFAULT_MAIN_CORE.washiTexture,
+      sunlightShadow:
+        typeof p.sunlightShadow === "boolean"
+          ? p.sunlightShadow
+          : DEFAULT_MAIN_CORE.sunlightShadow,
+      monochromeMedia:
+        typeof p.monochromeMedia === "boolean"
+          ? p.monochromeMedia
+          : DEFAULT_MAIN_CORE.monochromeMedia,
       cardDensity:
         p.cardDensity === "compact" ||
         p.cardDensity === "comfortable" ||
@@ -287,124 +301,124 @@ export function applySettingsToDocument(
   if (!isDark) {
     style.setProperty(
       "--glass-card-bg",
-      `rgba(250, 244, 232, ${opacity.toFixed(3)})`
+      `rgba(255, 255, 255, ${opacity.toFixed(3)})`
     );
     style.setProperty(
       "--glass-bar-bg",
-      `rgba(250, 244, 232, ${Math.min(0.98, opacity + 0.02).toFixed(3)})`
+      `rgba(255, 255, 255, ${Math.min(0.98, opacity + 0.04).toFixed(3)})`
     );
     style.setProperty(
       "--glass-control-bg",
-      `rgba(255, 255, 255, ${Math.max(0.16, opacity * 0.82).toFixed(3)})`
+      `rgba(248, 250, 252, ${Math.max(0.24, opacity * 0.88).toFixed(3)})`
     );
     style.setProperty(
       "--glass-control-hover-bg",
-      `rgba(255, 255, 255, ${Math.min(0.96, opacity + 0.16).toFixed(3)})`
+      `rgba(241, 245, 249, ${Math.min(0.98, opacity + 0.16).toFixed(3)})`
     );
     style.setProperty(
       "--glass-subbox-bg",
-      `rgba(255, 255, 255, ${Math.max(0.14, opacity * 0.74).toFixed(3)})`
+      `rgba(248, 250, 252, ${Math.max(0.2, opacity * 0.82).toFixed(3)})`
     );
     style.setProperty(
       "--glass-pattern-bg",
-      `rgba(255, 255, 255, ${Math.max(0.18, opacity * 0.88).toFixed(3)})`
+      `rgba(255, 255, 255, ${Math.max(0.24, opacity * 0.92).toFixed(3)})`
     );
     style.setProperty(
       "--glass-track-bg",
-      `rgba(239, 229, 211, ${Math.max(0.18, opacity * 0.82).toFixed(3)})`
+      `rgba(241, 245, 249, ${Math.max(0.22, opacity * 0.86).toFixed(3)})`
     );
     style.setProperty(
       "--glass-band-bg",
-      `rgba(239, 229, 211, ${Math.max(0.2, opacity * 0.88).toFixed(3)})`
+      `rgba(241, 245, 249, ${Math.max(0.24, opacity * 0.9).toFixed(3)})`
     );
     style.setProperty(
       "--glass-unit-bg",
-      `rgba(234, 224, 205, ${Math.max(0.18, opacity * 0.8).toFixed(3)})`
+      `rgba(241, 245, 249, ${Math.max(0.22, opacity * 0.84).toFixed(3)})`
     );
     style.setProperty(
       "--glass-tab-active-bg",
-      `rgba(255, 255, 255, ${Math.min(0.96, opacity + 0.22).toFixed(3)})`
+      `rgba(255, 255, 255, ${Math.min(0.98, opacity + 0.22).toFixed(3)})`
     );
     style.setProperty(
       "--glass-row-selected-bg",
-      `rgba(255, 255, 255, ${Math.max(0.18, opacity * 0.74).toFixed(3)})`
+      `rgba(245, 243, 255, ${Math.max(0.26, opacity * 0.82).toFixed(3)})`
     );
     style.setProperty(
       "--glass-row-hover-bg",
-      `rgba(255, 255, 255, ${Math.max(0.12, opacity * 0.5).toFixed(3)})`
+      `rgba(248, 250, 252, ${Math.max(0.18, opacity * 0.6).toFixed(3)})`
     );
     style.setProperty(
       "--glass-border",
-      `rgba(255, 255, 255, ${Math.min(1, borderRatio * 0.95).toFixed(3)})`
+      `rgba(226, 232, 240, ${Math.min(1, Math.max(0.45, borderRatio)).toFixed(3)})`
     );
     style.setProperty(
       "--glass-border-strong",
-      `rgba(255, 255, 255, ${Math.min(1, borderRatio * 1.08).toFixed(3)})`
+      `rgba(203, 213, 225, ${Math.min(1, Math.max(0.55, borderRatio * 1.05)).toFixed(3)})`
     );
     style.setProperty(
       "--glass-border-subtle",
-      `rgba(255, 255, 255, ${Math.min(1, borderRatio * 0.78).toFixed(3)})`
+      `rgba(226, 232, 240, ${Math.min(1, Math.max(0.35, borderRatio * 0.85)).toFixed(3)})`
     );
   } else {
     style.setProperty(
       "--glass-card-bg",
-      `rgba(23, 32, 51, ${opacity.toFixed(3)})`
+      `rgba(26, 6, 64, ${opacity.toFixed(3)})`
     );
     style.setProperty(
       "--glass-bar-bg",
-      `rgba(19, 27, 44, ${Math.min(0.98, opacity + 0.02).toFixed(3)})`
+      `rgba(16, 0, 43, ${Math.min(0.98, opacity + 0.04).toFixed(3)})`
     );
     style.setProperty(
       "--glass-control-bg",
-      `rgba(30, 41, 64, ${Math.max(0.18, opacity * 0.88).toFixed(3)})`
+      `rgba(36, 10, 84, ${Math.max(0.2, opacity * 0.88).toFixed(3)})`
     );
     style.setProperty(
       "--glass-control-hover-bg",
-      `rgba(38, 51, 78, ${Math.min(0.96, opacity + 0.16).toFixed(3)})`
+      `rgba(48, 16, 106, ${Math.min(0.96, opacity + 0.16).toFixed(3)})`
     );
     style.setProperty(
       "--glass-subbox-bg",
-      `rgba(30, 41, 64, ${Math.max(0.16, opacity * 0.8).toFixed(3)})`
+      `rgba(36, 10, 84, ${Math.max(0.18, opacity * 0.8).toFixed(3)})`
     );
     style.setProperty(
       "--glass-pattern-bg",
-      `rgba(19, 27, 44, ${Math.max(0.2, opacity * 0.88).toFixed(3)})`
+      `rgba(21, 4, 54, ${Math.max(0.22, opacity * 0.88).toFixed(3)})`
     );
     style.setProperty(
       "--glass-track-bg",
-      `rgba(30, 41, 64, ${Math.max(0.18, opacity * 0.8).toFixed(3)})`
+      `rgba(36, 10, 84, ${Math.max(0.18, opacity * 0.8).toFixed(3)})`
     );
     style.setProperty(
       "--glass-band-bg",
-      `rgba(19, 27, 44, ${Math.max(0.2, opacity * 0.88).toFixed(3)})`
+      `rgba(21, 4, 54, ${Math.max(0.22, opacity * 0.88).toFixed(3)})`
     );
     style.setProperty(
       "--glass-unit-bg",
-      `rgba(30, 41, 64, ${Math.max(0.18, opacity * 0.8).toFixed(3)})`
+      `rgba(36, 10, 84, ${Math.max(0.18, opacity * 0.8).toFixed(3)})`
     );
     style.setProperty(
       "--glass-tab-active-bg",
-      `rgba(42, 57, 88, ${Math.min(0.96, opacity + 0.24).toFixed(3)})`
+      `rgba(52, 23, 110, ${Math.min(0.96, opacity + 0.24).toFixed(3)})`
     );
     style.setProperty(
       "--glass-row-selected-bg",
-      `rgba(42, 57, 88, ${Math.min(0.9, opacity * 0.95).toFixed(3)})`
+      `rgba(52, 23, 110, ${Math.min(0.9, opacity * 0.95).toFixed(3)})`
     );
     style.setProperty(
       "--glass-row-hover-bg",
-      `rgba(30, 41, 64, ${Math.max(0.14, opacity * 0.72).toFixed(3)})`
+      `rgba(36, 10, 84, ${Math.max(0.16, opacity * 0.72).toFixed(3)})`
     );
     style.setProperty(
       "--glass-border",
-      `rgba(255, 255, 255, ${(borderRatio * 0.22).toFixed(3)})`
+      `rgba(167, 139, 250, ${(borderRatio * 0.28).toFixed(3)})`
     );
     style.setProperty(
       "--glass-border-strong",
-      `rgba(255, 255, 255, ${(borderRatio * 0.26).toFixed(3)})`
+      `rgba(167, 139, 250, ${(borderRatio * 0.36).toFixed(3)})`
     );
     style.setProperty(
       "--glass-border-subtle",
-      `rgba(255, 255, 255, ${(borderRatio * 0.16).toFixed(3)})`
+      `rgba(167, 139, 250, ${(borderRatio * 0.2).toFixed(3)})`
     );
   }
 
@@ -419,28 +433,28 @@ export function applySettingsToDocument(
   if (!isDark) {
     style.setProperty(
       "--bg-wash-top",
-      `rgba(243, 236, 224, ${wash.toFixed(3)})`
+      `rgba(255, 255, 255, ${wash.toFixed(3)})`
     );
     style.setProperty(
       "--bg-wash-mid",
-      `rgba(243, 236, 224, ${(wash * 0.36).toFixed(3)})`
+      `rgba(255, 255, 255, ${(wash * 0.36).toFixed(3)})`
     );
     style.setProperty(
       "--bg-wash-bot",
-      `rgba(243, 236, 224, ${Math.min(0.85, wash * 1.25).toFixed(3)})`
+      `rgba(255, 255, 255, ${Math.min(0.88, wash * 1.25).toFixed(3)})`
     );
   } else {
     style.setProperty(
       "--bg-wash-top",
-      `rgba(16, 23, 38, ${Math.min(0.88, wash * 1.35).toFixed(3)})`
+      `rgba(16, 0, 43, ${Math.min(0.9, wash * 1.35).toFixed(3)})`
     );
     style.setProperty(
       "--bg-wash-mid",
-      `rgba(16, 23, 38, ${(wash * 0.54).toFixed(3)})`
+      `rgba(16, 0, 43, ${(wash * 0.54).toFixed(3)})`
     );
     style.setProperty(
       "--bg-wash-bot",
-      `rgba(16, 23, 38, ${Math.min(0.92, wash * 1.55).toFixed(3)})`
+      `rgba(16, 0, 43, ${Math.min(0.94, wash * 1.55).toFixed(3)})`
     );
   }
 
