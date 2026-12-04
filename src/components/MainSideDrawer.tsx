@@ -2,15 +2,21 @@ import {
   ArrowLeft,
   ChevronRight,
   Download,
+  Layers,
   Moon,
+  Palette,
+  Play,
   RotateCcw,
+  Search,
   SlidersHorizontal,
+  Sparkles,
   Sun,
+  Type,
   Volume2,
   VolumeX,
   X,
 } from "lucide-react";
-import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import type { ExplanationLang } from "../types/grammar";
 import {
   GLASS_PRESETS,
@@ -19,12 +25,15 @@ import {
   type GlassPreset,
   type JpTextSize,
   type MainCoreDensity,
+  type MainCoreFontStyle,
   type MainCoreGlow,
   type MainCorePalette,
   type MainCoreSettings,
+  type MainCoreTransitionSpeed,
   type ShadowDepth,
 } from "../types/settings";
 import type { StudioSectionId } from "../types/studio";
+import { ACCENT_THEME_OPTIONS } from "../utils/settingsTheme";
 import { speakJapanese } from "../utils/speech";
 import { PWAInstallButton } from "./PWAInstallButton";
 
@@ -53,7 +62,10 @@ interface MainSideDrawerProps {
   onOpenDownload: () => void;
   onOpenFullSettings: () => void;
   onReplayIntro: () => void;
+  onOpenSearch?: () => void;
 }
+
+type CustomizeCategory = "all" | "theme" | "layout" | "glass" | "study";
 
 interface ToggleRowProps {
   label: string;
@@ -69,7 +81,7 @@ function ToggleRow({ label, hint, checked, onToggle }: ToggleRowProps) {
       onClick={onToggle}
       role="switch"
       aria-checked={checked}
-      className="lj-drawer-card w-full flex items-center justify-between gap-3 px-3.5 py-3 text-left cursor-pointer"
+      className="lj-drawer-card w-full flex items-center justify-between gap-3 px-3.5 py-2.5 text-left cursor-pointer"
     >
       <div className="min-w-0">
         <div className="text-xs font-semibold leading-snug">{label}</div>
@@ -137,6 +149,21 @@ function DrawerSliderRow({
   );
 }
 
+function SectionHeading({
+  icon,
+  title,
+}: {
+  icon: ReactNode;
+  title: string;
+}) {
+  return (
+    <div className="flex items-center gap-1.5 px-1 pt-0.5 text-[10px] font-bold uppercase tracking-[0.15em] text-[var(--lj-muted)]">
+      <span className="text-[var(--lj-accent)]">{icon}</span>
+      <span>{title}</span>
+    </div>
+  );
+}
+
 const NAV_LIST: Array<{
   id: StudioSectionId | null;
   num: string;
@@ -149,6 +176,33 @@ const NAV_LIST: Array<{
   { id: "tango", num: "03", label: "Tango", jp: "単語", badge: "Kanji & Words" },
   { id: "dokkai", num: "04", label: "Dokkai", jp: "読解", badge: "300 Stories" },
   { id: "choukai", num: "05", label: "Choukai", jp: "聴解", badge: "Video & Subs" },
+  { id: "mocktest", num: "06", label: "Mock Test", jp: "模擬試験", badge: "4 Quiz Modes" },
+  { id: "jft", num: "07", label: "JFT Exam", jp: "基礎試験", badge: "50-Q CBT Mock" },
+];
+
+const PALETTE_ITEMS: Array<{
+  id: MainCorePalette;
+  label: string;
+  swatch: string;
+}> = [
+  { id: "amethyst", label: "Silver / Amethyst", swatch: "#7C3AED" },
+  { id: "indigo", label: "Slate / Indigo", swatch: "#3B5998" },
+  { id: "matcha", label: "Sage / Matcha", swatch: "#1F6E4A" },
+  { id: "kintsugi", label: "Stone / Gold", swatch: "#B88228" },
+  { id: "sakura", label: "Sakura / Plum", swatch: "#C2477C" },
+  { id: "sumi", label: "Washi / Sumi", swatch: "#B9382C" },
+];
+
+const GLOW_ITEMS: Array<{
+  id: MainCoreGlow;
+  label: string;
+  swatch: string;
+}> = [
+  { id: "slate", label: "Mono", swatch: "#475569" },
+  { id: "blue", label: "Blue", swatch: "#3B82F6" },
+  { id: "violet", label: "Violet", swatch: "#8B5CF6" },
+  { id: "teal", label: "Teal", swatch: "#14B8A6" },
+  { id: "amber", label: "Gold", swatch: "#F59E0B" },
 ];
 
 export function MainSideDrawer({
@@ -173,13 +227,17 @@ export function MainSideDrawer({
   onOpenDownload,
   onOpenFullSettings,
   onReplayIntro,
+  onOpenSearch,
 }: MainSideDrawerProps) {
   const [drawerView, setDrawerView] = useState<"menu" | "settings">(
     initialView
   );
+  const [customizeTab, setCustomizeTab] = useState<CustomizeCategory>("all");
 
   useEffect(() => {
-    if (isOpen) setDrawerView(initialView);
+    if (isOpen) {
+      setDrawerView(initialView);
+    }
   }, [isOpen, initialView]);
 
   useEffect(() => {
@@ -217,6 +275,9 @@ export function MainSideDrawer({
     }));
   };
 
+  const showSection = (cat: Exclude<CustomizeCategory, "all">) =>
+    customizeTab === "all" || customizeTab === cat;
+
   return (
     <div
       className={`lj-drawer-root ${isOpen ? "is-open" : ""}`}
@@ -229,6 +290,7 @@ export function MainSideDrawer({
         aria-label="Nihongo Navigation and Site Customization"
         className="lj-drawer-panel"
       >
+        {/* Clean Header */}
         <div className="lj-drawer-head">
           <div className="flex items-center gap-2.5 min-w-0">
             {drawerView === "settings" ? (
@@ -247,12 +309,12 @@ export function MainSideDrawer({
             )}
             <div className="min-w-0">
               <div className="font-[var(--font-display)] text-sm font-bold tracking-[0.06em] uppercase truncate">
-                {drawerView === "settings" ? "Customize Site" : "Nihongo Studio"}
+                {drawerView === "settings" ? "Customize Studio" : "Nihongo Studio"}
               </div>
               <div className="text-[10px] text-[var(--lj-muted)] truncate">
                 {drawerView === "settings"
-                  ? "Theme · Depth · Study"
-                  : "Navigation & Controls"}
+                  ? "Theme · Shape · Glass · Study"
+                  : "Navigation & Quick Controls"}
               </div>
             </div>
           </div>
@@ -267,8 +329,9 @@ export function MainSideDrawer({
           </button>
         </div>
 
-        <div className="px-4 pt-3 pb-1 shrink-0">
-          <div className="lj-drawer-well grid grid-cols-2 gap-1.5 p-1.5">
+        {/* Top Segmented Switcher */}
+        <div className="px-4 pt-3 pb-2 shrink-0 flex flex-col gap-2">
+          <div className="lj-drawer-well grid grid-cols-2 gap-1.5 p-1">
             <button
               type="button"
               onClick={() => setDrawerView("menu")}
@@ -284,15 +347,40 @@ export function MainSideDrawer({
               Customize
             </button>
           </div>
+
+          {drawerView === "settings" && (
+            <div className="lj-drawer-well grid grid-cols-5 gap-1 p-1">
+              {(
+                [
+                  ["all", "All"],
+                  ["theme", "Theme"],
+                  ["layout", "Shape"],
+                  ["glass", "Glass"],
+                  ["study", "Study"],
+                ] as Array<[CustomizeCategory, string]>
+              ).map(([cat, label]) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCustomizeTab(cat)}
+                  className={`lj-seg-btn py-1.5 px-1 rounded-lg text-[10px] cursor-pointer whitespace-nowrap ${customizeTab === cat ? "is-active" : ""}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
-        <div className="flex-1 overflow-y-auto px-4 py-3 flex flex-col gap-4">
+        {/* Scrollable Content */}
+        <div className="lj-drawer-scroll flex-1 overflow-y-auto px-4 py-2 flex flex-col gap-3.5">
           {drawerView === "menu" ? (
             <>
-              <div className="flex flex-col gap-2.5">
-                <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--lj-muted)] px-1">
-                  Study Pillars
-                </div>
+              <div className="lj-drawer-section">
+                <SectionHeading
+                  icon={<Sparkles className="h-3 w-3" />}
+                  title="Study Pillars"
+                />
                 {NAV_LIST.map((item) => {
                   const isActive = activeSection === item.id;
                   return (
@@ -310,8 +398,16 @@ export function MainSideDrawer({
                           {item.num}
                         </span>
                         <span className="min-w-0">
-                          <span className="block font-semibold text-xs tracking-wide uppercase truncate">
-                            {item.label} · {item.jp}
+                          <span className="flex items-center gap-1.5 font-semibold text-xs tracking-wide uppercase truncate">
+                            <span>
+                              {item.label} · {item.jp}
+                            </span>
+                            {isActive && (
+                              <span
+                                aria-hidden="true"
+                                className="inline-block h-1.5 w-1.5 rounded-full bg-[var(--lj-accent)]"
+                              />
+                            )}
                           </span>
                           <span className="block text-[10px] text-[var(--lj-muted)]">
                             {item.badge}
@@ -324,15 +420,16 @@ export function MainSideDrawer({
                 })}
               </div>
 
-              <div className="flex flex-col gap-2.5 pt-2">
-                <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--lj-muted)] px-1">
-                  Quick Site Controls
-                </div>
-                <div className="grid grid-cols-2 gap-2.5">
+              <div className="lj-drawer-section">
+                <SectionHeading
+                  icon={<SlidersHorizontal className="h-3 w-3" />}
+                  title="Quick Site Controls"
+                />
+                <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={onToggleDark}
-                    className="lj-drawer-card px-3 py-3 text-xs font-semibold cursor-pointer flex items-center justify-center gap-2"
+                    className="lj-drawer-card px-3 py-2.5 text-xs font-semibold cursor-pointer flex items-center justify-center gap-2"
                   >
                     {isDark ? (
                       <Sun className="h-3.5 w-3.5 shrink-0" />
@@ -345,7 +442,7 @@ export function MainSideDrawer({
                     type="button"
                     data-audio-toggle="true"
                     onClick={onToggleSound}
-                    className="lj-drawer-card px-3 py-3 text-xs font-semibold cursor-pointer flex items-center justify-center gap-2"
+                    className="lj-drawer-card px-3 py-2.5 text-xs font-semibold cursor-pointer flex items-center justify-center gap-2"
                   >
                     {uiMuted ? (
                       <VolumeX className="h-3.5 w-3.5 shrink-0" />
@@ -365,11 +462,18 @@ export function MainSideDrawer({
                   }
                 />
 
-                <div className="grid grid-cols-2 gap-2.5">
+                <ToggleRow
+                  label="Show Furigana"
+                  hint="Quick toggle hiragana over kanji"
+                  checked={showFurigana}
+                  onToggle={onToggleFurigana}
+                />
+
+                <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setDrawerView("settings")}
-                    className="lj-drawer-card px-3 py-3 text-xs font-semibold cursor-pointer flex items-center justify-center gap-1.5"
+                    className="lj-drawer-card px-3 py-2.5 text-xs font-semibold cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
                     <span>Customize</span>
@@ -380,385 +484,565 @@ export function MainSideDrawer({
                       onClose();
                       onOpenDownload();
                     }}
-                    className="lj-drawer-card px-3 py-3 text-xs font-semibold cursor-pointer flex items-center justify-center gap-1.5"
+                    className="lj-drawer-card px-3 py-2.5 text-xs font-semibold cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     <Download className="h-3.5 w-3.5 shrink-0" />
                     <span>Export</span>
                   </button>
                 </div>
 
+                {onOpenSearch && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenSearch();
+                    }}
+                    className="lj-drawer-card w-full px-3.5 py-2.5 text-xs font-semibold cursor-pointer flex items-center justify-between gap-2"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Search className="h-3.5 w-3.5 text-[var(--lj-accent)]" />
+                      <span>Quick Grammar Search</span>
+                    </span>
+                    <ChevronRight className="h-3.5 w-3.5 opacity-60" />
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onReplayIntro();
+                  }}
+                  className="lj-drawer-card w-full px-3.5 py-2.5 text-xs font-semibold cursor-pointer flex items-center justify-between gap-2"
+                >
+                  <span className="flex items-center gap-2">
+                    <Play className="h-3.5 w-3.5 text-[var(--lj-accent)]" />
+                    <span>Replay Opening Intro</span>
+                  </span>
+                  <ChevronRight className="h-3.5 w-3.5 opacity-60" />
+                </button>
+
                 <PWAInstallButton />
               </div>
             </>
           ) : (
-            <div className="flex flex-col gap-5 pb-4">
+            <div className="flex flex-col gap-3.5 pb-5">
               {/* 1. Theme & Surface */}
-              <div className="flex flex-col gap-2.5">
-                <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--lj-muted)] px-1">
-                  Theme &amp; Surface
+              {showSection("theme") && (
+                <div className="lj-drawer-section">
+                  <SectionHeading
+                    icon={<Palette className="h-3 w-3" />}
+                    title="Theme & Surface"
+                  />
+
+                  <ToggleRow
+                    label="Dark Mode"
+                    hint="Silver Matte Light & Dark Amethyst"
+                    checked={isDark}
+                    onToggle={onToggleDark}
+                  />
+
+                  <div className="lj-drawer-card p-3 flex flex-col gap-2">
+                    <div className="text-xs font-semibold">Color Palette</div>
+                    <div className="lj-drawer-well grid grid-cols-2 gap-1.5 p-1.5">
+                      {PALETTE_ITEMS.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => onUpdateCore("palette", item.id)}
+                          className={`lj-seg-btn py-2 px-2 rounded-lg text-[11px] cursor-pointer flex items-center gap-1.5 min-w-0 ${mainCore.palette === item.id ? "is-active" : ""}`}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="h-2.5 w-2.5 rounded-full shrink-0 border border-white/50"
+                            style={{ backgroundColor: item.swatch }}
+                          />
+                          <span className="truncate">{item.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="lj-drawer-card p-3 flex flex-col gap-2">
+                    <div className="text-xs font-semibold">
+                      Primary Button Accent
+                    </div>
+                    <div className="lj-drawer-well grid grid-cols-2 gap-1.5 p-1.5">
+                      {ACCENT_THEME_OPTIONS.map((accent) => (
+                        <button
+                          key={accent.id}
+                          type="button"
+                          onClick={() =>
+                            onUpdateSettings((prev) => ({
+                              ...prev,
+                              accentTheme: accent.id,
+                            }))
+                          }
+                          className={`lj-seg-btn py-1.5 px-2 rounded-lg text-[11px] cursor-pointer flex items-center gap-1.5 min-w-0 ${settings.accentTheme === accent.id ? "is-active" : ""}`}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="h-2.5 w-2.5 rounded-full shrink-0 border border-white/50"
+                            style={{ backgroundColor: accent.swatch }}
+                          />
+                          <span className="truncate">{accent.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="lj-drawer-card p-3 flex flex-col gap-2">
+                    <div className="text-xs font-semibold">
+                      Switch &amp; Highlight Glow
+                    </div>
+                    <div className="lj-drawer-well grid grid-cols-5 gap-1 p-1.5">
+                      {GLOW_ITEMS.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => onUpdateCore("glowColor", item.id)}
+                          className={`lj-seg-btn py-1.5 px-1 rounded-lg text-[10px] cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap ${mainCore.glowColor === item.id ? "is-glow-active" : ""}`}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="h-2 w-2 rounded-full shrink-0"
+                            style={{ backgroundColor: item.swatch }}
+                          />
+                          <span>{item.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <ToggleRow
+                    label="Sunlight Foliage Shadow"
+                    hint="Soft dappled shadow cast over cards"
+                    checked={mainCore.sunlightShadow}
+                    onToggle={() =>
+                      onUpdateCore("sunlightShadow", !mainCore.sunlightShadow)
+                    }
+                  />
+
+                  <ToggleRow
+                    label="Monochrome Card Artwork"
+                    hint="Silver matte filter vs full color"
+                    checked={mainCore.monochromeMedia}
+                    onToggle={() =>
+                      onUpdateCore("monochromeMedia", !mainCore.monochromeMedia)
+                    }
+                  />
+
+                  <ToggleRow
+                    label="Japanese Washi Grain"
+                    hint="Subtle fine paper dot texture"
+                    checked={mainCore.washiTexture}
+                    onToggle={() =>
+                      onUpdateCore("washiTexture", !mainCore.washiTexture)
+                    }
+                  />
+
+                  <ToggleRow
+                    label="Smooth Animations"
+                    hint="Card hover lift & portal transitions"
+                    checked={!settings.reducedMotion}
+                    onToggle={() =>
+                      onUpdateSettings((prev) => ({
+                        ...prev,
+                        reducedMotion: !prev.reducedMotion,
+                      }))
+                    }
+                  />
+
+                  <div className="lj-drawer-card p-3 flex flex-col gap-2">
+                    <div className="text-xs font-semibold">
+                      Transition Speed
+                    </div>
+                    <div className="lj-drawer-well grid grid-cols-3 gap-1.5 p-1.5">
+                      {(
+                        [
+                          ["snappy", "Snappy"],
+                          ["smooth", "Smooth"],
+                          ["cinematic", "Cinematic"],
+                        ] as Array<[MainCoreTransitionSpeed, string]>
+                      ).map(([id, label]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => onUpdateCore("transitionSpeed", id)}
+                          className={`lj-seg-btn py-1.5 px-2 rounded-lg text-[11px] cursor-pointer whitespace-nowrap ${mainCore.transitionSpeed === id ? "is-active" : ""}`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <ToggleRow
+                    label="Skip Intro on Startup"
+                    hint="Open studio directly without the intro animation"
+                    checked={mainCore.skipIntroOnStart}
+                    onToggle={() =>
+                      onUpdateCore(
+                        "skipIntroOnStart",
+                        !mainCore.skipIntroOnStart
+                      )
+                    }
+                  />
                 </div>
+              )}
 
-                <ToggleRow
-                  label="Dark Mode"
-                  hint="Silver Matte Light & Dark Amethyst"
-                  checked={isDark}
-                  onToggle={onToggleDark}
-                />
+              {/* 2. Neumorphic Geometry, Typography & Layout */}
+              {showSection("layout") && (
+                <div className="lj-drawer-section">
+                  <SectionHeading
+                    icon={<Type className="h-3 w-3" />}
+                    title="Shape, Typography & Layout"
+                  />
 
-                <div className="lj-drawer-card p-3 flex flex-col gap-2">
-                  <div className="text-xs font-semibold">Color Palette</div>
-                  <div className="lj-drawer-well grid grid-cols-2 gap-1.5 p-1.5">
-                    {(
-                      [
-                        ["amethyst", "Silver / Amethyst"],
-                        ["indigo", "Slate / Indigo"],
-                        ["matcha", "Sage / Matcha"],
-                        ["kintsugi", "Stone / Gold"],
-                      ] as Array<[MainCorePalette, string]>
-                    ).map(([id, label]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => onUpdateCore("palette", id)}
-                        className={`lj-seg-btn py-2 px-2 rounded-lg text-[11px] cursor-pointer whitespace-nowrap truncate ${mainCore.palette === id ? "is-active" : ""}`}
-                      >
-                        {label}
-                      </button>
-                    ))}
+                  <div className="lj-drawer-card p-3 flex flex-col gap-2">
+                    <div className="text-xs font-semibold">
+                      Corner Roundness
+                    </div>
+                    <div className="lj-drawer-well grid grid-cols-3 gap-1.5 p-1.5">
+                      {(
+                        [
+                          ["sharp", "Sharp"],
+                          ["classic", "Classic"],
+                          ["soft", "Soft Pill"],
+                        ] as Array<[CornerStyle, string]>
+                      ).map(([id, label]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() =>
+                            onUpdateSettings((prev) => ({
+                              ...prev,
+                              cornerStyle: id,
+                            }))
+                          }
+                          className={`lj-seg-btn py-1.5 px-2 rounded-lg text-[11px] cursor-pointer whitespace-nowrap ${settings.cornerStyle === id ? "is-active" : ""}`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="lj-drawer-card p-3 flex flex-col gap-2">
+                    <div className="text-xs font-semibold">
+                      Shadow &amp; Emboss Depth
+                    </div>
+                    <div className="lj-drawer-well grid grid-cols-3 gap-1.5 p-1.5">
+                      {(
+                        [
+                          ["flat", "Flat"],
+                          ["subtle", "Balanced"],
+                          ["elevated", "Deep"],
+                        ] as Array<[ShadowDepth, string]>
+                      ).map(([id, label]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => updateGlassField("shadowDepth", id)}
+                          className={`lj-seg-btn py-1.5 px-2 rounded-lg text-[11px] cursor-pointer whitespace-nowrap ${settings.shadowDepth === id ? "is-active" : ""}`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="lj-drawer-card p-3 flex flex-col gap-2">
+                    <div className="text-xs font-semibold">Card Spacing</div>
+                    <div className="lj-drawer-well grid grid-cols-3 gap-1.5 p-1.5">
+                      {(
+                        [
+                          ["compact", "Compact"],
+                          ["comfortable", "Standard"],
+                          ["spacious", "Spacious"],
+                        ] as Array<[MainCoreDensity, string]>
+                      ).map(([id, label]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => onUpdateCore("cardDensity", id)}
+                          className={`lj-seg-btn py-1.5 px-2 rounded-lg text-[11px] cursor-pointer whitespace-nowrap ${mainCore.cardDensity === id ? "is-active" : ""}`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="lj-drawer-card p-3 flex flex-col gap-2">
+                    <div className="text-xs font-semibold">
+                      Display Font Style
+                    </div>
+                    <div className="lj-drawer-well grid grid-cols-3 gap-1.5 p-1.5">
+                      {(
+                        [
+                          ["editorial", "Editorial"],
+                          ["modern", "Modern"],
+                          ["serif", "Serif JP"],
+                        ] as Array<[MainCoreFontStyle, string]>
+                      ).map(([id, label]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => onUpdateCore("fontStyle", id)}
+                          className={`lj-seg-btn py-1.5 px-2 rounded-lg text-[11px] cursor-pointer whitespace-nowrap ${mainCore.fontStyle === id ? "is-active" : ""}`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="lj-drawer-card p-3 flex flex-col gap-2">
+                    <div className="text-xs font-semibold">
+                      Japanese Text Size
+                    </div>
+                    <div className="lj-drawer-well grid grid-cols-4 gap-1 p-1.5">
+                      {(
+                        [
+                          ["compact", "92%"],
+                          ["standard", "100%"],
+                          ["large", "112%"],
+                          ["xlarge", "124%"],
+                        ] as Array<[JpTextSize, string]>
+                      ).map(([id, label]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() =>
+                            onUpdateSettings((prev) => ({
+                              ...prev,
+                              jpTextSize: id,
+                            }))
+                          }
+                          className={`lj-seg-btn py-1.5 px-1 rounded-lg text-[11px] tabular-nums cursor-pointer ${settings.jpTextSize === id ? "is-active" : ""}`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
-
-                <div className="lj-drawer-card p-3 flex flex-col gap-2">
-                  <div className="text-xs font-semibold">
-                    Switch &amp; Highlight Glow
-                  </div>
-                  <div className="lj-drawer-well grid grid-cols-5 gap-1 p-1.5">
-                    {(
-                      [
-                        ["slate", "Mono"],
-                        ["blue", "Blue"],
-                        ["violet", "Violet"],
-                        ["teal", "Teal"],
-                        ["amber", "Gold"],
-                      ] as Array<[MainCoreGlow, string]>
-                    ).map(([id, label]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => onUpdateCore("glowColor", id)}
-                        className={`lj-seg-btn py-1.5 px-1 rounded-lg text-[10px] cursor-pointer whitespace-nowrap ${mainCore.glowColor === id ? "is-glow-active" : ""}`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <ToggleRow
-                  label="Sunlight Foliage Shadow"
-                  hint="Soft dappled shadow cast over cards"
-                  checked={mainCore.sunlightShadow}
-                  onToggle={() =>
-                    onUpdateCore("sunlightShadow", !mainCore.sunlightShadow)
-                  }
-                />
-
-                <ToggleRow
-                  label="Monochrome Card Artwork"
-                  hint="Silver matte filter vs full color"
-                  checked={mainCore.monochromeMedia}
-                  onToggle={() =>
-                    onUpdateCore("monochromeMedia", !mainCore.monochromeMedia)
-                  }
-                />
-
-                <ToggleRow
-                  label="Japanese Washi Grain"
-                  hint="Subtle fine paper dot texture"
-                  checked={mainCore.washiTexture}
-                  onToggle={() =>
-                    onUpdateCore("washiTexture", !mainCore.washiTexture)
-                  }
-                />
-
-                <ToggleRow
-                  label="Smooth Animations"
-                  hint="Card hover lift & portal transitions"
-                  checked={!settings.reducedMotion}
-                  onToggle={() =>
-                    onUpdateSettings((prev) => ({
-                      ...prev,
-                      reducedMotion: !prev.reducedMotion,
-                    }))
-                  }
-                />
-              </div>
-
-              {/* 2. Neumorphic Geometry & Layout */}
-              <div className="flex flex-col gap-2.5 pt-2">
-                <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--lj-muted)] px-1">
-                  Neumorphic Shape &amp; Layout
-                </div>
-
-                <div className="lj-drawer-card p-3 flex flex-col gap-2">
-                  <div className="text-xs font-semibold">Corner Roundness</div>
-                  <div className="lj-drawer-well grid grid-cols-3 gap-1.5 p-1.5">
-                    {(
-                      [
-                        ["sharp", "Sharp"],
-                        ["classic", "Classic"],
-                        ["soft", "Soft Pill"],
-                      ] as Array<[CornerStyle, string]>
-                    ).map(([id, label]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() =>
-                          onUpdateSettings((prev) => ({
-                            ...prev,
-                            cornerStyle: id,
-                          }))
-                        }
-                        className={`lj-seg-btn py-1.5 px-2 rounded-lg text-[11px] cursor-pointer whitespace-nowrap ${settings.cornerStyle === id ? "is-active" : ""}`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="lj-drawer-card p-3 flex flex-col gap-2">
-                  <div className="text-xs font-semibold">
-                    Shadow &amp; Emboss Depth
-                  </div>
-                  <div className="lj-drawer-well grid grid-cols-3 gap-1.5 p-1.5">
-                    {(
-                      [
-                        ["flat", "Flat"],
-                        ["subtle", "Balanced"],
-                        ["elevated", "Deep"],
-                      ] as Array<[ShadowDepth, string]>
-                    ).map(([id, label]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => updateGlassField("shadowDepth", id)}
-                        className={`lj-seg-btn py-1.5 px-2 rounded-lg text-[11px] cursor-pointer whitespace-nowrap ${settings.shadowDepth === id ? "is-active" : ""}`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="lj-drawer-card p-3 flex flex-col gap-2">
-                  <div className="text-xs font-semibold">Card Spacing</div>
-                  <div className="lj-drawer-well grid grid-cols-3 gap-1.5 p-1.5">
-                    {(
-                      [
-                        ["compact", "Compact"],
-                        ["comfortable", "Standard"],
-                        ["spacious", "Spacious"],
-                      ] as Array<[MainCoreDensity, string]>
-                    ).map(([id, label]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => onUpdateCore("cardDensity", id)}
-                        className={`lj-seg-btn py-1.5 px-2 rounded-lg text-[11px] cursor-pointer whitespace-nowrap ${mainCore.cardDensity === id ? "is-active" : ""}`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="lj-drawer-card p-3 flex flex-col gap-2">
-                  <div className="text-xs font-semibold">
-                    Japanese Text Size
-                  </div>
-                  <div className="lj-drawer-well grid grid-cols-4 gap-1 p-1.5">
-                    {(
-                      [
-                        ["compact", "92%"],
-                        ["standard", "100%"],
-                        ["large", "112%"],
-                        ["xlarge", "124%"],
-                      ] as Array<[JpTextSize, string]>
-                    ).map(([id, label]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() =>
-                          onUpdateSettings((prev) => ({
-                            ...prev,
-                            jpTextSize: id,
-                          }))
-                        }
-                        className={`lj-seg-btn py-1.5 px-1 rounded-lg text-[11px] tabular-nums cursor-pointer ${settings.jpTextSize === id ? "is-active" : ""}`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
+              )}
 
               {/* 3. Glass & Backdrop Tuning */}
-              <div className="flex flex-col gap-2.5 pt-2">
-                <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--lj-muted)] px-1">
-                  Glass &amp; Backdrop Tuning
-                </div>
+              {showSection("glass") && (
+                <div className="lj-drawer-section">
+                  <SectionHeading
+                    icon={<Layers className="h-3 w-3" />}
+                    title="Glass & Backdrop Tuning"
+                  />
 
-                <div className="lj-drawer-card p-3 flex flex-col gap-2">
-                  <div className="text-xs font-semibold">Surface Preset</div>
-                  <div className="lj-drawer-well grid grid-cols-2 gap-1.5 p-1.5">
-                    {GLASS_PRESETS.map((preset) => (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        onClick={() => applyGlassPreset(preset)}
-                        className={`lj-seg-btn py-1.5 px-2 rounded-lg text-[11px] cursor-pointer whitespace-nowrap truncate ${settings.glassPreset === preset.id ? "is-active" : ""}`}
-                      >
-                        {preset.name}
-                      </button>
-                    ))}
+                  <div className="lj-drawer-card p-3 flex flex-col gap-2">
+                    <div className="text-xs font-semibold">Surface Preset</div>
+                    <div className="lj-drawer-well grid grid-cols-2 gap-1.5 p-1.5">
+                      {GLASS_PRESETS.map((preset) => (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => applyGlassPreset(preset)}
+                          className={`lj-seg-btn py-1.5 px-2 rounded-lg text-[11px] cursor-pointer whitespace-nowrap truncate ${settings.glassPreset === preset.id ? "is-active" : ""}`}
+                        >
+                          {preset.name}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <ToggleRow
+                    label="Show Cultural Backdrop"
+                    hint="Toggle Kyoto pagoda & sakura artwork"
+                    checked={settings.showBgImage}
+                    onToggle={() =>
+                      onUpdateSettings((prev) => ({
+                        ...prev,
+                        showBgImage: !prev.showBgImage,
+                      }))
+                    }
+                  />
+
+                  <div className="lj-drawer-card p-3.5 flex flex-col gap-3.5">
+                    <DrawerSliderRow
+                      id="drawer-glass-blur"
+                      label="Panel Blur"
+                      valueLabel={`${settings.glassBlur}px`}
+                      value={settings.glassBlur}
+                      min={0}
+                      max={28}
+                      onChange={(v) => updateGlassField("glassBlur", v)}
+                    />
+                    <DrawerSliderRow
+                      id="drawer-glass-opacity"
+                      label="Surface Opacity"
+                      valueLabel={`${settings.glassOpacity}%`}
+                      value={settings.glassOpacity}
+                      min={20}
+                      max={96}
+                      onChange={(v) => updateGlassField("glassOpacity", v)}
+                    />
+                    <DrawerSliderRow
+                      id="drawer-glass-border"
+                      label="Border Edge Glow"
+                      valueLabel={`${settings.glassBorderOpacity}%`}
+                      value={settings.glassBorderOpacity}
+                      min={0}
+                      max={100}
+                      onChange={(v) => updateGlassField("glassBorderOpacity", v)}
+                    />
+                    <DrawerSliderRow
+                      id="drawer-bg-visibility"
+                      label="Backdrop Artwork"
+                      valueLabel={
+                        settings.showBgImage
+                          ? `${settings.bgVisibility}%`
+                          : "Off"
+                      }
+                      value={settings.bgVisibility}
+                      min={15}
+                      max={100}
+                      disabled={!settings.showBgImage}
+                      onChange={(v) =>
+                        onUpdateSettings((prev) => ({
+                          ...prev,
+                          bgVisibility: v,
+                        }))
+                      }
+                    />
+                    <DrawerSliderRow
+                      id="drawer-bg-blur"
+                      label="Backdrop Blur"
+                      valueLabel={`${settings.bgBlur}px`}
+                      value={settings.bgBlur}
+                      min={0}
+                      max={12}
+                      disabled={!settings.showBgImage}
+                      onChange={(v) =>
+                        onUpdateSettings((prev) => ({ ...prev, bgBlur: v }))
+                      }
+                    />
+                    <DrawerSliderRow
+                      id="drawer-bg-wash"
+                      label="Backdrop Tint / Haze"
+                      valueLabel={`${settings.bgWashOpacity}%`}
+                      value={settings.bgWashOpacity}
+                      min={0}
+                      max={65}
+                      disabled={!settings.showBgImage}
+                      onChange={(v) =>
+                        onUpdateSettings((prev) => ({
+                          ...prev,
+                          bgWashOpacity: v,
+                        }))
+                      }
+                    />
                   </div>
                 </div>
-
-                <div className="lj-drawer-card p-3.5 flex flex-col gap-3.5">
-                  <DrawerSliderRow
-                    id="drawer-glass-blur"
-                    label="Panel Blur"
-                    valueLabel={`${settings.glassBlur}px`}
-                    value={settings.glassBlur}
-                    min={0}
-                    max={28}
-                    onChange={(v) => updateGlassField("glassBlur", v)}
-                  />
-                  <DrawerSliderRow
-                    id="drawer-glass-opacity"
-                    label="Surface Opacity"
-                    valueLabel={`${settings.glassOpacity}%`}
-                    value={settings.glassOpacity}
-                    min={20}
-                    max={96}
-                    onChange={(v) => updateGlassField("glassOpacity", v)}
-                  />
-                  <DrawerSliderRow
-                    id="drawer-bg-visibility"
-                    label="Backdrop Artwork"
-                    valueLabel={
-                      settings.showBgImage
-                        ? `${settings.bgVisibility}%`
-                        : "Off"
-                    }
-                    value={settings.bgVisibility}
-                    min={15}
-                    max={100}
-                    disabled={!settings.showBgImage}
-                    onChange={(v) =>
-                      onUpdateSettings((prev) => ({ ...prev, bgVisibility: v }))
-                    }
-                  />
-                </div>
-              </div>
+              )}
 
               {/* 4. Study & Audio */}
-              <div className="flex flex-col gap-2.5 pt-2">
-                <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--lj-muted)] px-1">
-                  Study &amp; Audio
-                </div>
+              {showSection("study") && (
+                <div className="lj-drawer-section">
+                  <SectionHeading
+                    icon={<Volume2 className="h-3 w-3" />}
+                    title="Study & Audio"
+                  />
 
-                <ToggleRow
-                  label="Show Furigana"
-                  hint="Hiragana readings above Kanji"
-                  checked={showFurigana}
-                  onToggle={onToggleFurigana}
-                />
-                <ToggleRow
-                  label="Show Romaji"
-                  hint="Latin pronunciation guide"
-                  checked={settings.showRomaji}
-                  onToggle={() =>
-                    onUpdateSettings((prev) => ({
-                      ...prev,
-                      showRomaji: !prev.showRomaji,
-                    }))
-                  }
-                />
-                <ToggleRow
-                  label="UI Sound Effects"
-                  hint="Tactile tap and chime audio"
-                  checked={!uiMuted}
-                  onToggle={onToggleSound}
-                />
+                  <ToggleRow
+                    label="Show Furigana"
+                    hint="Hiragana readings above Kanji"
+                    checked={showFurigana}
+                    onToggle={onToggleFurigana}
+                  />
+                  <ToggleRow
+                    label="Show Romaji"
+                    hint="Latin pronunciation guide"
+                    checked={settings.showRomaji}
+                    onToggle={() =>
+                      onUpdateSettings((prev) => ({
+                        ...prev,
+                        showRomaji: !prev.showRomaji,
+                      }))
+                    }
+                  />
+                  <ToggleRow
+                    label="UI Sound Effects"
+                    hint="Tactile tap and chime audio"
+                    checked={!uiMuted}
+                    onToggle={onToggleSound}
+                  />
 
-                <div className="lj-drawer-card p-3 flex flex-col gap-2">
-                  <div className="text-xs font-semibold">
-                    Explanation Language
+                  <div className="lj-drawer-card p-3 flex flex-col gap-2">
+                    <div className="text-xs font-semibold">
+                      Explanation Language
+                    </div>
+                    <div className="lj-drawer-well grid grid-cols-4 gap-1 p-1.5">
+                      {(
+                        [
+                          ["all", "All"],
+                          ["en", "EN"],
+                          ["ur", "اردو"],
+                          ["sd", "سنڌي"],
+                        ] as Array<[ExplanationLang, string]>
+                      ).map(([id, label]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => onChangeLang(id)}
+                          className={`lj-seg-btn py-1.5 px-1.5 rounded-lg text-[11px] cursor-pointer ${explanationLang === id ? "is-active" : ""}`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                  <div className="lj-drawer-well grid grid-cols-4 gap-1 p-1.5">
-                    {(
-                      [
-                        ["all", "All"],
-                        ["en", "EN"],
-                        ["ur", "اردو"],
-                        ["sd", "سنڌي"],
-                      ] as Array<[ExplanationLang, string]>
-                    ).map(([id, label]) => (
+
+                  <div className="lj-drawer-card p-3 flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold">
+                        Pronunciation Speed
+                      </span>
                       <button
-                        key={id}
                         type="button"
-                        onClick={() => onChangeLang(id)}
-                        className={`lj-seg-btn py-1.5 px-1.5 rounded-lg text-[11px] cursor-pointer ${explanationLang === id ? "is-active" : ""}`}
+                        onClick={speakSample}
+                        className="text-[11px] font-semibold cursor-pointer underline text-[var(--lj-accent)] bg-transparent border-0 p-0"
                       >
-                        {label}
+                        Test Voice
                       </button>
-                    ))}
+                    </div>
+                    <div className="lj-drawer-well grid grid-cols-3 gap-1.5 p-1.5">
+                      {(
+                        [
+                          [0.7, "0.7x Slow"],
+                          [0.92, "Normal"],
+                          [1.15, "1.15x Fast"],
+                        ] as Array<[number, string]>
+                      ).map(([rate, label]) => (
+                        <button
+                          key={rate}
+                          type="button"
+                          onClick={() => onUpdateCore("speechRate", rate)}
+                          className={`lj-seg-btn py-1.5 px-1.5 rounded-lg text-[11px] tabular-nums cursor-pointer whitespace-nowrap ${Math.abs(Number(mainCore.speechRate) - rate) < 0.02 ? "is-active" : ""}`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
-
-                <div className="lj-drawer-card p-3 flex flex-col gap-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold">
-                      Pronunciation Speed
-                    </span>
-                    <button
-                      type="button"
-                      onClick={speakSample}
-                      className="text-[11px] font-semibold cursor-pointer underline text-[var(--lj-accent)] bg-transparent border-0 p-0"
-                    >
-                      Test Voice
-                    </button>
-                  </div>
-                  <div className="lj-drawer-well grid grid-cols-3 gap-1.5 p-1.5">
-                    {(
-                      [
-                        [0.7, "0.7x Slow"],
-                        [0.92, "Normal"],
-                        [1.15, "1.15x Fast"],
-                      ] as Array<[number, string]>
-                    ).map(([rate, label]) => (
-                      <button
-                        key={rate}
-                        type="button"
-                        onClick={() => onUpdateCore("speechRate", rate)}
-                        className={`lj-seg-btn py-1.5 px-1.5 rounded-lg text-[11px] tabular-nums cursor-pointer whitespace-nowrap ${Math.abs(Number(mainCore.speechRate) - rate) < 0.02 ? "is-active" : ""}`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
+              )}
 
               {/* 5. Actions */}
-              <div className="flex flex-col gap-2.5 pt-2">
+              <div className="lj-drawer-section">
                 <button
                   type="button"
                   onClick={onOpenFullSettings}
-                  className="lj-drawer-card w-full px-3.5 py-3 text-xs font-semibold cursor-pointer flex items-center justify-between gap-2"
+                  className="lj-drawer-card w-full px-3.5 py-2.5 text-xs font-semibold cursor-pointer flex items-center justify-between gap-2"
                 >
                   <span>Full Studio Settings Modal</span>
                   <SlidersHorizontal className="h-3.5 w-3.5 opacity-70" />
@@ -769,14 +1053,15 @@ export function MainSideDrawer({
                     onClose();
                     onReplayIntro();
                   }}
-                  className="lj-drawer-card w-full px-3.5 py-3 text-xs font-semibold cursor-pointer"
+                  className="lj-drawer-card w-full px-3.5 py-2.5 text-xs font-semibold cursor-pointer flex items-center justify-between gap-2"
                 >
-                  Replay Intro Animation
+                  <span>Replay Intro Animation</span>
+                  <Play className="h-3.5 w-3.5 opacity-70" />
                 </button>
                 <button
                   type="button"
                   onClick={onResetAll}
-                  className="lj-drawer-card w-full px-3.5 py-3 text-xs font-semibold cursor-pointer flex items-center justify-center gap-2"
+                  className="lj-drawer-card w-full px-3.5 py-2.5 text-xs font-semibold cursor-pointer flex items-center justify-center gap-2"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   <span>Reset All Settings to Default</span>

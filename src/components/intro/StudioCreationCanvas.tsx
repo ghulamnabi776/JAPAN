@@ -246,10 +246,13 @@ export function StudioCreationCanvas({
           ? Math.max(0, (now - exitStartedAtRef.current) / 1000)
           : 0;
       const exitProg = exitingRef.current
-        ? easeInOutCubic(Math.min(1, exitElapsed / 1.1))
+        ? Math.min(1, exitElapsed / 1.02)
         : 0;
       const sceneFadeOut = exitingRef.current
         ? Math.max(0, Math.pow(1 - exitProg, 1.35))
+        : 1;
+      const backdropFadeOut = exitingRef.current
+        ? Math.max(0, 1 - exitProg * 7.2)
         : 1;
 
       const t = reducedMotion ? 19.5 : (now - startTime) / 1000;
@@ -265,47 +268,49 @@ export function StudioCreationCanvas({
 
       const horizonY = h * 0.625;
 
-      // 1. Warm Chestnut-Bronze Studio Sky & Dark Mirror Floor (Exact match to video)
-      ctx.save();
-      ctx.globalAlpha = sceneFadeOut;
-      const skyGrad = ctx.createRadialGradient(
-        w * 0.5,
-        h * 0.16,
-        w * 0.04,
-        w * 0.5,
-        h * 0.4,
-        Math.max(w, h) * 0.86
-      );
-      skyGrad.addColorStop(0, "#4B240E");
-      skyGrad.addColorStop(0.38, "#341708");
-      skyGrad.addColorStop(0.74, "#1C0B03");
-      skyGrad.addColorStop(1, "#0B0401");
-      ctx.fillStyle = skyGrad;
-      ctx.fillRect(0, 0, w, h);
+      // 1. Warm Chestnut-Bronze Studio Sky & Dark Mirror Floor
+      if (backdropFadeOut > 0.005) {
+        ctx.save();
+        ctx.globalAlpha = backdropFadeOut;
+        const skyGrad = ctx.createRadialGradient(
+          w * 0.5,
+          h * 0.16,
+          w * 0.04,
+          w * 0.5,
+          h * 0.4,
+          Math.max(w, h) * 0.86
+        );
+        skyGrad.addColorStop(0, "#4B240E");
+        skyGrad.addColorStop(0.38, "#341708");
+        skyGrad.addColorStop(0.74, "#1C0B03");
+        skyGrad.addColorStop(1, "#0B0401");
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, w, h);
 
-      // Glossy mirror floor below horizonY
-      const floorGrad = ctx.createLinearGradient(0, horizonY - 12, 0, h);
-      floorGrad.addColorStop(0, "rgba(28, 12, 4, 0.18)");
-      floorGrad.addColorStop(0.12, "rgba(12, 5, 2, 0.91)");
-      floorGrad.addColorStop(1, "#030100");
-      ctx.fillStyle = floorGrad;
-      ctx.fillRect(0, horizonY - 12, w, h - horizonY + 12);
-      ctx.restore();
+        // Glossy mirror floor below horizonY
+        const floorGrad = ctx.createLinearGradient(0, horizonY - 12, 0, h);
+        floorGrad.addColorStop(0, "rgba(28, 12, 4, 0.18)");
+        floorGrad.addColorStop(0.12, "rgba(12, 5, 2, 0.91)");
+        floorGrad.addColorStop(1, "#030100");
+        ctx.fillStyle = floorGrad;
+        ctx.fillRect(0, horizonY - 12, w, h - horizonY + 12);
 
-      // Horizon soft mist
-      const horizonGlow = ctx.createRadialGradient(
-        w * 0.5,
-        horizonY,
-        10,
-        w * 0.5,
-        horizonY,
-        w * 0.65
-      );
-      horizonGlow.addColorStop(0, "rgba(176, 94, 40, 0.14)");
-      horizonGlow.addColorStop(0.55, "rgba(104, 48, 18, 0.06)");
-      horizonGlow.addColorStop(1, "rgba(16, 7, 2, 0)");
-      ctx.fillStyle = horizonGlow;
-      ctx.fillRect(0, horizonY - 110, w, 220);
+        // Horizon soft mist
+        const horizonGlow = ctx.createRadialGradient(
+          w * 0.5,
+          horizonY,
+          10,
+          w * 0.5,
+          horizonY,
+          w * 0.65
+        );
+        horizonGlow.addColorStop(0, "rgba(176, 94, 40, 0.14)");
+        horizonGlow.addColorStop(0.55, "rgba(104, 48, 18, 0.06)");
+        horizonGlow.addColorStop(1, "rgba(16, 7, 2, 0)");
+        ctx.fillStyle = horizonGlow;
+        ctx.fillRect(0, horizonY - 110, w, 220);
+        ctx.restore();
+      }
 
       // 2. Bokeh Stardust across reflective floor + faint upper motes
       ctx.save();
@@ -743,38 +748,82 @@ export function StudioCreationCanvas({
         ctx.restore();
       }
 
-      // 8. SMOOTH ENTER VEIL DISSOLVE: Soft warm-to-studio luminosity lift & rising horizon haze
+      // 8. CINEMATIC ENTER PORTAL: Radial Warp Streaks + Expanding Twin Shockwave Rings
       if (exitingRef.current && exitProg > 0 && exitProg < 1) {
         const cx = w * 0.5;
         const cy = h * 0.5;
-        const maxRad = Math.hypot(w, h) * 0.7;
-        const veilBell = Math.sin(exitProg * Math.PI);
+        const maxRad = Math.hypot(w, h) * 0.72;
+        const bell = Math.sin(exitProg * Math.PI);
+        const burstEase = easeOutCubic(exitProg);
 
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
 
-        const softBloom = ctx.createRadialGradient(cx, cy, 10, cx, cy, maxRad * 0.68);
+        // Expanding central portal glow
+        const coreRad = 40 + burstEase * maxRad * 0.52;
+        const softBloom = ctx.createRadialGradient(cx, cy, 4, cx, cy, coreRad);
         softBloom.addColorStop(
           0,
           isDarkTargetRef.current
-            ? `rgba(216, 180, 254, ${(0.18 * veilBell).toFixed(3)})`
-            : `rgba(255, 252, 248, ${(0.34 * veilBell).toFixed(3)})`
+            ? `rgba(233, 213, 255, ${(0.42 * bell).toFixed(3)})`
+            : `rgba(255, 252, 246, ${(0.58 * bell).toFixed(3)})`
         );
         softBloom.addColorStop(
-          0.5,
-          `rgba(246, 198, 146, ${(0.11 * veilBell).toFixed(3)})`
+          0.35,
+          isDarkTargetRef.current
+            ? `rgba(167, 139, 250, ${(0.22 * bell).toFixed(3)})`
+            : `rgba(246, 198, 146, ${(0.24 * bell).toFixed(3)})`
         );
         softBloom.addColorStop(1, "rgba(16, 0, 43, 0)");
         ctx.fillStyle = softBloom;
         ctx.fillRect(0, 0, w, h);
 
-        for (let i = 0; i < 18; i++) {
-          const b = bokehParticles[i * 4];
-          const bx = ((b.x + t * b.speed * 0.25) % 1) * w;
-          const by = (horizonY + b.y * (h - horizonY)) - exitProg * h * (0.28 + (i % 4) * 0.08);
-          const sz = b.r * 3.2;
-          ctx.globalAlpha = 0.28 * veilBell;
-          ctx.drawImage(crispWhiteOrb, bx - sz, by - sz, sz * 2, sz * 2);
+        // Twin expanding luminous portal rings
+        const ring1R = 18 + burstEase * maxRad * 1.08;
+        const ring2R = 10 + easeInOutCubic(Math.max(0, exitProg - 0.08) / 0.92) * maxRad * 0.95;
+        const ringColor = isDarkTargetRef.current ? "216, 180, 254" : "255, 238, 210";
+
+        ctx.lineWidth = Math.max(1, 3.2 * (1 - exitProg));
+        ctx.strokeStyle = `rgba(${ringColor}, ${(0.72 * bell).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(cx, cy, ring1R, 0, Math.PI * 2);
+        ctx.stroke();
+
+        if (exitProg > 0.08) {
+          ctx.lineWidth = Math.max(0.8, 1.8 * (1 - exitProg));
+          ctx.strokeStyle = `rgba(255, 255, 255, ${(0.48 * bell).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(cx, cy, ring2R, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // 32 radial warp streaks accelerating outward from center
+        const streakCount = 32;
+        for (let i = 0; i < streakCount; i++) {
+          const ang = (i / streakCount) * Math.PI * 2 + (i % 3) * 0.04;
+          const speedMult = 0.72 + (i % 5) * 0.14;
+          const innerD = 24 + burstEase * maxRad * 0.56 * speedMult;
+          const tailLen = (26 + (i % 4) * 18) * (0.4 + bell * 1.15);
+          const outerD = innerD + tailLen;
+          const x1 = cx + Math.cos(ang) * innerD;
+          const y1 = cy + Math.sin(ang) * innerD;
+          const x2 = cx + Math.cos(ang) * outerD;
+          const y2 = cy + Math.sin(ang) * outerD;
+
+          const sg = ctx.createLinearGradient(x1, y1, x2, y2);
+          sg.addColorStop(0, "rgba(255, 255, 255, 0)");
+          sg.addColorStop(1, `rgba(${ringColor}, ${(0.68 * bell).toFixed(3)})`);
+          ctx.lineWidth = i % 3 === 0 ? 1.8 : 1.05;
+          ctx.strokeStyle = sg;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+
+          if (i % 2 === 0) {
+            ctx.globalAlpha = 0.45 * bell;
+            ctx.drawImage(crispWhiteOrb, x2 - 7, y2 - 7, 14, 14);
+          }
         }
 
         ctx.restore();

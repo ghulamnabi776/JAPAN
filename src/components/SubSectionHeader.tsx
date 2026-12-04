@@ -1,10 +1,26 @@
+import { ArrowLeft } from "lucide-react";
 import type { StudioSectionId } from "../types/studio";
 
 interface SubSectionHeaderProps {
-  section: Exclude<StudioSectionId, "bunpo" | "choukai">;
+  section: Exclude<StudioSectionId, "choukai" | "jft">;
+  onBackToBunpo?: () => void;
 }
 
-export function SubSectionHeader({ section }: SubSectionHeaderProps) {
+export function SubSectionHeader({
+  section,
+  onBackToBunpo,
+}: SubSectionHeaderProps) {
+  if (section === "bunpo") {
+    return (
+      <div className="lj-section-head">
+        <p className="lj-section-eyebrow">
+          一歩ずつ、文法を極める · Choose Your Grammar Studio
+        </p>
+        <h1 className="lj-section-title">BUNPO · 文法</h1>
+      </div>
+    );
+  }
+
   if (section === "tango") {
     return (
       <div className="lj-section-head">
@@ -12,6 +28,33 @@ export function SubSectionHeader({ section }: SubSectionHeaderProps) {
           一歩ずつ、単語を極める · Choose Your Study Studio
         </p>
         <h1 className="lj-section-title">TANGO · 単語</h1>
+      </div>
+    );
+  }
+
+  if (section === "mocktest") {
+    return (
+      <div className="lj-container" style={{ marginBottom: "1.5rem" }}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="lj-section-eyebrow">
+              模擬試験 · Bunpo Grammar Mock Test (EN / UR)
+            </div>
+            <h1 className="lj-section-title mt-1">
+              GRAMMAR MOCK TEST · 模擬試験
+            </h1>
+          </div>
+          {onBackToBunpo && (
+            <button
+              type="button"
+              onClick={onBackToBunpo}
+              className="lj-tab-btn text-xs"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Back to Bunpo</span>
+            </button>
+          )}
+        </div>
       </div>
     );
   }

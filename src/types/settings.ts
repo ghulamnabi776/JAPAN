@@ -43,9 +43,17 @@ export interface GlassPreset {
   >;
 }
 
-export type MainCorePalette = "amethyst" | "indigo" | "matcha" | "kintsugi";
+export type MainCorePalette =
+  | "amethyst"
+  | "indigo"
+  | "matcha"
+  | "kintsugi"
+  | "sakura"
+  | "sumi";
 export type MainCoreGlow = "slate" | "blue" | "violet" | "teal" | "amber";
 export type MainCoreDensity = "compact" | "comfortable" | "spacious";
+export type MainCoreFontStyle = "editorial" | "modern" | "serif";
+export type MainCoreTransitionSpeed = "snappy" | "smooth" | "cinematic";
 
 export interface MainCoreSettings {
   palette: MainCorePalette;
@@ -55,6 +63,9 @@ export interface MainCoreSettings {
   monochromeMedia: boolean;
   cardDensity: MainCoreDensity;
   speechRate: number;
+  fontStyle: MainCoreFontStyle;
+  transitionSpeed: MainCoreTransitionSpeed;
+  skipIntroOnStart: boolean;
 }
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {

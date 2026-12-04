@@ -29,13 +29,15 @@ const DIAL_TICKS = Array.from({ length: 12 }, (_, i) => i * 30);
 const QUICK_MEDALLIONS: Array<{
   kanji: string;
   label: string;
-  action: "bunpo" | "tango" | "kanjikaku" | "dokkai" | "choukai";
+  action: "bunpo" | "tango" | "kanjikaku" | "dokkai" | "choukai" | "jft" | "mocktest";
 }> = [
   { kanji: "文", label: "Bunpo", action: "bunpo" },
   { kanji: "単", label: "Tango", action: "tango" },
   { kanji: "漢", label: "Kanji", action: "kanjikaku" },
   { kanji: "読", label: "Dokkai", action: "dokkai" },
   { kanji: "聴", label: "Choukai", action: "choukai" },
+  { kanji: "検", label: "JFT", action: "jft" },
+  { kanji: "試", label: "Mock", action: "mocktest" },
 ];
 
 export function HeroSection({

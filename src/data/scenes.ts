@@ -15,6 +15,7 @@ import cardBunpoGrammar from "../assets/images/card_bunpo_grammar_1796309617918.
 import cardChoukaiListening from "../assets/images/card_choukai_listening_1796309619430.jpg";
 import cardCore2000Flashcards from "../assets/images/card_core2000_flashcards_1796309620091.jpg";
 import cardDokkaiReading from "../assets/images/card_dokkai_reading_1796309618208.jpg";
+import cardJftExam from "../assets/images/card_jft_exam_1796371828970.jpg";
 import cardKanjikakuCalligraphy from "../assets/images/card_kanjikaku_calligraphy_1796309619620.jpg";
 import cardTangoVocabulary from "../assets/images/card_tango_vocabulary_1796309617697.jpg";
 import japaneseCastleMist from "../assets/images/japanese_castle_mist_1795724172165.jpg";
@@ -124,6 +125,7 @@ export const SECTION_MEDIA = {
   choukaiListening: cardChoukaiListening,
   kanjikakuCalligraphy: cardKanjikakuCalligraphy,
   core2000Flashcards: cardCore2000Flashcards,
+  jftExam: cardJftExam,
   kyotoCanopy: kyotoMistyToriiCanopy,
   kyotoWaterfall: kyotoShrineWaterfall,
   kyotoCourtyard: kyotoShrineCourtyard,

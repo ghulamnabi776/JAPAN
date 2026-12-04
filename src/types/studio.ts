@@ -1,6 +1,7 @@
-export type StudioSectionId = "bunpo" | "tango" | "dokkai" | "choukai";
+export type StudioSectionId = "bunpo" | "tango" | "dokkai" | "choukai" | "mocktest" | "jft";
 export type TangoSubAppId = "kanjikaku" | "core2000";
-export type BunpoView = "directory" | "practice" | "flashcards" | "progress";
+export type BunpoSubMode = "studio" | "mocktest";
+export type BunpoView = "directory" | "practice" | "mock-test" | "flashcards" | "progress";
 
 export interface SceneBackdrop {
   id: string;
@@ -64,6 +65,17 @@ export type AnimeSceneKey =
   | "shrineFestival"
   | "starryObservatory";
 
+export interface DokkaiMcq {
+  id: string;
+  question: string;
+  questionEn?: string;
+  questionJp?: string;
+  options: string[];
+  answerIndex: number;
+  explanationRomaji: string;
+  explanationEn?: string;
+}
+
 export interface DokkaiPassage {
   id: string;
   level: "N5" | "N4" | "N3";
@@ -78,6 +90,7 @@ export interface DokkaiPassage {
   question: string;
   options: string[];
   answerIndex: number;
+  mcqs?: DokkaiMcq[];
 }
 
 export interface ChoukaiTrack {

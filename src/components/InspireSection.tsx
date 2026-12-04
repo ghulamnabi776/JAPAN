@@ -91,6 +91,28 @@ export function InspireSection({
                   Choukai · Video &amp; Subtitles
                 </span>
               </button>
+
+              <button
+                type="button"
+                onClick={(e) => onOpenSection("mocktest", undefined, e)}
+                className="lj-neu-list-row"
+              >
+                <span className="lj-neu-medallion">05</span>
+                <span className="min-w-0 flex-1 truncate text-left text-xs font-semibold text-[var(--lj-text)]">
+                  Grammar Mock Test · 4 Quiz Modes
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={(e) => onOpenSection("jft", undefined, e)}
+                className="lj-neu-list-row"
+              >
+                <span className="lj-neu-medallion">06</span>
+                <span className="min-w-0 flex-1 truncate text-left text-xs font-semibold text-[var(--lj-text)]">
+                  JFT-Basic Exam · 50-Q CBT Mock
+                </span>
+              </button>
             </div>
           </div>
 

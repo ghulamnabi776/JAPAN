@@ -1,4 +1,4 @@
-import { ArrowRight, Volume2, VolumeX } from "lucide-react";
+import { ArrowRight, SkipForward, Volume2, VolumeX } from "lucide-react";
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
 import type { BunpoView } from "../types/studio";
 import { getPS5AudioEngine } from "../utils/audioEngine";
@@ -249,7 +249,7 @@ export function IntroCurtain({
       () => {
         onCompleteRef.current();
       },
-      reducedMotion ? 120 : 1120
+      reducedMotion ? 140 : 1080
     );
   }, [reducedMotion]);
 
@@ -272,7 +272,6 @@ export function IntroCurtain({
 
     const onKeyDown = (e: KeyboardEvent) => {
       unlockAudio();
-      if (!reducedMotion && elapsedRef.current < ENTER_REVEAL_SEC) return;
       if (e.key === "Escape" || e.key === "Enter") {
         e.preventDefault();
         handleEnter();
@@ -346,17 +345,29 @@ export function IntroCurtain({
       role="dialog"
       aria-modal="true"
       aria-label="Nihongo Studio Opening Sequence"
-      className={`fixed inset-0 z-[85] overflow-hidden text-white select-none transition-colors duration-700 ${
-        exiting ? "pointer-events-none bg-transparent" : "bg-[#160A04]"
+      className={`fixed inset-0 z-[85] overflow-hidden text-white select-none ${
+        exiting
+          ? "ns-enter-curtain-exit pointer-events-none bg-transparent"
+          : "bg-[#160A04]"
       }`}
     >
-      {/* 60FPS Warm Bronze/Espresso Light-Trail, Fountain Ribbons, Wireframe Lattice, Vertical Rays & Smooth Veil Dissolve */}
-      <StudioCreationCanvas
-        exiting={exiting}
-        isDarkTarget={isDark}
-        reducedMotion={reducedMotion}
-        onPhaseChange={setElapsedSec}
-      />
+      {exiting && !reducedMotion && (
+        <>
+          <div className="ns-enter-wing-left" aria-hidden="true" />
+          <div className="ns-enter-wing-right" aria-hidden="true" />
+          <div className="ns-enter-seam" aria-hidden="true" />
+        </>
+      )}
+
+      {/* 60FPS Warm Bronze/Espresso Light-Trail, Fountain Ribbons, Wireframe Lattice, Vertical Rays & Warp Burst */}
+      <div className="pointer-events-none absolute inset-0 z-10">
+        <StudioCreationCanvas
+          exiting={exiting}
+          isDarkTarget={isDark}
+          reducedMotion={reducedMotion}
+          onPhaseChange={setElapsedSec}
+        />
+      </div>
 
       {/* Top-Right Sound Control Only (Replay removed per user request) */}
       <div
@@ -441,17 +452,32 @@ export function IntroCurtain({
         </div>
       )}
 
-      {/* Lower-Left Corner Enter Button: Hidden until animation completes */}
+      {/* Starting Skip Intro Button: Available immediately before Enter appears */}
+      {!showEnter && !exiting && (
+        <div className="ns-enter-btn-appear fixed bottom-6 left-6 z-30 sm:bottom-8 sm:left-8">
+          <button
+            type="button"
+            onClick={handleEnter}
+            aria-label="Skip intro animation"
+            className="group inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#F5D6B3]/30 bg-[#1B0C05]/70 px-4 py-2 text-[11px] font-semibold tracking-[0.2em] text-[#FFF4E6]/90 uppercase backdrop-blur-md transition-all duration-200 hover:border-[#FFF5E8]/70 hover:bg-[#FFF5E8]/18 hover:text-white"
+          >
+            <span>Skip</span>
+            <SkipForward className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Lower-Left Corner Enter Button: Revealed smoothly on finale */}
       {showEnter && (
         <div
           className={`ns-enter-btn-appear fixed bottom-6 left-6 z-30 transition-all duration-700 sm:bottom-8 sm:left-8 ${
-            exiting ? "translate-y-2 scale-95 opacity-0" : "opacity-100"
+            exiting ? "translate-y-3 scale-95 opacity-0" : "opacity-100"
           }`}
         >
           <button
             type="button"
             onClick={handleEnter}
-            className="group inline-flex cursor-pointer items-center gap-2.5 rounded-full border border-[#FFF5E8]/75 bg-[#FFF5E8]/14 px-6 py-3 text-xs font-semibold tracking-[0.22em] text-white uppercase shadow-[0_0_28px_rgba(246,198,146,0.38)] backdrop-blur-md transition-all duration-300 hover:scale-[1.03] hover:bg-white hover:text-[#1C0B04] sm:px-7 sm:py-3.5 sm:text-sm"
+            className="group inline-flex cursor-pointer items-center gap-2.5 rounded-full border border-[#FFF5E8]/75 bg-[#FFF5E8]/14 px-6 py-3 text-xs font-semibold tracking-[0.22em] text-white uppercase shadow-[0_0_28px_rgba(246,198,146,0.38)] backdrop-blur-md transition-all duration-300 hover:scale-[1.04] hover:bg-white hover:text-[#1C0B04] hover:shadow-[0_0_38px_rgba(255,245,232,0.65)] active:scale-[0.98] sm:px-7 sm:py-3.5 sm:text-sm"
           >
             <span>Enter</span>
             <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />

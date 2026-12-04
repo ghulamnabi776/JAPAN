@@ -25,6 +25,9 @@ export const DEFAULT_MAIN_CORE: MainCoreSettings = {
   monochromeMedia: true,
   cardDensity: "comfortable",
   speechRate: 0.92,
+  fontStyle: "editorial",
+  transitionSpeed: "smooth",
+  skipIntroOnStart: false,
 };
 
 export interface AccentPalette {
@@ -148,7 +151,9 @@ export function loadMainCoreSettings(): MainCoreSettings {
         p.palette === "amethyst" ||
         p.palette === "indigo" ||
         p.palette === "matcha" ||
-        p.palette === "kintsugi"
+        p.palette === "kintsugi" ||
+        p.palette === "sakura" ||
+        p.palette === "sumi"
           ? p.palette
           : "amethyst",
       glowColor:
@@ -181,6 +186,22 @@ export function loadMainCoreSettings(): MainCoreSettings {
         typeof p.speechRate === "number" && Number.isFinite(p.speechRate)
           ? p.speechRate
           : DEFAULT_MAIN_CORE.speechRate,
+      fontStyle:
+        p.fontStyle === "editorial" ||
+        p.fontStyle === "modern" ||
+        p.fontStyle === "serif"
+          ? p.fontStyle
+          : DEFAULT_MAIN_CORE.fontStyle,
+      transitionSpeed:
+        p.transitionSpeed === "snappy" ||
+        p.transitionSpeed === "smooth" ||
+        p.transitionSpeed === "cinematic"
+          ? p.transitionSpeed
+          : DEFAULT_MAIN_CORE.transitionSpeed,
+      skipIntroOnStart:
+        typeof p.skipIntroOnStart === "boolean"
+          ? p.skipIntroOnStart
+          : DEFAULT_MAIN_CORE.skipIntroOnStart,
     };
   } catch {
     return DEFAULT_MAIN_CORE;

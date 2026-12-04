@@ -3,6 +3,7 @@ import { CardPortalOverlay } from "./components/CardPortalOverlay";
 import { DokkaiStudio } from "./components/DokkaiStudio";
 import { DownloadModal } from "./components/DownloadModal";
 import { EmbeddedSubAppView } from "./components/EmbeddedSubAppView";
+import { GrammarMockTestStudio } from "./components/GrammarMockTestStudio";
 import { HeroSection } from "./components/HeroSection";
 import { InspireSection } from "./components/InspireSection";
 import { IntroCurtain } from "./components/IntroCurtain";
@@ -22,6 +23,7 @@ import {
   CHOUKAI_SUBAPP,
   CHOUKAI_TRACKS,
   DOKKAI_PASSAGES,
+  JFT_EXAM_SUBAPP,
   PILLAR_CARDS,
   TANGO_SUBAPPS,
 } from "./data/studyContent";
@@ -29,6 +31,7 @@ import type { ExplanationLang } from "./types/grammar";
 import type { StudyProgress } from "./types/progress";
 import { DEFAULT_APP_SETTINGS, type AppSettings } from "./types/settings";
 import type {
+  BunpoSubMode,
   BunpoView,
   CardPortalTransition,
   StudioSectionId,
@@ -73,6 +76,7 @@ export default function App() {
     null
   );
   const [tangoSubApp, setTangoSubApp] = useState<TangoSubAppId | null>(null);
+  const [bunpoSubMode, setBunpoSubMode] = useState<BunpoSubMode | null>(null);
   const [bunpoTargetRuleId, setBunpoTargetRuleId] = useState<string | null>(
     null
   );
@@ -136,7 +140,7 @@ export default function App() {
   >("menu");
 
   const [introState, setIntroState] = useState<"visible" | "entering" | "done">(
-    "visible"
+    () => (mainCore.skipIntroOnStart ? "done" : "visible")
   );
   const [introSessionId, setIntroSessionId] = useState(0);
   const [uiMuted, setUiMuted] = useState<boolean>(() => {
@@ -216,6 +220,11 @@ export default function App() {
     root.setAttribute("data-sunlight", mainCore.sunlightShadow ? "on" : "off");
     root.setAttribute("data-mono", mainCore.monochromeMedia ? "on" : "off");
     root.setAttribute("data-density", mainCore.cardDensity || "comfortable");
+    root.setAttribute("data-font-style", mainCore.fontStyle || "editorial");
+    root.setAttribute(
+      "data-transition",
+      mainCore.transitionSpeed || "smooth"
+    );
     setGlobalSpeechRate(Number(mainCore.speechRate) || 0.92);
   }, [mainCore]);
 
@@ -286,6 +295,7 @@ export default function App() {
 
       const applyTarget = () => {
         setTangoSubApp(null);
+        setBunpoSubMode(sectionId === "bunpo" ? "studio" : null);
         setBunpoTargetRuleId(sectionId === "bunpo" ? ruleId || null : null);
         setDokkaiTargetStoryId(sectionId === "dokkai" ? storyId || null : null);
         setActiveSection(sectionId);
@@ -302,22 +312,35 @@ export default function App() {
       }
 
       const cardMeta = PILLAR_CARDS.find((c) => c.id === sectionId);
-      const meta = cardMeta || {
-        id: "home" as const,
-        title: "LEARN JAPANESE",
-        jp: "日本語スタジオ",
-        subtitle: "Returning to Study Pillars",
-        image: SECTION_MEDIA.toriiMistLake,
-      };
+      const meta =
+        cardMeta ||
+        (sectionId === "mocktest"
+          ? {
+              id: "mocktest" as const,
+              title: "MOCK TEST",
+              jp: "模擬試験",
+              subtitle: "Particle · Form Change · Word Order · Error Spot",
+              image: SECTION_MEDIA.bunpoGrammar,
+            }
+          : {
+              id: "home" as const,
+              title: "LEARN JAPANESE",
+              jp: "日本語スタジオ",
+              subtitle: "Returning to Study Pillars",
+              image: SECTION_MEDIA.toriiMistLake,
+            });
       const sealMap: Record<string, string> = {
         bunpo: "文法 · GRAMMAR",
         tango: "単語 · LEXICON",
         dokkai: "読解 · READING",
         choukai: "聴解 · WORKBENCH",
+        jft: "基礎試験 · JFT EXAM",
+        mocktest: "模擬試験 · MOCK TEST",
         home: "日本語 · HOME",
       };
       const origin = getClickOrigin(ev);
-      const isEmbedTarget = sectionId === "bunpo" || sectionId === "choukai";
+      const isEmbedTarget =
+        sectionId === "choukai" || sectionId === "bunpo" || sectionId === "jft";
       const closeMs = sectionId === null ? 210 : 270;
 
       setCardTransition({
@@ -572,6 +595,18 @@ export default function App() {
         isActive: activeSection === "choukai",
         onClick: () => openSection("choukai"),
       },
+      {
+        id: "jft",
+        label: "JFT EXAM",
+        isActive: activeSection === "jft",
+        onClick: () => openSection("jft"),
+      },
+      {
+        id: "mocktest",
+        label: "MOCK TEST",
+        isActive: activeSection === "mocktest",
+        onClick: () => openSection("mocktest"),
+      },
     ],
     [activeSection, openSection]
   );
@@ -579,7 +614,7 @@ export default function App() {
   const shellClass = `lj-app-shell ${introState === "visible" ? "lj-app-shell--hidden" : "lj-app-shell--entering"}`;
 
   const embeddedApp = useMemo(() => {
-    if (activeSection === "bunpo") {
+    if (activeSection === "bunpo" && bunpoSubMode === "studio") {
       const ruleQuery = bunpoTargetRuleId
         ? `?rule=${encodeURIComponent(bunpoTargetRuleId)}`
         : "";
@@ -596,6 +631,13 @@ export default function App() {
         title: CHOUKAI_SUBAPP.badgeLabel,
       };
     }
+    if (activeSection === "jft") {
+      return {
+        key: JFT_EXAM_SUBAPP.id,
+        src: JFT_EXAM_SUBAPP.url,
+        title: JFT_EXAM_SUBAPP.badgeLabel,
+      };
+    }
     if (activeSection === "tango" && tangoSubApp) {
       const found =
         TANGO_SUBAPPS.find((a) => a.id === tangoSubApp) || TANGO_SUBAPPS[0];
@@ -606,7 +648,7 @@ export default function App() {
       };
     }
     return null;
-  }, [activeSection, tangoSubApp, bunpoTargetRuleId, isDark]);
+  }, [activeSection, bunpoSubMode, tangoSubApp, bunpoTargetRuleId, isDark]);
 
   return (
     <>
@@ -623,7 +665,7 @@ export default function App() {
             onFrameReady={releasePortalOut}
           />
         </div>
-      ) : activeSection !== null && activeSection !== "bunpo" && activeSection !== "choukai" ? (
+      ) : activeSection !== null && activeSection !== "choukai" && activeSection !== "jft" ? (
         <div
           className={`min-h-screen flex flex-col lj-studio-reveal lj-theme-shell ${shellClass}`}
           aria-hidden={introState === "visible"}
@@ -660,6 +702,13 @@ export default function App() {
                 onToggleFurigana={() => setShowFurigana((v) => !v)}
                 initialStoryId={dokkaiTargetStoryId}
                 onClearInitialStory={() => setDokkaiTargetStoryId(null)}
+              />
+            )}
+            {activeSection === "mocktest" && (
+              <GrammarMockTestStudio
+                showFurigana={showFurigana}
+                showRomaji={settings.showRomaji}
+                explanationLang={explanationLang}
               />
             )}
           </main>
@@ -787,7 +836,16 @@ export default function App() {
           setSettingsModalOpen(true);
         }}
         onReplayIntro={handleReplayIntro}
+        onOpenSearch={() => setQuickSearchOpen(true)}
       />
+
+      {introState === "entering" && !settings.reducedMotion && (
+        <div
+          key={`veil-${introSessionId}`}
+          className="lj-enter-reveal-veil"
+          aria-hidden="true"
+        />
+      )}
 
       {introState !== "done" && (
         <IntroCurtain

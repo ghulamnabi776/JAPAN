@@ -1,18 +1,35 @@
 import {
   ArrowLeft,
+  ArrowRight,
   BookOpen,
   Check,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Eye,
   EyeOff,
+  Languages,
+  RotateCcw,
   Search,
+  Send,
+  Square,
   Star,
+  X,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  extractPassageDictionary,
+  type PassageDictEntry,
+} from "../data/dokkaiDictionary";
+import { DOKKAI_EXTRA_KANJI_BANK } from "../data/dokkaiExtraKanjiBank";
+import {
+  DOKKAI_KANJI_BANK,
+  type DokkaiKanjiInfo,
+} from "../data/dokkaiKanjiBank";
 import { DOKKAI_GENRES, DOKKAI_PASSAGES } from "../data/dokkaiStories";
 import { getStoryFallbackThumb, getStoryThumb } from "../data/scenes";
 import type { ExplanationLang } from "../types/grammar";
+import type { DokkaiMcq, DokkaiPassage, DokkaiVocabNote } from "../types/studio";
 import {
   DOKKAI_COMPLETED_KEY,
   DOKKAI_SAVED_KEY,
@@ -36,9 +53,48 @@ interface DokkaiStudioProps {
   onClearInitialStory?: () => void;
 }
 
-type LevelFilter = "ALL" | "N5" | "N4" | "N3" | "SAVED" | "MARKED";
+type TopicFilter =
+  | "ALL"
+  | "DAILY"
+  | "WORK_FOOD"
+  | "TRAVEL"
+  | "SCHOOL_LIFE"
+  | "CULTURE"
+  | "UNREAD"
+  | "MARKED"
+  | "SAVED";
 
 const PAGE_BATCH_SIZE = 24;
+const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F"];
+
+function matchesTopicFilter(story: DokkaiPassage, filter: TopicFilter): boolean {
+  if (filter === "ALL" || filter === "UNREAD" || filter === "MARKED" || filter === "SAVED") {
+    return true;
+  }
+  const g = story.genres;
+  if (filter === "DAILY") {
+    return g.includes("Daily Life") || g.includes("Social") || g.includes("True Stories");
+  }
+  if (filter === "WORK_FOOD") {
+    return g.includes("Work") || g.includes("Food");
+  }
+  if (filter === "TRAVEL") {
+    return g.includes("Transport") || g.includes("Travel");
+  }
+  if (filter === "SCHOOL_LIFE") {
+    return (
+      g.includes("School") ||
+      g.includes("Hobbies") ||
+      g.includes("Sport") ||
+      g.includes("Sci-Fi") ||
+      g.includes("Romance")
+    );
+  }
+  if (filter === "CULTURE") {
+    return g.includes("Traditional") || g.includes("Fantasy");
+  }
+  return true;
+}
 
 export function DokkaiStudio({
   showFurigana,
@@ -48,7 +104,7 @@ export function DokkaiStudio({
   initialStoryId = null,
   onClearInitialStory,
 }: DokkaiStudioProps) {
-  const [levelFilter, setLevelFilter] = useState<LevelFilter>("ALL");
+  const [topicFilter, setTopicFilter] = useState<TopicFilter>("ALL");
   const [genreFilter, setGenreFilter] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [visibleLimit, setVisibleLimit] = useState(PAGE_BATCH_SIZE);
@@ -56,9 +112,19 @@ export function DokkaiStudio({
   const [selectedStoryId, setSelectedStoryId] = useState<string | null>(
     initialStoryId
   );
-  const [pageIdx, setPageIdx] = useState(0);
   const [showTranslation, setShowTranslation] = useState(false);
+  const [showQuestionEn, setShowQuestionEn] = useState(false);
+  const [dictFilter, setDictFilter] = useState("");
+  const [selectedDictWord, setSelectedDictWord] = useState<string | null>(null);
+  const [selectedKanjiChar, setSelectedKanjiChar] = useState<string | null>(
+    null
+  );
+  const [isPlayingPassage, setIsPlayingPassage] = useState(false);
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
+  const [submittedStories, setSubmittedStories] = useState<Record<string, boolean>>({});
+  const detailPageRef = useRef<HTMLDivElement | null>(null);
+  const dictSectionRef = useRef<HTMLElement | null>(null);
+  const returnToDictRef = useRef(false);
 
   const [completedIds, setCompletedIds] = useState<string[]>(() =>
     loadDokkaiIdList(DOKKAI_COMPLETED_KEY)
@@ -70,10 +136,40 @@ export function DokkaiStudio({
   useEffect(() => {
     if (initialStoryId) {
       setSelectedStoryId(initialStoryId);
-      setPageIdx(0);
       setShowTranslation(false);
+      setShowQuestionEn(false);
+      setDictFilter("");
+      setSelectedDictWord(null);
+      setSelectedKanjiChar(null);
+      setIsPlayingPassage(false);
     }
   }, [initialStoryId]);
+
+  useEffect(() => {
+    if (selectedDictWord || selectedKanjiChar) {
+      let innerRaf = 0;
+      const outerRaf = window.requestAnimationFrame(() => {
+        innerRaf = window.requestAnimationFrame(() => {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      });
+      return () => {
+        window.cancelAnimationFrame(outerRaf);
+        if (innerRaf) window.cancelAnimationFrame(innerRaf);
+      };
+    }
+    if (returnToDictRef.current) {
+      returnToDictRef.current = false;
+      const rafId = window.requestAnimationFrame(() => {
+        dictSectionRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      });
+      return () => window.cancelAnimationFrame(rafId);
+    }
+    return undefined;
+  }, [selectedDictWord, selectedKanjiChar]);
 
   useEffect(() => {
     return () => {
@@ -90,35 +186,27 @@ export function DokkaiStudio({
   );
 
   const stats = useMemo(() => {
-    const n5Stories = DOKKAI_PASSAGES.filter((s) => s.level === "N5");
-    const n4Stories = DOKKAI_PASSAGES.filter((s) => s.level === "N4");
-    const n3Stories = DOKKAI_PASSAGES.filter((s) => s.level === "N3");
+    const marked = DOKKAI_PASSAGES.filter((s) => completedSet.has(s.id)).length;
     return {
       ALL: DOKKAI_PASSAGES.length,
-      N5: n5Stories.length,
-      N4: n4Stories.length,
-      N3: n3Stories.length,
-      N5M: n5Stories.filter((s) => completedSet.has(s.id)).length,
-      N4M: n4Stories.filter((s) => completedSet.has(s.id)).length,
-      N3M: n3Stories.filter((s) => completedSet.has(s.id)).length,
+      DAILY: DOKKAI_PASSAGES.filter((s) => matchesTopicFilter(s, "DAILY")).length,
+      WORK_FOOD: DOKKAI_PASSAGES.filter((s) => matchesTopicFilter(s, "WORK_FOOD")).length,
+      TRAVEL: DOKKAI_PASSAGES.filter((s) => matchesTopicFilter(s, "TRAVEL")).length,
+      SCHOOL_LIFE: DOKKAI_PASSAGES.filter((s) => matchesTopicFilter(s, "SCHOOL_LIFE")).length,
+      CULTURE: DOKKAI_PASSAGES.filter((s) => matchesTopicFilter(s, "CULTURE")).length,
+      UNREAD: DOKKAI_PASSAGES.length - marked,
+      MARKED: marked,
       SAVED: DOKKAI_PASSAGES.filter((s) => savedSet.has(s.id)).length,
-      MARKED: DOKKAI_PASSAGES.filter((s) => completedSet.has(s.id)).length,
     };
   }, [completedSet, savedSet]);
 
   const filteredStories = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return rankedStories.filter(({ story }) => {
-      if (levelFilter === "SAVED" && !savedSet.has(story.id)) return false;
-      if (levelFilter === "MARKED" && !completedSet.has(story.id)) return false;
-      if (
-        levelFilter !== "ALL" &&
-        levelFilter !== "SAVED" &&
-        levelFilter !== "MARKED" &&
-        story.level !== levelFilter
-      ) {
-        return false;
-      }
+      if (topicFilter === "SAVED" && !savedSet.has(story.id)) return false;
+      if (topicFilter === "MARKED" && !completedSet.has(story.id)) return false;
+      if (topicFilter === "UNREAD" && completedSet.has(story.id)) return false;
+      if (!matchesTopicFilter(story, topicFilter)) return false;
       if (genreFilter !== "ALL" && !story.genres.includes(genreFilter)) {
         return false;
       }
@@ -130,22 +218,41 @@ export function DokkaiStudio({
         story.genres.some((g) => g.toLowerCase().includes(q))
       );
     });
-  }, [rankedStories, levelFilter, genreFilter, searchQuery, savedSet, completedSet]);
+  }, [rankedStories, topicFilter, genreFilter, searchQuery, savedSet, completedSet]);
 
   const shownStories = useMemo(
     () => filteredStories.slice(0, visibleLimit),
     [filteredStories, visibleLimit]
   );
 
-  const activeStory = useMemo(
-    () => DOKKAI_PASSAGES.find((s) => s.id === selectedStoryId) || null,
-    [selectedStoryId]
-  );
+  const activeEntry = useMemo(() => {
+    if (!selectedStoryId) return null;
+    const idx = DOKKAI_PASSAGES.findIndex((s) => s.id === selectedStoryId);
+    if (idx === -1) return null;
+    return {
+      story: DOKKAI_PASSAGES[idx],
+      rank: idx + 1,
+      prevStory: idx > 0 ? DOKKAI_PASSAGES[idx - 1] : null,
+      nextStory:
+        idx < DOKKAI_PASSAGES.length - 1 ? DOKKAI_PASSAGES[idx + 1] : null,
+    };
+  }, [selectedStoryId]);
 
   const toggleMarkCompleted = (id: string) => {
     setCompletedIds((prev) => {
       const exists = prev.includes(id);
       const next = exists ? prev.filter((item) => item !== id) : [...prev, id];
+      saveDokkaiIdList(DOKKAI_COMPLETED_KEY, next);
+      return next;
+    });
+  };
+
+  const setMarkCompleted = (id: string, value: boolean) => {
+    setCompletedIds((prev) => {
+      const exists = prev.includes(id);
+      if (value && exists) return prev;
+      if (!value && !exists) return prev;
+      const next = value ? [...prev, id] : prev.filter((item) => item !== id);
       saveDokkaiIdList(DOKKAI_COMPLETED_KEY, next);
       return next;
     });
@@ -162,21 +269,50 @@ export function DokkaiStudio({
 
   const openStory = (id: string) => {
     stopJapaneseSpeech();
+    setIsPlayingPassage(false);
     setSelectedStoryId(id);
-    setPageIdx(0);
     setShowTranslation(false);
+    setShowQuestionEn(false);
+    setDictFilter("");
+    setSelectedDictWord(null);
+    setSelectedKanjiChar(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const closeStory = () => {
     stopJapaneseSpeech();
+    setIsPlayingPassage(false);
+    setSelectedDictWord(null);
+    setSelectedKanjiChar(null);
     setSelectedStoryId(null);
-    setPageIdx(0);
     onClearInitialStory?.();
   };
 
-  if (activeStory) {
-    const pages =
+  const openDictWordPage = (word: string) => {
+    stopJapaneseSpeech();
+    setIsPlayingPassage(false);
+    returnToDictRef.current = false;
+    setSelectedKanjiChar(null);
+    setSelectedDictWord(word);
+  };
+
+  const openKanjiDetailPage = (kanjiChar: string) => {
+    stopJapaneseSpeech();
+    setIsPlayingPassage(false);
+    returnToDictRef.current = false;
+    setSelectedKanjiChar(kanjiChar);
+  };
+
+  const closeDictDetailPages = () => {
+    stopJapaneseSpeech();
+    returnToDictRef.current = true;
+    setSelectedKanjiChar(null);
+    setSelectedDictWord(null);
+  };
+
+  if (activeEntry) {
+    const { story: activeStory, rank, prevStory, nextStory } = activeEntry;
+    const rawPages =
       activeStory.pages && activeStory.pages.length > 0
         ? activeStory.pages
         : [
@@ -187,19 +323,1007 @@ export function DokkaiStudio({
               vocabNotes: [],
             },
           ];
-    const safeIdx = Math.max(0, Math.min(pages.length - 1, pageIdx));
-    const currentPage = pages[safeIdx];
-    const isFirstPage = safeIdx === 0;
-    const isLastPage = safeIdx === pages.length - 1;
+
+    // Group sentences smoothly into 1-2 cohesive JFT reading paragraphs without textbook headings
+    const allSentences = rawPages.flatMap((p) => p.sentences);
+    const jftParagraphs =
+      allSentences.length > 4
+        ? [
+            allSentences.slice(0, Math.ceil(allSentences.length / 2)),
+            allSentences.slice(Math.ceil(allSentences.length / 2)),
+          ]
+        : [allSentences];
+
+    const mcqs: DokkaiMcq[] =
+      activeStory.mcqs && activeStory.mcqs.length > 0
+        ? activeStory.mcqs
+        : [
+            {
+              id: `${activeStory.id}-q1`,
+              question: activeStory.question,
+              options: activeStory.options,
+              answerIndex: activeStory.answerIndex,
+              explanationRomaji:
+                activeStory.sentences[0]?.romaji ||
+                "Passage ko ghaur se parhein.",
+              explanationEn: activeStory.sentences[0]?.en,
+            },
+          ];
+
+    const explicitVocab: DokkaiVocabNote[] = rawPages.flatMap(
+      (p) => p.vocabNotes || []
+    );
+    const dictEntries = extractPassageDictionary(allSentences, explicitVocab, 12);
+    const qDict = dictFilter.trim().toLowerCase();
+    const visibleDict = qDict
+      ? dictEntries.filter(
+          (d) =>
+            d.word.toLowerCase().includes(qDict) ||
+            d.reading.toLowerCase().includes(qDict) ||
+            d.romaji.toLowerCase().includes(qDict) ||
+            d.meaning.toLowerCase().includes(qDict) ||
+            (d.meaningUrRo || "").toLowerCase().includes(qDict) ||
+            (d.urduMeaning || "").includes(dictFilter.trim()) ||
+            (d.sindhiMeaning || "").includes(dictFilter.trim())
+        )
+      : dictEntries;
+
     const isRead = completedSet.has(activeStory.id);
     const isSaved = savedSet.has(activeStory.id);
-    const chosenAnswer = quizAnswers[activeStory.id];
-    const pageSpeechText = currentPage.sentences
+    const isSubmitted = Boolean(submittedStories[activeStory.id]);
+
+    const fullPassageSpeech = allSentences
       .map((s) => stripFuriganaBrackets(s.jp))
       .join(" ");
 
+    const answeredCount = mcqs.filter(
+      (q) => typeof quizAnswers[q.id] === "number"
+    ).length;
+    const correctCount = mcqs.filter(
+      (q) => quizAnswers[q.id] === q.answerIndex
+    ).length;
+
+    const handleToggleFullPassage = () => {
+      if (isPlayingPassage) {
+        stopJapaneseSpeech();
+        setIsPlayingPassage(false);
+        return;
+      }
+      setIsPlayingPassage(true);
+      speakJapanese(fullPassageSpeech, undefined, () => {
+        setIsPlayingPassage(false);
+      });
+    };
+
+    const handleSubmitAnswers = () => {
+      if (answeredCount === 0) return;
+      setSubmittedStories((prev) => ({ ...prev, [activeStory.id]: true }));
+    };
+
+    const handleResetStoryQuiz = () => {
+      setSubmittedStories((prev) => ({ ...prev, [activeStory.id]: false }));
+      setQuizAnswers((prev) => {
+        const next = { ...prev };
+        for (const q of mcqs) {
+          delete next[q.id];
+        }
+        return next;
+      });
+    };
+
+    const cleanTitleJp = stripFuriganaBrackets(activeStory.titleJp);
+
+    const selectedDictIdx = selectedDictWord
+      ? dictEntries.findIndex((d) => d.word === selectedDictWord)
+      : -1;
+    const activeDictEntry: PassageDictEntry | null =
+      selectedDictIdx >= 0 ? dictEntries[selectedDictIdx] : null;
+    const prevDictEntry =
+      selectedDictIdx > 0 ? dictEntries[selectedDictIdx - 1] : null;
+    const nextDictEntry =
+      selectedDictIdx >= 0 && selectedDictIdx < dictEntries.length - 1
+        ? dictEntries[selectedDictIdx + 1]
+        : null;
+
+    const passageKanjiList: DokkaiKanjiInfo[] = [];
+    const seenKanjiChars = new Set<string>();
+    for (const d of dictEntries) {
+      for (const kd of d.kanjiDetails) {
+        if (!seenKanjiChars.has(kd.kanji)) {
+          seenKanjiChars.add(kd.kanji);
+          passageKanjiList.push(kd);
+        }
+      }
+    }
+
+    const activeKanjiIdx = selectedKanjiChar
+      ? passageKanjiList.findIndex((k) => k.kanji === selectedKanjiChar)
+      : -1;
+    const activeKanjiInfo: DokkaiKanjiInfo | null = selectedKanjiChar
+      ? DOKKAI_KANJI_BANK[selectedKanjiChar] ||
+        DOKKAI_EXTRA_KANJI_BANK[selectedKanjiChar] ||
+        activeDictEntry?.kanjiDetails.find(
+          (k) => k.kanji === selectedKanjiChar
+        ) ||
+        (activeKanjiIdx >= 0 ? passageKanjiList[activeKanjiIdx] : null) || {
+          kanji: selectedKanjiChar,
+          jlpt: "N3",
+          onyomi: "—",
+          kunyomi: "—",
+          englishMeaning: "—",
+          urduMeaning: "",
+          sindhiMeaning: "",
+          wordCount: 0,
+        }
+      : null;
+
+    if (selectedKanjiChar && activeKanjiInfo) {
+      const prevKanji =
+        activeKanjiIdx > 0 ? passageKanjiList[activeKanjiIdx - 1] : null;
+      const nextKanji =
+        activeKanjiIdx >= 0 && activeKanjiIdx < passageKanjiList.length - 1
+          ? passageKanjiList[activeKanjiIdx + 1]
+          : null;
+      const relatedWords = dictEntries.filter((d) =>
+        d.word.includes(activeKanjiInfo.kanji)
+      );
+      const kanjiSpeechTarget =
+        activeKanjiInfo.kunyomi && activeKanjiInfo.kunyomi !== "—"
+          ? activeKanjiInfo.kunyomi
+              .split(/[,、]/)[0]
+              .replace(/[.\-]/g, "")
+              .trim() || activeKanjiInfo.kanji
+          : activeKanjiInfo.kanji;
+
+      return (
+        <div
+          key={`kanji-${activeKanjiInfo.kanji}`}
+          ref={detailPageRef}
+          className="lj-container lj-studio-reveal max-w-4xl scroll-mt-4 space-y-5"
+        >
+          {/* Core-2000-style Kanji Detail Topbar */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              {activeDictEntry && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    stopJapaneseSpeech();
+                    setSelectedKanjiChar(null);
+                  }}
+                  className="lj-tab-btn"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>Back to Word ({activeDictEntry.word})</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={closeDictDetailPages}
+                className="lj-tab-btn"
+              >
+                <BookOpen className="h-3.5 w-3.5" />
+                <span>Back to Passage</span>
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={!prevKanji}
+                onClick={() => prevKanji && openKanjiDetailPage(prevKanji.kanji)}
+                className="lj-tab-btn disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+                <span>Previous Kanji</span>
+              </button>
+              <button
+                type="button"
+                disabled={!nextKanji}
+                onClick={() => nextKanji && openKanjiDetailPage(nextKanji.kanji)}
+                className="lj-tab-btn disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <span>Next Kanji</span>
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Core-2000-style Kanji Detail Hero Card */}
+          <section
+            aria-label="Kanji Detail"
+            className="rounded-2xl border p-5 sm:p-7 space-y-5"
+            style={{
+              borderColor: "var(--lj-border)",
+              background: "var(--neu-surface-grad)",
+              boxShadow: "var(--neu-raised-sm)",
+            }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className="rounded-lg border px-2.5 py-1 text-xs font-bold tabular-nums"
+                  style={{
+                    borderColor: "var(--lj-border)",
+                    background: "var(--lj-inset)",
+                    color: "var(--lj-accent)",
+                  }}
+                >
+                  {activeKanjiInfo.jlpt} Kanji
+                </span>
+                <span
+                  className="text-xs font-semibold tabular-nums"
+                  style={{ color: "var(--lj-muted)" }}
+                >
+                  {activeKanjiInfo.wordCount > 0
+                    ? `Used in ${activeKanjiInfo.wordCount} Core 2000 words`
+                    : `Appears in ${cleanTitleJp}`}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => speakJapanese(kanjiSpeechTarget)}
+                className="lj-cta-btn"
+              >
+                <SpeakerGlyph className="h-4 w-4" />
+                <span>Pronounce</span>
+              </button>
+            </div>
+
+            {/* Centered Kanji Hero Box */}
+            <div
+              className="rounded-2xl border p-6 sm:p-8 text-center"
+              style={{
+                borderColor: "var(--lj-border)",
+                background: "var(--lj-inset)",
+              }}
+            >
+              <div
+                className="font-[var(--font-jp)] text-7xl sm:text-8xl font-bold leading-none"
+                style={{ color: "var(--lj-text)" }}
+              >
+                {activeKanjiInfo.kanji}
+              </div>
+              <div
+                className="mt-3 text-sm font-semibold"
+                style={{ color: "var(--lj-accent)" }}
+              >
+                {activeKanjiInfo.englishMeaning}
+              </div>
+            </div>
+
+            {/* English Meaning + Readings + Urdu/Sindhi Meanings */}
+            <div
+              className="rounded-xl border p-4"
+              style={{
+                borderColor: "var(--lj-border)",
+                background: "var(--lj-inset)",
+              }}
+            >
+              <div
+                className="text-[11px] font-bold uppercase tracking-wider"
+                style={{ color: "var(--lj-muted)" }}
+              >
+                English Meaning
+              </div>
+              <div
+                className="mt-1 text-lg font-bold"
+                style={{ color: "var(--lj-text)" }}
+              >
+                {activeKanjiInfo.englishMeaning}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div
+                className="rounded-xl border p-4"
+                style={{
+                  borderColor: "var(--lj-border)",
+                  background: "var(--lj-inset)",
+                }}
+              >
+                <div
+                  className="text-[11px] font-bold uppercase tracking-wider"
+                  style={{ color: "var(--lj-muted)" }}
+                >
+                  Onyomi (音読み · Chinese Reading)
+                </div>
+                <div
+                  className="mt-1.5 font-[var(--font-jp)] text-lg font-bold"
+                  style={{ color: "var(--lj-accent)" }}
+                >
+                  {activeKanjiInfo.onyomi || "—"}
+                </div>
+              </div>
+
+              <div
+                className="rounded-xl border p-4"
+                style={{
+                  borderColor: "var(--lj-border)",
+                  background: "var(--lj-inset)",
+                }}
+              >
+                <div
+                  className="text-[11px] font-bold uppercase tracking-wider"
+                  style={{ color: "var(--lj-muted)" }}
+                >
+                  Kunyomi (訓読み · Native Reading)
+                </div>
+                <div
+                  className="mt-1.5 font-[var(--font-jp)] text-lg font-bold"
+                  style={{ color: "var(--lj-text)" }}
+                >
+                  {activeKanjiInfo.kunyomi || "—"}
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div
+                className="rounded-xl border p-4"
+                style={{
+                  borderColor: "var(--lj-border)",
+                  background: "var(--lj-inset)",
+                }}
+              >
+                <div
+                  className="text-[11px] font-bold uppercase tracking-wider"
+                  style={{ color: "var(--lj-muted)" }}
+                >
+                  Urdu Meaning · اردو معنی
+                </div>
+                <div
+                  dir="rtl"
+                  lang="ur"
+                  className="mt-1.5 text-lg font-bold leading-relaxed"
+                  style={{
+                    color: "var(--lj-accent)",
+                    fontFamily: "'Noto Naskh Arabic', sans-serif",
+                  }}
+                >
+                  {activeKanjiInfo.urduMeaning || "—"}
+                </div>
+              </div>
+
+              <div
+                className="rounded-xl border p-4"
+                style={{
+                  borderColor: "var(--lj-border)",
+                  background: "var(--lj-inset)",
+                }}
+              >
+                <div
+                  className="text-[11px] font-bold uppercase tracking-wider"
+                  style={{ color: "var(--lj-muted)" }}
+                >
+                  Sindhi Meaning · سنڌي معنيٰ
+                </div>
+                <div
+                  dir="rtl"
+                  lang="sd"
+                  className="mt-1.5 text-lg font-bold leading-relaxed"
+                  style={{
+                    color: "var(--lj-text)",
+                    fontFamily: "'Noto Naskh Arabic', sans-serif",
+                  }}
+                >
+                  {activeKanjiInfo.sindhiMeaning || "—"}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Passage Dictionary Words Using This Kanji */}
+          {relatedWords.length > 0 && (
+            <section
+              aria-label="Words in This Passage Using This Kanji"
+              className="rounded-2xl border p-5 sm:p-6 space-y-3"
+              style={{
+                borderColor: "var(--lj-border)",
+                background: "var(--neu-surface-grad)",
+                boxShadow: "var(--neu-raised-sm)",
+              }}
+            >
+              <div
+                className="text-xs font-bold uppercase tracking-wider"
+                style={{ color: "var(--lj-accent)" }}
+              >
+                Passage Words Using「{activeKanjiInfo.kanji}」({relatedWords.length})
+              </div>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {relatedWords.map((rw) => (
+                  <button
+                    key={rw.word}
+                    type="button"
+                    onClick={() => openDictWordPage(rw.word)}
+                    className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-transform hover:-translate-y-0.5"
+                    style={{
+                      borderColor: "var(--lj-border)",
+                      background: "var(--lj-inset)",
+                    }}
+                  >
+                    <div className="min-w-0">
+                      <div
+                        className="font-[var(--font-jp)] text-base font-bold"
+                        style={{ color: "var(--lj-text)" }}
+                      >
+                        {rw.word}{" "}
+                        <span
+                          className="text-xs font-normal"
+                          style={{ color: "var(--lj-muted)" }}
+                        >
+                          ({rw.reading})
+                        </span>
+                      </div>
+                      <div
+                        className="text-xs font-medium"
+                        style={{ color: "var(--lj-muted)" }}
+                      >
+                        {rw.meaning}
+                        {rw.meaningUrRo ? ` · ${rw.meaningUrRo}` : ""}
+                      </div>
+                    </div>
+                    <ArrowRight
+                      className="h-4 w-4 shrink-0"
+                      style={{ color: "var(--lj-accent)" }}
+                    />
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+      );
+    }
+
+    if (activeDictEntry) {
+      const stemBase = activeDictEntry.word.replace(/[\u3040-\u309F]+$/, "");
+      const passageMatches = allSentences.filter((s) => {
+        const plain = stripFuriganaBrackets(s.jp);
+        if (plain.includes(activeDictEntry.word)) return true;
+        if (
+          stemBase.length >= 1 &&
+          /[\u4e00-\u9faf\u3400-\u4dbf]/.test(stemBase) &&
+          plain.includes(stemBase)
+        ) {
+          return true;
+        }
+        return false;
+      });
+
+      return (
+        <div
+          key={`word-${activeDictEntry.word}`}
+          ref={detailPageRef}
+          className="lj-container lj-studio-reveal max-w-4xl scroll-mt-4 space-y-5"
+        >
+          {/* Core-2000-style Word Detail Topbar */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <button
+              type="button"
+              onClick={closeDictDetailPages}
+              className="lj-tab-btn"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Back to Passage</span>
+            </button>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className="rounded-lg border px-2.5 py-1 text-xs font-semibold tabular-nums"
+                style={{
+                  borderColor: "var(--lj-border)",
+                  background: "var(--lj-inset)",
+                  color: "var(--lj-muted)",
+                }}
+              >
+                Word {selectedDictIdx + 1} / {dictEntries.length}
+              </span>
+              <button
+                type="button"
+                disabled={!prevDictEntry}
+                onClick={() =>
+                  prevDictEntry && openDictWordPage(prevDictEntry.word)
+                }
+                className="lj-tab-btn disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+                <span>Previous</span>
+              </button>
+              <button
+                type="button"
+                disabled={!nextDictEntry}
+                onClick={() =>
+                  nextDictEntry && openDictWordPage(nextDictEntry.word)
+                }
+                className="lj-tab-btn disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <span>Next</span>
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Core-2000-style Word Detail Hero & Meanings Card */}
+          <section
+            aria-label="Word Detail"
+            className="rounded-2xl border p-5 sm:p-7 space-y-5"
+            style={{
+              borderColor: "var(--lj-border)",
+              background: "var(--neu-surface-grad)",
+              boxShadow: "var(--neu-raised-sm)",
+            }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className="rounded-lg border px-2.5 py-1 font-[var(--font-mono)] text-xs font-bold tabular-nums"
+                  style={{
+                    borderColor: "var(--lj-border)",
+                    background: "var(--lj-inset)",
+                    color: "var(--lj-accent)",
+                  }}
+                >
+                  #{activeDictEntry.coreId
+                    ? String(activeDictEntry.coreId).padStart(4, "0")
+                    : String(selectedDictIdx + 1).padStart(2, "0")}{" "}
+                  · {activeDictEntry.scriptType}
+                </span>
+                {activeDictEntry.coreId && (
+                  <span
+                    className="rounded-lg border px-2 py-0.5 text-[11px] font-bold"
+                    style={{
+                      borderColor: "rgba(16, 185, 129, 0.35)",
+                      background: "rgba(16, 185, 129, 0.12)",
+                      color: "#059669",
+                    }}
+                  >
+                    Core 2000
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => speakJapanese(activeDictEntry.word, 0.72)}
+                  className="lj-tab-btn"
+                >
+                  <SpeakerGlyph className="h-3.5 w-3.5" />
+                  <span>Slow</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => speakJapanese(activeDictEntry.word)}
+                  className="lj-cta-btn"
+                >
+                  <SpeakerGlyph className="h-4 w-4" />
+                  <span>Pronounce</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Hero Japanese + Furigana Box */}
+            <div
+              className="rounded-2xl border p-6 sm:p-8 text-center"
+              style={{
+                borderColor: "var(--lj-border)",
+                background: "var(--lj-inset)",
+              }}
+            >
+              <div
+                className="font-[var(--font-jp)] text-4xl sm:text-6xl font-bold leading-snug"
+                style={{ color: "var(--lj-text)" }}
+              >
+                {activeDictEntry.word !== activeDictEntry.reading ? (
+                  <ruby>
+                    {activeDictEntry.word}
+                    <rp>(</rp>
+                    <rt
+                      className="text-sm sm:text-base font-medium"
+                      style={{ color: "var(--lj-accent)" }}
+                    >
+                      {activeDictEntry.reading}
+                    </rt>
+                    <rp>)</rp>
+                  </ruby>
+                ) : (
+                  activeDictEntry.word
+                )}
+              </div>
+
+              <div
+                className="mt-3 font-[var(--font-jp)] text-base font-semibold"
+                style={{ color: "var(--lj-accent)" }}
+              >
+                {activeDictEntry.reading}
+              </div>
+              <div
+                className="mt-1 text-sm italic"
+                style={{ color: "var(--lj-muted)" }}
+              >
+                {activeDictEntry.romaji}
+              </div>
+            </div>
+
+            {/* Meanings Section (Core 2000 English + Urdu + Urdu Romanji + Sindhi) */}
+            <div className="space-y-3">
+              <div
+                className="rounded-xl border p-4"
+                style={{
+                  borderColor: "var(--lj-border)",
+                  background: "var(--lj-inset)",
+                }}
+              >
+                <div
+                  className="text-[11px] font-bold uppercase tracking-wider"
+                  style={{ color: "var(--lj-muted)" }}
+                >
+                  English Meaning
+                </div>
+                <div
+                  className="mt-1 text-lg font-bold"
+                  style={{ color: "var(--lj-text)" }}
+                >
+                  {activeDictEntry.meaning}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div
+                  className="rounded-xl border p-4"
+                  style={{
+                    borderColor: "var(--lj-border)",
+                    background: "var(--lj-inset)",
+                  }}
+                >
+                  <div
+                    className="text-[11px] font-bold uppercase tracking-wider"
+                    style={{ color: "var(--lj-muted)" }}
+                  >
+                    Urdu Meaning · اردو معنی
+                  </div>
+                  <div
+                    dir="rtl"
+                    lang="ur"
+                    className="mt-1.5 text-lg font-bold leading-relaxed"
+                    style={{
+                      color: "var(--lj-accent)",
+                      fontFamily: "'Noto Naskh Arabic', sans-serif",
+                    }}
+                  >
+                    {activeDictEntry.urduMeaning || "—"}
+                  </div>
+                  {activeDictEntry.meaningUrRo && (
+                    <div
+                      className="mt-1.5 text-xs font-medium"
+                      style={{ color: "var(--lj-muted)" }}
+                    >
+                      Urdu Romanji: {activeDictEntry.meaningUrRo}
+                    </div>
+                  )}
+                </div>
+
+                <div
+                  className="rounded-xl border p-4"
+                  style={{
+                    borderColor: "var(--lj-border)",
+                    background: "var(--lj-inset)",
+                  }}
+                >
+                  <div
+                    className="text-[11px] font-bold uppercase tracking-wider"
+                    style={{ color: "var(--lj-muted)" }}
+                  >
+                    Sindhi Meaning · سنڌي معنيٰ
+                  </div>
+                  <div
+                    dir="rtl"
+                    lang="sd"
+                    className="mt-1.5 text-lg font-bold leading-relaxed"
+                    style={{
+                      color: "var(--lj-text)",
+                      fontFamily: "'Noto Naskh Arabic', sans-serif",
+                    }}
+                  >
+                    {activeDictEntry.sindhiMeaning || "—"}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Core-2000-style Kanji Breakdown & Meanings (Directly below Meanings) */}
+          <section
+            aria-label="Kanji Details and Meanings"
+            className="rounded-2xl border p-5 sm:p-7 space-y-4"
+            style={{
+              borderColor: "var(--lj-border)",
+              background: "var(--neu-surface-grad)",
+              boxShadow: "var(--neu-raised-sm)",
+            }}
+          >
+            <div>
+              <div
+                className="text-xs font-bold uppercase tracking-wider"
+                style={{ color: "var(--lj-accent)" }}
+              >
+                Kanji Details & Meanings ({activeDictEntry.kanjiDetails.length})
+              </div>
+              <p
+                className="mt-0.5 text-xs"
+                style={{ color: "var(--lj-muted)" }}
+              >
+                {activeDictEntry.kanjiDetails.length > 0
+                  ? "Click any Kanji tile to open its dedicated Kanji detail page."
+                  : "Pure Kana word — no Kanji characters in this entry."}
+              </p>
+            </div>
+
+            {activeDictEntry.kanjiDetails.length > 0 && (
+              <div className="space-y-3.5">
+                {activeDictEntry.kanjiDetails.map((kd) => (
+                  <div
+                    key={kd.kanji}
+                    className="rounded-xl border p-4 sm:p-5 space-y-4"
+                    style={{
+                      borderColor: "var(--lj-border)",
+                      background: "var(--lj-inset)",
+                    }}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-3.5">
+                        <button
+                          type="button"
+                          onClick={() => openKanjiDetailPage(kd.kanji)}
+                          aria-label={`Open Kanji page for ${kd.kanji}`}
+                          className="flex h-[68px] w-[68px] shrink-0 cursor-pointer items-center justify-center rounded-2xl border font-[var(--font-jp)] text-4xl font-bold transition-transform hover:-translate-y-0.5"
+                          style={{
+                            borderColor: "var(--lj-border)",
+                            background: "var(--lj-surface)",
+                            color: "var(--lj-text)",
+                            boxShadow: "var(--neu-raised-sm)",
+                          }}
+                        >
+                          {kd.kanji}
+                        </button>
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className="rounded-md border px-2 py-0.5 text-[11px] font-bold"
+                              style={{
+                                borderColor: "var(--lj-border)",
+                                background: "var(--lj-surface)",
+                                color: "var(--lj-accent)",
+                              }}
+                            >
+                              {kd.jlpt}
+                            </span>
+                            {kd.wordCount > 0 && (
+                              <span
+                                className="text-xs font-medium tabular-nums"
+                                style={{ color: "var(--lj-muted)" }}
+                              >
+                                Used in {kd.wordCount} Core words
+                              </span>
+                            )}
+                          </div>
+                          <div
+                            className="text-base font-bold"
+                            style={{ color: "var(--lj-text)" }}
+                          >
+                            {kd.englishMeaning}
+                          </div>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => openKanjiDetailPage(kd.kanji)}
+                        className="lj-tab-btn"
+                      >
+                        <span>Open Kanji Page</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      <div
+                        className="rounded-lg border px-3.5 py-2.5"
+                        style={{
+                          borderColor: "var(--lj-border)",
+                          background: "var(--lj-surface)",
+                        }}
+                      >
+                        <div
+                          className="text-[11px] font-bold uppercase tracking-wider"
+                          style={{ color: "var(--lj-muted)" }}
+                        >
+                          Onyomi (音読み · Compound)
+                        </div>
+                        <div
+                          className="mt-1 font-[var(--font-jp)] text-sm font-bold"
+                          style={{ color: "var(--lj-accent)" }}
+                        >
+                          {kd.onyomi || "—"}
+                        </div>
+                      </div>
+
+                      <div
+                        className="rounded-lg border px-3.5 py-2.5"
+                        style={{
+                          borderColor: "var(--lj-border)",
+                          background: "var(--lj-surface)",
+                        }}
+                      >
+                        <div
+                          className="text-[11px] font-bold uppercase tracking-wider"
+                          style={{ color: "var(--lj-muted)" }}
+                        >
+                          Kunyomi (訓読み · Native)
+                        </div>
+                        <div
+                          className="mt-1 font-[var(--font-jp)] text-sm font-bold"
+                          style={{ color: "var(--lj-text)" }}
+                        >
+                          {kd.kunyomi || "—"}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      <div
+                        className="rounded-lg border px-3.5 py-2.5"
+                        style={{
+                          borderColor: "var(--lj-border)",
+                          background: "var(--lj-surface)",
+                        }}
+                      >
+                        <div
+                          className="text-[11px] font-bold uppercase tracking-wider"
+                          style={{ color: "var(--lj-muted)" }}
+                        >
+                          Kanji Urdu Meaning
+                        </div>
+                        <div
+                          dir="rtl"
+                          lang="ur"
+                          className="mt-1 text-sm font-bold leading-relaxed"
+                          style={{
+                            color: "var(--lj-accent)",
+                            fontFamily: "'Noto Naskh Arabic', sans-serif",
+                          }}
+                        >
+                          {kd.urduMeaning || "—"}
+                        </div>
+                      </div>
+
+                      <div
+                        className="rounded-lg border px-3.5 py-2.5"
+                        style={{
+                          borderColor: "var(--lj-border)",
+                          background: "var(--lj-surface)",
+                        }}
+                      >
+                        <div
+                          className="text-[11px] font-bold uppercase tracking-wider"
+                          style={{ color: "var(--lj-muted)" }}
+                        >
+                          Kanji Sindhi Meaning
+                        </div>
+                        <div
+                          dir="rtl"
+                          lang="sd"
+                          className="mt-1 text-sm font-bold leading-relaxed"
+                          style={{
+                            color: "var(--lj-text)",
+                            fontFamily: "'Noto Naskh Arabic', sans-serif",
+                          }}
+                        >
+                          {kd.sindhiMeaning || "—"}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Passage Example Sentences Using This Word */}
+          {passageMatches.length > 0 && (
+            <section
+              aria-label="Used in This Passage"
+              className="rounded-2xl border p-5 sm:p-7 space-y-3.5"
+              style={{
+                borderColor: "var(--lj-border)",
+                background: "var(--neu-surface-grad)",
+                boxShadow: "var(--neu-raised-sm)",
+              }}
+            >
+              <div>
+                <div
+                  className="text-xs font-bold uppercase tracking-wider"
+                  style={{ color: "var(--lj-accent)" }}
+                >
+                  Used in This Passage ({passageMatches.length})
+                </div>
+                <p
+                  className="mt-0.5 text-xs"
+                  style={{ color: "var(--lj-muted)" }}
+                >
+                  Tap any sentence from「{cleanTitleJp}」to hear pronunciation.
+                </p>
+              </div>
+
+              <div className="space-y-2.5">
+                {passageMatches.map((sentence, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() =>
+                      speakJapanese(stripFuriganaBrackets(sentence.jp))
+                    }
+                    className="w-full cursor-pointer rounded-xl border p-4 text-left transition-colors hover:opacity-95"
+                    style={{
+                      borderColor: "var(--lj-border)",
+                      background: "var(--lj-inset)",
+                    }}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="space-y-1.5">
+                        <div
+                          className="font-[var(--font-jp)] text-base font-bold leading-loose"
+                          style={{ color: "var(--lj-text)" }}
+                        >
+                          <RubyText
+                            text={sentence.jp}
+                            showFurigana={showFurigana}
+                          />
+                        </div>
+                        {sentence.romaji && (
+                          <div
+                            className="text-xs italic"
+                            style={{ color: "var(--lj-muted)" }}
+                          >
+                            {sentence.romaji}
+                          </div>
+                        )}
+                        <div
+                          className="text-xs font-medium"
+                          style={{ color: "var(--lj-text)" }}
+                        >
+                          {sentence.en}
+                        </div>
+                        {sentence.ur && (
+                          <div
+                            dir="rtl"
+                            lang="ur"
+                            className="text-xs leading-relaxed"
+                            style={{
+                              color: "var(--lj-accent)",
+                              fontFamily: "'Noto Naskh Arabic', sans-serif",
+                            }}
+                          >
+                            {sentence.ur}
+                          </div>
+                        )}
+                      </div>
+                      <SpeakerGlyph className="mt-1 h-4 w-4 shrink-0 opacity-75" />
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+      );
+    }
+
     return (
       <div className="lj-container max-w-4xl">
+        {/* Top Utility Row */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -208,7 +1332,7 @@ export function DokkaiStudio({
               className="lj-tab-btn"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              <span>All Stories</span>
+              <span>All Passages</span>
             </button>
             <span
               className="rounded-lg px-2.5 py-1 text-xs font-semibold tabular-nums"
@@ -218,25 +1342,15 @@ export function DokkaiStudio({
                 border: "1px solid var(--lj-border)",
               }}
             >
-              PAGE {safeIdx + 1} / {pages.length}
+              #{String(rank).padStart(3, "0")} / {DOKKAI_PASSAGES.length} · JFT 読解
             </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span
-              className="rounded-lg px-2.5 py-1 text-xs font-bold"
-              style={{
-                background: "var(--lj-inset)",
-                color: "var(--lj-accent)",
-                border: "1px solid var(--lj-border)",
-              }}
-            >
-              {activeStory.level}
-            </span>
             <button
               type="button"
               onClick={() => toggleSaveStory(activeStory.id)}
-              aria-label={isSaved ? "Remove bookmark" : "Bookmark story"}
+              aria-label={isSaved ? "Remove bookmark" : "Bookmark passage"}
               className="lj-tab-btn"
             >
               <Star
@@ -247,24 +1361,64 @@ export function DokkaiStudio({
             <button
               type="button"
               onClick={() => toggleMarkCompleted(activeStory.id)}
-              className={`lj-tab-btn ${isRead ? "lj-tab-btn--active" : ""}`}
+              aria-pressed={isRead}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all"
+              style={
+                isRead
+                  ? {
+                      borderColor: "#10B981",
+                      background: "rgba(16, 185, 129, 0.16)",
+                      color: "#059669",
+                    }
+                  : {
+                      borderColor: "var(--lj-border)",
+                      background: "var(--lj-inset)",
+                      color: "var(--lj-text)",
+                    }
+              }
             >
-              <Check className="h-3.5 w-3.5" />
-              <span>{isRead ? "Marked Read" : "Mark Read"}</span>
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              <span>{isRead ? "Read & Understood ✓" : "Tick: Mark as Read"}</span>
             </button>
           </div>
         </div>
 
-        {/* Cover Header Card */}
+        {/* Highlight Banner when Ticked as Read & Understood */}
+        {isRead && (
+          <div
+            className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold"
+            style={{
+              borderColor: "rgba(16, 185, 129, 0.45)",
+              background: "rgba(16, 185, 129, 0.12)",
+              color: "#059669",
+            }}
+          >
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span>
+                Highlighted as Read & Understood — you can untick anytime.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMarkCompleted(activeStory.id, false)}
+              className="cursor-pointer underline opacity-80 hover:opacity-100"
+            >
+              Untick
+            </button>
+          </div>
+        )}
+
+        {/* Compact JFT Header Banner */}
         <div
           className="relative mb-5 overflow-hidden rounded-2xl border"
           style={{
-            borderColor: "var(--lj-border)",
+            borderColor: isRead ? "rgba(16, 185, 129, 0.65)" : "var(--lj-border)",
             background: "var(--lj-surface)",
             boxShadow: "var(--neu-raised-sm)",
           }}
         >
-          <div className="relative h-44 sm:h-52 w-full overflow-hidden">
+          <div className="relative h-32 sm:h-36 w-full overflow-hidden">
             <img
               src={getStoryThumb(activeStory)}
               alt={activeStory.titleEn}
@@ -280,52 +1434,68 @@ export function DokkaiStudio({
               className="absolute inset-0"
               style={{
                 background:
-                  "linear-gradient(to top, rgba(12, 14, 22, 0.92) 8%, rgba(12, 14, 22, 0.42) 55%, rgba(12, 14, 22, 0.15) 100%)",
+                  "linear-gradient(to top, rgba(12, 14, 22, 0.94) 12%, rgba(12, 14, 22, 0.48) 58%, rgba(12, 14, 22, 0.16) 100%)",
               }}
             />
-            <div className="absolute inset-x-0 bottom-0 p-5 text-white">
+            <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 text-white">
               <div className="mb-1 flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-white/80">
-                <span>{activeStory.level}</span>
+                <span>JFT Reading Practice</span>
                 <span>·</span>
                 <span>{activeStory.genres.join(" · ")}</span>
+                <span>·</span>
+                <span>{mcqs.length} MCQs</span>
               </div>
-              <h2 className="text-xl font-bold sm:text-2xl">
-                {activeStory.titleEn} —{" "}
-                <span className="font-[var(--font-jp)]">
-                  {stripFuriganaBrackets(activeStory.titleJp)}
+              <h2 className="text-lg font-bold sm:text-2xl">
+                <span className="font-[var(--font-jp)]">{cleanTitleJp}</span>{" "}
+                <span className="text-sm font-medium text-white/80 sm:text-base">
+                  ({activeStory.titleEn})
                 </span>
               </h2>
-              {currentPage.heading && (
-                <p className="mt-1 text-xs text-white/80">
-                  {currentPage.heading}
-                </p>
-              )}
             </div>
           </div>
         </div>
 
-        {/* Main Reading Card */}
-        <div
+        {/* JFT Reading Comprehension Passage Card */}
+        <section
+          aria-label="Reading Passage"
           className="mb-5 rounded-2xl border p-5 sm:p-7"
           style={{
-            borderColor: "var(--lj-border)",
+            borderColor: isRead ? "rgba(16, 185, 129, 0.55)" : "var(--lj-border)",
             background: "var(--neu-surface-grad)",
             boxShadow: "var(--neu-raised-sm)",
             color: "var(--lj-text)",
           }}
         >
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b pb-3" style={{ borderColor: "var(--lj-border)" }}>
-            <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--lj-muted)" }}>
-              Tap any sentence to hear Japanese audio
-            </span>
+          <div
+            className="mb-5 flex flex-wrap items-center justify-between gap-2.5 border-b pb-3.5"
+            style={{ borderColor: "var(--lj-border)" }}
+          >
+            <div>
+              <div
+                className="text-xs font-bold uppercase tracking-wider"
+                style={{ color: "var(--lj-accent)" }}
+              >
+                JFT Reading Passage · 読解本文
+              </div>
+              <p
+                className="mt-0.5 text-xs"
+                style={{ color: "var(--lj-muted)" }}
+              >
+                Read the passage below, select your answers, then click Submit Answers. Tap any sentence to listen.
+              </p>
+            </div>
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => speakJapanese(pageSpeechText)}
-                className="lj-tab-btn"
+                onClick={handleToggleFullPassage}
+                className={`lj-tab-btn ${isPlayingPassage ? "lj-tab-btn--active" : ""}`}
               >
-                <SpeakerGlyph className="h-3.5 w-3.5" />
-                <span>Read Page</span>
+                {isPlayingPassage ? (
+                  <Square className="h-3.5 w-3.5" />
+                ) : (
+                  <SpeakerGlyph className="h-3.5 w-3.5" />
+                )}
+                <span>{isPlayingPassage ? "Stop Audio" : "Play Passage"}</span>
               </button>
               <button
                 type="button"
@@ -346,257 +1516,660 @@ export function DokkaiStudio({
                   <Eye className="h-3.5 w-3.5" />
                 )}
                 <span>
-                  {showTranslation ? "Hide Translation" : "Show Translation"}
+                  {showTranslation ? "Hide Translation" : "Translation"}
                 </span>
               </button>
             </div>
           </div>
 
-          <div className="space-y-4">
-            {currentPage.sentences.map((sentence, idx) => (
-              <div
-                key={idx}
-                className="rounded-xl p-3.5 transition-colors"
-                style={{
-                  background: "var(--lj-inset)",
-                  border: "1px solid var(--lj-border)",
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() =>
-                    speakJapanese(stripFuriganaBrackets(sentence.jp))
-                  }
-                  className="w-full cursor-pointer text-left"
+          {/* Authentic JFT Passage Box */}
+          <div
+            className="rounded-xl border p-4 sm:p-6 space-y-4"
+            style={{
+              background: "var(--lj-inset)",
+              borderColor: "var(--lj-border)",
+            }}
+          >
+            <div
+              className="font-[var(--font-jp)] text-base font-bold sm:text-lg"
+              style={{ color: "var(--lj-accent)" }}
+            >
+              【<RubyText text={activeStory.titleJp} showFurigana={showFurigana} />】
+            </div>
+
+            {jftParagraphs.map((paraSentences, pIdx) => (
+              <div key={pIdx}>
+                <p
+                  className="font-[var(--font-jp)] text-[1.06rem] sm:text-[1.16rem] font-medium leading-[2.15]"
+                  style={{ color: "var(--lj-text)" }}
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div
-                      className="text-lg font-medium leading-loose sm:text-xl"
-                      style={{ color: "var(--lj-text)" }}
+                  {paraSentences.map((sentence, sIdx) => (
+                    <span
+                      key={sIdx}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => {
+                        setIsPlayingPassage(false);
+                        speakJapanese(stripFuriganaBrackets(sentence.jp));
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setIsPlayingPassage(false);
+                          speakJapanese(stripFuriganaBrackets(sentence.jp));
+                        }
+                      }}
+                      title="Click to hear Japanese sentence"
+                      className="inline cursor-pointer rounded-md px-0.5 py-0.5 transition-colors hover:bg-black/5 dark:hover:bg-white/10"
                     >
                       <RubyText
                         text={sentence.jp}
                         showFurigana={showFurigana}
                       />
-                    </div>
-                    <span
-                      className="mt-1.5 shrink-0 opacity-70"
-                      style={{ color: "var(--lj-accent)" }}
-                    >
-                      <SpeakerGlyph className="h-4 w-4" />
+                      {sIdx < paraSentences.length - 1 ? " " : ""}
                     </span>
-                  </div>
-                </button>
+                  ))}
+                </p>
 
                 {showTranslation && (
                   <div
-                    className="mt-2.5 space-y-1.5 border-t pt-2.5"
+                    className="mt-3 space-y-2 border-t pt-3"
                     style={{ borderColor: "var(--lj-border)" }}
                   >
-                    {showRomaji && sentence.romaji && (
-                      <div
-                        className="text-xs italic"
-                        style={{ color: "var(--lj-muted)" }}
-                      >
-                        {sentence.romaji}
+                    {paraSentences.map((sentence, sIdx) => (
+                      <div key={sIdx} className="space-y-0.5 text-sm">
+                        {showRomaji && sentence.romaji && (
+                          <div
+                            className="text-xs italic"
+                            style={{ color: "var(--lj-muted)" }}
+                          >
+                            {sentence.romaji}
+                          </div>
+                        )}
+                        {(explanationLang === "all" ||
+                          explanationLang === "en") && (
+                          <div
+                            className="font-medium"
+                            style={{ color: "var(--lj-text)" }}
+                          >
+                            {sentence.en}
+                          </div>
+                        )}
+                        {(explanationLang === "all" ||
+                          explanationLang === "ur") &&
+                          sentence.ur && (
+                            <div
+                              dir="rtl"
+                              lang="ur"
+                              className="leading-relaxed"
+                              style={{
+                                color: "var(--lj-accent)",
+                                fontFamily: "'Noto Naskh Arabic', sans-serif",
+                              }}
+                            >
+                              {sentence.ur}
+                            </div>
+                          )}
+                        {(explanationLang === "all" ||
+                          explanationLang === "sd") &&
+                          sentence.sd && (
+                            <div
+                              dir="rtl"
+                              lang="sd"
+                              className="leading-relaxed"
+                              style={{
+                                color: "var(--lj-muted)",
+                                fontFamily: "'Noto Naskh Arabic', sans-serif",
+                              }}
+                            >
+                              {sentence.sd}
+                            </div>
+                          )}
                       </div>
-                    )}
-                    {(explanationLang === "all" || explanationLang === "en") && (
-                      <div
-                        className="text-sm font-medium"
-                        style={{ color: "var(--lj-text)" }}
-                      >
-                        {sentence.en}
-                      </div>
-                    )}
-                    {(explanationLang === "all" || explanationLang === "ur") &&
-                      sentence.ur && (
-                        <div
-                          dir="rtl"
-                          lang="ur"
-                          className="text-sm leading-relaxed"
-                          style={{
-                            color: "var(--lj-accent)",
-                            fontFamily: "'Noto Naskh Arabic', sans-serif",
-                          }}
-                        >
-                          {sentence.ur}
-                        </div>
-                      )}
-                    {(explanationLang === "all" || explanationLang === "sd") &&
-                      sentence.sd && (
-                        <div
-                          dir="rtl"
-                          lang="sd"
-                          className="text-sm leading-relaxed"
-                          style={{
-                            color: "var(--lj-muted)",
-                            fontFamily: "'Noto Naskh Arabic', sans-serif",
-                          }}
-                        >
-                          {sentence.sd}
-                        </div>
-                      )}
+                    ))}
                   </div>
                 )}
               </div>
             ))}
           </div>
+        </section>
 
-          {currentPage.vocabNotes && currentPage.vocabNotes.length > 0 && (
-            <div
-              className="mt-5 border-t pt-4"
-              style={{ borderColor: "var(--lj-border)" }}
-            >
+        {/* JFT Pattern MCQs Under the Passage */}
+        <section
+          aria-label="Comprehension Questions"
+          className="mb-5 rounded-2xl border p-5 sm:p-7"
+          style={{
+            borderColor: "var(--lj-border)",
+            background: "var(--neu-surface-grad)",
+            boxShadow: "var(--neu-raised-sm)",
+          }}
+        >
+          <div
+            className="mb-5 flex flex-wrap items-center justify-between gap-2.5 border-b pb-3.5"
+            style={{ borderColor: "var(--lj-border)" }}
+          >
+            <div>
               <div
-                className="mb-2.5 text-xs font-bold uppercase tracking-wider"
+                className="text-xs font-bold uppercase tracking-wider"
+                style={{ color: "var(--lj-accent)" }}
+              >
+                JFT Comprehension MCQs · 問題 ({mcqs.length} Questions)
+              </div>
+              <p
+                className="mt-0.5 text-xs"
                 style={{ color: "var(--lj-muted)" }}
               >
-                Key Vocabulary on This Page
-              </div>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {currentPage.vocabNotes.map((v, vIdx) => (
-                  <button
-                    key={vIdx}
-                    type="button"
-                    onClick={() => speakJapanese(v.word)}
-                    className="flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition-transform hover:-translate-y-0.5"
-                    style={{
-                      borderColor: "var(--lj-border)",
-                      background: "var(--lj-inset)",
-                    }}
-                  >
-                    <div className="min-w-0">
-                      <div
-                        className="font-[var(--font-jp)] text-sm font-bold truncate"
+                {isSubmitted
+                  ? `Submitted! Score: ${correctCount} / ${mcqs.length} — review explanations in Urdu Romanji below.`
+                  : "Pick an option for each question, then click Submit Answers to view Urdu Romanji explanations."}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowQuestionEn((v) => !v)}
+                className={`lj-tab-btn ${showQuestionEn ? "lj-tab-btn--active" : ""}`}
+              >
+                <Languages className="h-3.5 w-3.5" />
+                <span>{showQuestionEn ? "Hide Hints" : "Question Hint"}</span>
+              </button>
+
+              {isSubmitted ? (
+                <span
+                  className="rounded-lg border px-2.5 py-1 text-xs font-bold tabular-nums"
+                  style={{
+                    borderColor: "#10B981",
+                    background: "rgba(16, 185, 129, 0.14)",
+                    color: "#059669",
+                  }}
+                >
+                  Score: {correctCount} / {mcqs.length}
+                </span>
+              ) : (
+                <span
+                  className="rounded-lg border px-2.5 py-1 text-xs font-semibold tabular-nums"
+                  style={{
+                    borderColor: "var(--lj-border)",
+                    background: "var(--lj-inset)",
+                    color: "var(--lj-muted)",
+                  }}
+                >
+                  Selected: {answeredCount} / {mcqs.length}
+                </span>
+              )}
+
+              {(answeredCount > 0 || isSubmitted) && (
+                <button
+                  type="button"
+                  onClick={handleResetStoryQuiz}
+                  className="lj-tab-btn"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>Reset</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-5">
+            {mcqs.map((q, qIdx) => {
+              const chosenAnswer = quizAnswers[q.id];
+              const isSelectedAny = typeof chosenAnswer === "number";
+              const isQuestionCorrect =
+                isSubmitted && isSelectedAny && chosenAnswer === q.answerIndex;
+
+              return (
+                <div
+                  key={q.id}
+                  className="rounded-xl border p-4 sm:p-5"
+                  style={{
+                    borderColor: "var(--lj-border)",
+                    background: "var(--lj-inset)",
+                  }}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <h3
+                        className="font-[var(--font-jp)] text-base font-bold leading-relaxed sm:text-[1.05rem]"
                         style={{ color: "var(--lj-text)" }}
                       >
-                        {v.word}{" "}
                         <span
-                          className="text-xs font-normal"
+                          className="mr-2 font-[var(--font-mono)] text-sm tabular-nums"
+                          style={{ color: "var(--lj-accent)" }}
+                        >
+                          Q{qIdx + 1}.
+                        </span>
+                        <RubyText
+                          text={q.question}
+                          showFurigana={showFurigana}
+                        />
+                      </h3>
+                      {showQuestionEn && q.questionEn && (
+                        <p
+                          className="mt-1 text-xs font-medium"
                           style={{ color: "var(--lj-muted)" }}
                         >
-                          ({v.reading})
+                          {q.questionEn}
+                        </p>
+                      )}
+                    </div>
+
+                    {isSubmitted && (
+                      <span
+                        className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-xs font-bold"
+                        style={{
+                          background: isQuestionCorrect
+                            ? "rgba(16, 185, 129, 0.16)"
+                            : "rgba(244, 63, 94, 0.16)",
+                          color: isQuestionCorrect ? "#059669" : "#E11D48",
+                        }}
+                      >
+                        {isQuestionCorrect ? (
+                          <Check className="h-3.5 w-3.5" />
+                        ) : (
+                          <X className="h-3.5 w-3.5" />
+                        )}
+                        <span>
+                          {isQuestionCorrect
+                            ? "Correct"
+                            : isSelectedAny
+                            ? "Incorrect"
+                            : "Not Answered"}
                         </span>
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {q.options.map((opt, optIdx) => {
+                      const isChosen = chosenAnswer === optIdx;
+                      const isRightOption = optIdx === q.answerIndex;
+                      let borderCol = "var(--lj-border)";
+                      let bgCol = "var(--lj-surface)";
+
+                      if (!isSubmitted && isChosen) {
+                        borderCol = "var(--lj-accent)";
+                        bgCol = "rgba(99, 102, 241, 0.12)";
+                      } else if (isSubmitted) {
+                        if (isRightOption) {
+                          borderCol = "#10B981";
+                          bgCol = "rgba(16, 185, 129, 0.14)";
+                        } else if (isChosen) {
+                          borderCol = "#F43F5E";
+                          bgCol = "rgba(244, 63, 94, 0.14)";
+                        }
+                      }
+
+                      return (
+                        <button
+                          key={optIdx}
+                          type="button"
+                          disabled={isSubmitted}
+                          onClick={() =>
+                            setQuizAnswers((prev) => ({
+                              ...prev,
+                              [q.id]: optIdx,
+                            }))
+                          }
+                          className="flex min-h-[46px] cursor-pointer items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-left text-sm font-medium transition-colors disabled:cursor-default"
+                          style={{
+                            borderColor: borderCol,
+                            background: bgCol,
+                            color: "var(--lj-text)",
+                          }}
+                        >
+                          <span
+                            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border text-xs font-bold tabular-nums"
+                            style={{
+                              borderColor:
+                                isSubmitted && isRightOption
+                                  ? "#10B981"
+                                  : isSubmitted && isChosen
+                                  ? "#F43F5E"
+                                  : !isSubmitted && isChosen
+                                  ? "var(--lj-accent)"
+                                  : "var(--lj-border)",
+                              color:
+                                isSubmitted && isRightOption
+                                  ? "#059669"
+                                  : isSubmitted && isChosen
+                                  ? "#E11D48"
+                                  : !isSubmitted && isChosen
+                                  ? "var(--lj-accent)"
+                                  : "var(--lj-muted)",
+                              background: "var(--lj-inset)",
+                            }}
+                          >
+                            {OPTION_LETTERS[optIdx] || optIdx + 1}
+                          </span>
+                          <span className="flex-1 font-[var(--font-jp)] leading-relaxed">
+                            <RubyText text={opt} showFurigana={showFurigana} />
+                          </span>
+                          {!isSubmitted && isChosen && (
+                            <span
+                              className="text-[11px] font-bold"
+                              style={{ color: "var(--lj-accent)" }}
+                            >
+                              Selected
+                            </span>
+                          )}
+                          {isSubmitted && isRightOption && (
+                            <Check className="h-4 w-4 shrink-0 text-emerald-500" />
+                          )}
+                          {isSubmitted && isChosen && !isRightOption && (
+                            <X className="h-4 w-4 shrink-0 text-rose-500" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {isSubmitted && (
+                    <div
+                      className="mt-3 rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed"
+                      style={{
+                        borderColor: "var(--lj-border)",
+                        background: "var(--lj-surface)",
+                        color: "var(--lj-text)",
+                      }}
+                    >
+                      <div>
+                        <strong style={{ color: "var(--lj-accent)" }}>
+                          Explanation (Urdu Romanji):
+                        </strong>{" "}
+                        {q.explanationRomaji}
                       </div>
-                      <div
-                        className="text-xs truncate"
+                      {q.explanationEn && (
+                        <div
+                          className="mt-1"
+                          style={{ color: "var(--lj-muted)" }}
+                        >
+                          EN: {q.explanationEn}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Submit / Post-Submit Action Bar */}
+          <div
+            className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t pt-4"
+            style={{ borderColor: "var(--lj-border)" }}
+          >
+            {!isSubmitted ? (
+              <>
+                <span
+                  className="text-xs font-medium"
+                  style={{ color: "var(--lj-muted)" }}
+                >
+                  {answeredCount < mcqs.length
+                    ? `Select all ${mcqs.length} answers (${answeredCount}/${mcqs.length} selected)`
+                    : "All questions selected — ready to submit!"}
+                </span>
+                <button
+                  type="button"
+                  disabled={answeredCount === 0}
+                  onClick={handleSubmitAnswers}
+                  className="lj-cta-btn disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  <span>
+                    Submit Answers ({answeredCount}/{mcqs.length})
+                  </span>
+                </button>
+              </>
+            ) : (
+              <>
+                <span
+                  className="text-sm font-bold tabular-nums"
+                  style={{ color: "var(--lj-text)" }}
+                >
+                  Result: {correctCount} / {mcqs.length} Correct
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleResetStoryQuiz}
+                    className="lj-tab-btn"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>Retry MCQs</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleMarkCompleted(activeStory.id)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors"
+                    style={
+                      isRead
+                        ? {
+                            borderColor: "#10B981",
+                            background: "rgba(16, 185, 129, 0.16)",
+                            color: "#059669",
+                          }
+                        : {
+                            borderColor: "var(--lj-accent)",
+                            background: "var(--lj-inset)",
+                            color: "var(--lj-accent)",
+                          }
+                    }
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    <span>
+                      {isRead
+                        ? "Understood ✓ (Highlighted)"
+                        : "Tick: I Understand This Passage"}
+                    </span>
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </section>
+
+        {/* Passage Dictionary Always Visible Below */}
+        <section
+          ref={dictSectionRef}
+          aria-label="Passage Dictionary"
+          className="mb-6 scroll-mt-4 rounded-2xl border p-5 sm:p-7"
+          style={{
+            borderColor: "var(--lj-border)",
+            background: "var(--neu-surface-grad)",
+            boxShadow: "var(--neu-raised-sm)",
+          }}
+        >
+          <div
+            className="mb-4 flex flex-wrap items-center justify-between gap-2.5 border-b pb-3.5"
+            style={{ borderColor: "var(--lj-border)" }}
+          >
+            <div>
+              <div
+                className="text-xs font-bold uppercase tracking-wider"
+                style={{ color: "var(--lj-accent)" }}
+              >
+                Passage Dictionary · 単語辞書 ({dictEntries.length} Words)
+              </div>
+              <p
+                className="mt-0.5 text-xs"
+                style={{ color: "var(--lj-muted)" }}
+              >
+                Words used in this passage — click any word to open its full Meaning & Kanji detail page.
+              </p>
+            </div>
+
+            <div
+              className="relative flex w-full items-center sm:w-56 rounded-xl border px-3 py-1.5"
+              style={{
+                borderColor: "var(--lj-border)",
+                background: "var(--lj-inset)",
+              }}
+            >
+              <Search
+                className="mr-2 h-3.5 w-3.5 shrink-0"
+                style={{ color: "var(--lj-muted)" }}
+              />
+              <input
+                type="search"
+                value={dictFilter}
+                onChange={(e) => setDictFilter(e.target.value)}
+                placeholder="Filter words..."
+                aria-label="Filter passage dictionary"
+                className="w-full bg-transparent text-xs outline-none"
+                style={{ color: "var(--lj-text)" }}
+              />
+            </div>
+          </div>
+
+          {visibleDict.length === 0 ? (
+            <p className="text-xs" style={{ color: "var(--lj-muted)" }}>
+              No dictionary words match "{dictFilter}".
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {visibleDict.map((entry, dIdx) => (
+                <div
+                  key={`${entry.word}-${dIdx}`}
+                  className="flex items-start justify-between gap-2 rounded-xl border px-3.5 py-2.5 transition-transform hover:-translate-y-0.5"
+                  style={{
+                    borderColor: "var(--lj-border)",
+                    background: "var(--lj-inset)",
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => openDictWordPage(entry.word)}
+                    className="min-w-0 flex-1 cursor-pointer space-y-1 text-left"
+                  >
+                    <div
+                      className="font-[var(--font-jp)] text-sm font-bold"
+                      style={{ color: "var(--lj-text)" }}
+                    >
+                      {entry.word}{" "}
+                      <span
+                        className="text-xs font-normal"
                         style={{ color: "var(--lj-muted)" }}
                       >
-                        {v.meaning}
-                      </div>
+                        ({entry.reading})
+                      </span>
                     </div>
-                    <SpeakerGlyph className="h-3.5 w-3.5 shrink-0 opacity-70" />
+                    <div
+                      className="text-[11px] italic"
+                      style={{ color: "var(--lj-accent)" }}
+                    >
+                      {entry.romaji}
+                    </div>
+                    <div
+                      className="text-xs font-medium"
+                      style={{ color: "var(--lj-text)" }}
+                    >
+                      {entry.meaning}
+                    </div>
+                    {entry.urduMeaning && (
+                      <div
+                        dir="rtl"
+                        lang="ur"
+                        className="text-xs font-semibold leading-relaxed"
+                        style={{
+                          color: "var(--lj-accent)",
+                          fontFamily: "'Noto Naskh Arabic', sans-serif",
+                        }}
+                      >
+                        اردو: {entry.urduMeaning}
+                      </div>
+                    )}
+                    {entry.sindhiMeaning && (
+                      <div
+                        dir="rtl"
+                        lang="sd"
+                        className="text-xs font-semibold leading-relaxed"
+                        style={{
+                          color: "var(--lj-text)",
+                          fontFamily: "'Noto Naskh Arabic', sans-serif",
+                        }}
+                      >
+                        سنڌي: {entry.sindhiMeaning}
+                      </div>
+                    )}
+                    {entry.meaningUrRo && (
+                      <div
+                        className="text-[11px]"
+                        style={{ color: "var(--lj-muted)" }}
+                      >
+                        Romanji: {entry.meaningUrRo}
+                      </div>
+                    )}
+                    <div
+                      className="pt-0.5 flex items-center gap-1.5 text-[11px] font-semibold"
+                      style={{ color: "var(--lj-accent)" }}
+                    >
+                      <span>
+                        {entry.kanjiDetails.length > 0
+                          ? `漢字 ${entry.kanjiDetails.map((k) => k.kanji).join("・")} · Details`
+                          : `${entry.scriptType} · Details`}
+                      </span>
+                      <ArrowRight className="h-3 w-3" />
+                    </div>
                   </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Comprehension Quiz on Last Page */}
-        {isLastPage && (
-          <div
-            className="mb-5 rounded-2xl border p-5"
-            style={{
-              borderColor: "var(--lj-border)",
-              background: "var(--neu-surface-grad)",
-              boxShadow: "var(--neu-raised-sm)",
-            }}
-          >
-            <div
-              className="text-xs font-bold uppercase tracking-wider"
-              style={{ color: "var(--lj-accent)" }}
-            >
-              Comprehension Check
-            </div>
-            <h3
-              className="mt-1 text-base font-bold sm:text-lg"
-              style={{ color: "var(--lj-text)" }}
-            >
-              {activeStory.question}
-            </h3>
-            <div className="mt-3 flex flex-col gap-2">
-              {activeStory.options.map((opt, idx) => {
-                const isChosen = chosenAnswer === idx;
-                const isRight = idx === activeStory.answerIndex;
-                let borderCol = "var(--lj-border)";
-                let bgCol = "var(--lj-inset)";
-                if (typeof chosenAnswer === "number") {
-                  if (isRight) {
-                    borderCol = "#10B981";
-                    bgCol = "rgba(16, 185, 129, 0.16)";
-                  } else if (isChosen) {
-                    borderCol = "#F43F5E";
-                    bgCol = "rgba(244, 63, 94, 0.16)";
-                  }
-                }
-                return (
                   <button
-                    key={idx}
                     type="button"
-                    onClick={() =>
-                      setQuizAnswers((prev) => ({
-                        ...prev,
-                        [activeStory.id]: idx,
-                      }))
-                    }
-                    className="cursor-pointer rounded-xl border px-4 py-2.5 text-left text-sm font-medium transition-colors"
+                    onClick={() => speakJapanese(entry.word)}
+                    aria-label={`Pronounce ${entry.word}`}
+                    title="Listen to pronunciation"
+                    className="mt-0.5 shrink-0 cursor-pointer rounded-lg p-1.5 opacity-80 transition-opacity hover:opacity-100"
                     style={{
-                      borderColor: borderCol,
-                      background: bgCol,
+                      background: "var(--lj-surface)",
                       color: "var(--lj-text)",
                     }}
                   >
-                    {opt}
+                    <SpeakerGlyph className="h-3.5 w-3.5" />
                   </button>
-                );
-              })}
+                </div>
+              ))}
             </div>
-          </div>
-        )}
+          )}
+        </section>
 
-        {/* Bottom Pagination */}
-        <div className="flex items-center justify-between gap-3">
+        {/* Bottom Story-to-Story Navigation */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
-            disabled={isFirstPage}
+            disabled={!prevStory}
             onClick={() => {
-              stopJapaneseSpeech();
-              setPageIdx((p) => Math.max(0, p - 1));
-              window.scrollTo({ top: 0, behavior: "smooth" });
+              if (prevStory) openStory(prevStory.id);
             }}
             className="lj-tab-btn disabled:cursor-not-allowed disabled:opacity-45"
           >
             <ChevronLeft className="h-4 w-4" />
-            <span>Previous</span>
+            <span>Previous Passage</span>
           </button>
 
           <span
             className="text-xs font-semibold tabular-nums"
             style={{ color: "var(--lj-muted)" }}
           >
-            Page {safeIdx + 1} of {pages.length}
+            Passage {rank} of {DOKKAI_PASSAGES.length}
           </span>
 
           <button
             type="button"
             onClick={() => {
               stopJapaneseSpeech();
-              if (!isLastPage) {
-                setPageIdx((p) => Math.min(pages.length - 1, p + 1));
-                window.scrollTo({ top: 0, behavior: "smooth" });
+              if (!completedSet.has(activeStory.id)) {
+                setMarkCompleted(activeStory.id, true);
+              }
+              if (nextStory) {
+                openStory(nextStory.id);
               } else {
-                if (!completedSet.has(activeStory.id)) {
-                  toggleMarkCompleted(activeStory.id);
-                }
                 closeStory();
               }
             }}
             className="lj-cta-btn"
           >
-            <span>{isLastPage ? "Finish & Mark Read" : "Next Page"}</span>
-            {!isLastPage && <ChevronRight className="h-4 w-4" />}
+            <span>{nextStory ? "Tick Read & Next Passage" : "Finish & Tick Read"}</span>
+            {nextStory && <ChevronRight className="h-4 w-4" />}
           </button>
         </div>
       </div>
@@ -609,7 +2182,7 @@ export function DokkaiStudio({
 
   return (
     <div className="lj-container space-y-5">
-      {/* Filter & Progress Toolbar */}
+      {/* JFT Topic Filter & Read-Progress Toolbar */}
       <div
         className="rounded-2xl border p-4 sm:p-5 space-y-4"
         style={{
@@ -623,21 +2196,24 @@ export function DokkaiStudio({
             {(
               [
                 ["ALL", `All (${stats.ALL})`],
-                ["N5", `N5 · ${stats.N5M}/${stats.N5}`],
-                ["N4", `N4 · ${stats.N4M}/${stats.N4}`],
-                ["N3", `N3 · ${stats.N3M}/${stats.N3}`],
+                ["DAILY", `Daily Life (${stats.DAILY})`],
+                ["WORK_FOOD", `Work & Food (${stats.WORK_FOOD})`],
+                ["TRAVEL", `Transport & Travel (${stats.TRAVEL})`],
+                ["SCHOOL_LIFE", `School & Hobbies (${stats.SCHOOL_LIFE})`],
+                ["CULTURE", `Culture (${stats.CULTURE})`],
+                ["UNREAD", `Unread (${stats.UNREAD})`],
+                ["MARKED", `Understood ✓ (${stats.MARKED})`],
                 ["SAVED", `Saved ★ (${stats.SAVED})`],
-                ["MARKED", `Read (${stats.MARKED})`],
-              ] as Array<[LevelFilter, string]>
+              ] as Array<[TopicFilter, string]>
             ).map(([id, label]) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => {
-                  setLevelFilter(id);
+                  setTopicFilter(id);
                   setVisibleLimit(PAGE_BATCH_SIZE);
                 }}
-                className={`lj-tab-btn ${levelFilter === id ? "lj-tab-btn--active" : ""}`}
+                className={`lj-tab-btn ${topicFilter === id ? "lj-tab-btn--active" : ""}`}
               >
                 {label}
               </button>
@@ -662,8 +2238,8 @@ export function DokkaiStudio({
                 setSearchQuery(e.target.value);
                 setVisibleLimit(PAGE_BATCH_SIZE);
               }}
-              placeholder="Search 300 N5–N3 stories..."
-              aria-label="Search 300 Dokkai stories"
+              placeholder="Search 300 JFT passages..."
+              aria-label="Search 300 JFT Dokkai passages"
               className="w-full bg-transparent text-xs outline-none"
               style={{ color: "var(--lj-text)" }}
             />
@@ -682,10 +2258,10 @@ export function DokkaiStudio({
             style={{ color: "var(--lj-muted)" }}
           >
             <span>
-              Showing {shownStories.length} of {filteredStories.length} stories
+              Showing {shownStories.length} of {filteredStories.length} JFT reading passages
             </span>
-            <span>
-              {stats.MARKED} / {stats.ALL} Read ({pctRead}%)
+            <span className="tabular-nums">
+              {stats.MARKED} / {stats.ALL} Read & Understood ({pctRead}%)
             </span>
           </div>
         </div>
@@ -701,7 +2277,7 @@ export function DokkaiStudio({
           }}
           className={`lj-tab-btn ${genreFilter === "ALL" ? "lj-tab-btn--active" : ""}`}
         >
-          All Genres
+          All Topics
         </button>
         {DOKKAI_GENRES.map((genre) => {
           const active = genreFilter === genre;
@@ -721,7 +2297,7 @@ export function DokkaiStudio({
         })}
       </div>
 
-      {/* Story Cards Grid */}
+      {/* Passage Cards Grid */}
       {shownStories.length === 0 ? (
         <div
           className="rounded-2xl border p-8 text-center text-sm"
@@ -731,7 +2307,7 @@ export function DokkaiStudio({
             color: "var(--lj-muted)",
           }}
         >
-          No stories match this filter. Try clearing the search or choosing a different level.
+          No passages match this filter. Try clearing the search or choosing another topic.
         </div>
       ) : (
         <>
@@ -739,21 +2315,31 @@ export function DokkaiStudio({
             {shownStories.map(({ story, rank }) => {
               const isRead = completedSet.has(story.id);
               const isSaved = savedSet.has(story.id);
-              const pageCount = story.pages?.length || 1;
+              const mcqCount = story.mcqs?.length || 1;
               const cleanJp = stripFuriganaBrackets(story.titleJp);
 
               return (
                 <article
                   key={story.id}
                   className={`ns-story-card ${isRead ? "memorized" : ""}`}
+                  style={
+                    isRead
+                      ? {
+                          borderColor: "#10B981",
+                          boxShadow:
+                            "0 0 0 1px rgba(16, 185, 129, 0.35), 0 10px 26px -10px rgba(16, 185, 129, 0.28)",
+                        }
+                      : undefined
+                  }
                 >
                   <div>
                     <div className="mb-2.5 flex items-center justify-between gap-2">
                       <span
                         className="font-[var(--font-mono)] text-xs font-bold tabular-nums"
-                        style={{ color: "var(--lj-muted)" }}
+                        style={{ color: isRead ? "#059669" : "var(--lj-muted)" }}
                       >
-                        #{String(rank).padStart(3, "0")} · {story.level}
+                        #{String(rank).padStart(3, "0")} · {story.genres[0] || "JFT"}
+                        {isRead ? " · ✓ Read" : ""}
                       </span>
 
                       <div className="flex items-center gap-1.5">
@@ -769,8 +2355,8 @@ export function DokkaiStudio({
                         <button
                           type="button"
                           onClick={() => toggleSaveStory(story.id)}
-                          aria-label={isSaved ? "Unsave story" : "Save story"}
-                          title={isSaved ? "Saved" : "Save story"}
+                          aria-label={isSaved ? "Unsave passage" : "Save passage"}
+                          title={isSaved ? "Saved" : "Save passage"}
                           className={`ns-mini-btn ${isSaved ? "saved" : ""}`}
                         >
                           <Star
@@ -806,11 +2392,18 @@ export function DokkaiStudio({
                         }}
                       />
                       <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
-                        <span className="rounded-md bg-black/55 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-xs">
-                          {story.level}
+                        <span
+                          className="rounded-md px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-xs"
+                          style={{
+                            background: isRead
+                              ? "rgba(5, 150, 105, 0.9)"
+                              : "rgba(0, 0, 0, 0.55)",
+                          }}
+                        >
+                          {isRead ? "✓ Understood" : "JFT 読解"}
                         </span>
-                        <span className="rounded-md bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white/90 backdrop-blur-xs">
-                          {pageCount} {pageCount === 1 ? "page" : "pages"}
+                        <span className="rounded-md bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white/90 backdrop-blur-xs tabular-nums">
+                          Passage · {mcqCount} MCQs
                         </span>
                       </div>
                       <div className="absolute inset-x-0 bottom-0 p-3 text-white">
@@ -851,14 +2444,35 @@ export function DokkaiStudio({
                       className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold"
                     >
                       <BookOpen className="h-3.5 w-3.5" />
-                      <span>{isRead ? "Completed · Review" : "Tap to read"}</span>
+                      <span>
+                        {isRead
+                          ? "Understood ✓ · Review"
+                          : "Read Passage & MCQs"}
+                      </span>
                     </button>
                     <button
                       type="button"
                       onClick={() => toggleMarkCompleted(story.id)}
-                      aria-label={isRead ? "Unmark completed" : "Mark story as read"}
-                      title={isRead ? "Marked Read" : "Mark Read"}
+                      aria-label={
+                        isRead
+                          ? "Untick read highlight"
+                          : "Tick to highlight as read and understood"
+                      }
+                      title={
+                        isRead
+                          ? "Highlighted as Read & Understood"
+                          : "Tick to highlight as Read"
+                      }
                       className={`ns-tick-btn ${isRead ? "checked" : ""}`}
+                      style={
+                        isRead
+                          ? {
+                              background: "#10B981",
+                              borderColor: "#059669",
+                              color: "#FFFFFF",
+                            }
+                          : undefined
+                      }
                     >
                       <Check className="h-3.5 w-3.5" />
                     </button>

@@ -19,10 +19,33 @@ export const BUNPO_SUBAPP = {
   badgeLabel: "Bunpo Studio",
 };
 
+export const BUNPO_SUBSECTIONS = [
+  {
+    id: "studio" as const,
+    title: "GRAMMAR DIRECTORY",
+    jp: "文法辞典 · N5 & N4",
+    subtitle: "Complete N5–N4 rules, flashcards & audio",
+    image: SECTION_MEDIA.bunpoGrammar,
+  },
+  {
+    id: "mocktest" as const,
+    title: "GRAMMAR MOCK TEST",
+    jp: "模擬試験 · 4モード練習",
+    subtitle: "Particles · Form Change · Order · Error Spot",
+    image: SECTION_MEDIA.kyotoAutumnBridge,
+  },
+];
+
 export const CHOUKAI_SUBAPP = {
   id: "choukai-workbench" as const,
   url: resolveAssetPath("assets/aistudio/Dokkai-v11_04ba3676.html"),
   badgeLabel: "Choukai Workbench",
+};
+
+export const JFT_EXAM_SUBAPP = {
+  id: "jft-exam" as const,
+  url: resolveAssetPath("assets/aistudio/jft-basic-offline-prep_3b6af2f4.html"),
+  badgeLabel: "JFT-Basic Exam Portal",
 };
 
 export const TANGO_SUBAPPS: TangoSubAppMeta[] = [
@@ -136,7 +159,7 @@ export const PILLAR_CARDS: PillarCardMeta[] = [
     id: "bunpo",
     title: "BUNPO",
     jp: "文法 · ぶんぽう",
-    subtitle: "Complete N5 & N4 Japanese studio",
+    subtitle: "N5 & N4 Grammar · Mock Test Practice",
     image: SECTION_MEDIA.bunpoGrammar,
   },
   {
@@ -159,6 +182,13 @@ export const PILLAR_CARDS: PillarCardMeta[] = [
     jp: "聴解 · ちょうかい",
     subtitle: "Video & subtitle listening workbench",
     image: SECTION_MEDIA.choukaiListening,
+  },
+  {
+    id: "jft",
+    title: "JFT EXAM",
+    jp: "JFT-Basic · 基礎試験",
+    subtitle: "50-Q CBT Mock · Vocab · Listening · Reading",
+    image: SECTION_MEDIA.jftExam,
   },
 ];
 
