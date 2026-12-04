@@ -382,7 +382,7 @@ function buildN5Pages(seed: CompactStorySeed): Array<Omit<DokkaiPage, "pageNumbe
             sd: `${action.sd}.`,
           },
           {
-            jp: `${hero.jp}は心[こころ]の中[なか]で「${quote.jp}」と言い[い]いました。`,
+            jp: `${hero.jp}は心[こころ]の中[なか]で「${quote.jp}」と言[い]いました。`,
             romaji: `${hero.ro} wa kokoro no naka de "${quote.ro}" to iimashita.`,
             en: `${hero.en} quietly thought, "${quote.en}"`,
             ur: `${hero.ur} نے دل میں کہا، "${quote.ur}"`,
@@ -850,7 +850,7 @@ function buildN3Pages(seed: CompactStorySeed): Array<Omit<DokkaiPage, "pageNumbe
           sd: `${time.sd}، ${hero.sd} ${place.sd} تي ${focus.sd} تي باقاعدگي سان ڌيان ڏيڻ جي ڪوشش ڪئي.`,
         },
         {
-          jp: `最初[さいしょ]は簡単[かんたん]なわけではないと感じ[かん]じていたのです。`,
+          jp: `最初[さいしょ]は簡単[かんたん]なわけではないと感[かん]じていたのです。`,
           romaji: `Saisho wa kantan na wake de wa nai to kanjite ita no desu.`,
           en: `At first, they felt that it was by no means simple.`,
           ur: `شروع میں انہیں لگا کہ یہ کام بالکل آسان نہیں ہے۔`,

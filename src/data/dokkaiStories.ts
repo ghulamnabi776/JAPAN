@@ -483,7 +483,7 @@ export const DOKKAI_PASSAGES: DokkaiPassage[] = [
             sd: "پراڻن ديودار جي وڻن جي وچ مان روشني اچي رهي آهي.",
           },
           {
-            jp: "鳥[とり]の声[こえ]が聞こ[きこ]えて、とても気持[きも]ちがいいです。",
+            jp: "鳥[とり]の声[こえ]が聞[き]こえて、とても気持[きも]ちがいいです。",
             romaji: "Tori no koe ga kikoete, totemo kimochi ga ii desu.",
             en: "You can hear birds singing, and it feels wonderful.",
             ur: "پرندوں کی آوازیں سنائی دیتی ہیں اور بہت اچھا لگتا ہے۔",

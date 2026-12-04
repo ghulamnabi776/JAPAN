@@ -6,6 +6,8 @@ import {
   DOKKAI_KANJI_BANK,
   type DokkaiKanjiInfo,
 } from "./dokkaiKanjiBank";
+import { DOKKAI_PASSAGE_LEXICON } from "./dokkaiPassageLexicon";
+import { DOKKAI_SINDHI_MEANINGS } from "./dokkaiSindhiMeanings";
 
 export interface PassageDictEntry {
   word: string;
@@ -256,13 +258,15 @@ function cleanJp(text: string): string {
   return String(text || "").replace(/\[[^\]]+\]/g, "");
 }
 
-function detectScriptType(word: string): "Kanji" | "Katakana" | "Hiragana" {
+export function detectScriptType(
+  word: string
+): "Kanji" | "Katakana" | "Hiragana" {
   if (/[\u4e00-\u9faf\u3400-\u4dbf]/.test(word)) return "Kanji";
   if (/^[\u30a0-\u30ffー・\s]+$/.test(word)) return "Katakana";
   return "Hiragana";
 }
 
-function extractKanjiDetails(word: string): DokkaiKanjiInfo[] {
+export function extractKanjiDetails(word: string): DokkaiKanjiInfo[] {
   const chars = Array.from(
     new Set(word.match(/[\u4e00-\u9faf\u3400-\u4dbf]/g) || [])
   );
@@ -282,12 +286,23 @@ function extractKanjiDetails(word: string): DokkaiKanjiInfo[] {
   );
 }
 
+const PASSAGE_LEXICON_BY_WORD = new Map(
+  DOKKAI_PASSAGE_LEXICON.map((item) => [item.w, item])
+);
+
 function enrichDictEntry(item: RawLexItem): PassageDictEntry {
   const core = DOKKAI_CORE_WORD_INFO[item.word];
   const extra = DOKKAI_EXTRA_WORD_MEANINGS[item.word];
-  const urduMeaning = core?.urduMeaning || extra?.ur || undefined;
-  const sindhiMeaning = core?.sindhiMeaning || extra?.sd || undefined;
-  const meaningUrRo = item.meaningUrRo || extra?.urRo || undefined;
+  const pLex = PASSAGE_LEXICON_BY_WORD.get(item.word);
+  const urduMeaning = core?.urduMeaning || extra?.ur || pLex?.ur || undefined;
+  const sindhiMeaning =
+    core?.sindhiMeaning ||
+    extra?.sd ||
+    pLex?.sd ||
+    DOKKAI_SINDHI_MEANINGS[item.word] ||
+    undefined;
+  const meaningUrRo =
+    item.meaningUrRo || extra?.urRo || pLex?.urRo || undefined;
   return {
     ...item,
     meaningUrRo,
@@ -297,6 +312,180 @@ function enrichDictEntry(item: RawLexItem): PassageDictEntry {
     scriptType: detectScriptType(item.word),
     kanjiDetails: extractKanjiDetails(item.word),
   };
+}
+
+export function buildDictEntryFromCustom(input: {
+  word: string;
+  reading?: string;
+  romaji?: string;
+  meaning: string;
+  meaningUrRo?: string;
+  urduMeaning?: string;
+  sindhiMeaning?: string;
+}): PassageDictEntry {
+  const cleanWord = cleanJp(input.word).trim();
+  const core = DOKKAI_CORE_WORD_INFO[cleanWord];
+  const lex = LEXICON_BY_WORD.get(cleanWord);
+  const pLex = PASSAGE_LEXICON_BY_WORD.get(cleanWord);
+  const extra = DOKKAI_EXTRA_WORD_MEANINGS[cleanWord];
+  const reading = (input.reading || "").trim() || lex?.reading || pLex?.r || core?.reading || cleanWord;
+  const romaji = (input.romaji || "").trim() || lex?.romaji || kanaToRomaji(reading);
+  return {
+    word: cleanWord,
+    reading,
+    romaji,
+    meaning: input.meaning.trim() || lex?.meaning || pLex?.en || core?.meaning || "",
+    meaningUrRo: (input.meaningUrRo || "").trim() || lex?.meaningUrRo || pLex?.urRo || extra?.urRo || undefined,
+    urduMeaning: (input.urduMeaning || "").trim() || core?.urduMeaning || pLex?.ur || extra?.ur || undefined,
+    sindhiMeaning:
+      (input.sindhiMeaning || "").trim() ||
+      core?.sindhiMeaning ||
+      extra?.sd ||
+      pLex?.sd ||
+      DOKKAI_SINDHI_MEANINGS[cleanWord] ||
+      undefined,
+    coreId: core?.coreId,
+    scriptType: detectScriptType(cleanWord),
+    kanjiDetails: extractKanjiDetails(cleanWord),
+  };
+}
+
+let cachedSearchIndex: PassageDictEntry[] | null = null;
+
+function getBuiltInSearchIndex(): PassageDictEntry[] {
+  if (cachedSearchIndex) return cachedSearchIndex;
+  const seen = new Set<string>();
+  const entries: PassageDictEntry[] = [];
+
+  for (const item of RAW_PASSAGE_LEXICON) {
+    if (seen.has(item.word)) continue;
+    seen.add(item.word);
+    entries.push(enrichDictEntry(item));
+  }
+
+  for (const [word, core] of Object.entries(DOKKAI_CORE_WORD_INFO)) {
+    if (seen.has(word)) continue;
+    seen.add(word);
+    entries.push({
+      word,
+      reading: core.reading || word,
+      romaji: kanaToRomaji(core.reading || word),
+      meaning: core.meaning,
+      urduMeaning: core.urduMeaning || undefined,
+      sindhiMeaning: core.sindhiMeaning || undefined,
+      coreId: core.coreId,
+      scriptType: detectScriptType(word),
+      kanjiDetails: extractKanjiDetails(word),
+    });
+  }
+
+  for (const lex of DOKKAI_PASSAGE_LEXICON) {
+    if (seen.has(lex.w)) continue;
+    seen.add(lex.w);
+    entries.push(
+      enrichDictEntry({
+        word: lex.w,
+        reading: lex.r,
+        romaji: kanaToRomaji(lex.r),
+        meaning: lex.en,
+        meaningUrRo: lex.urRo,
+      })
+    );
+  }
+
+  cachedSearchIndex = entries;
+  return entries;
+}
+
+export function lookupBuiltInWord(rawWord: string): PassageDictEntry | null {
+  const cleanWord = cleanJp(rawWord).trim();
+  if (!cleanWord) return null;
+  const lex = LEXICON_BY_WORD.get(cleanWord);
+  if (lex) return enrichDictEntry(lex);
+  const pLex = PASSAGE_LEXICON_BY_WORD.get(cleanWord);
+  if (pLex) {
+    return enrichDictEntry({
+      word: pLex.w,
+      reading: pLex.r,
+      romaji: kanaToRomaji(pLex.r),
+      meaning: pLex.en,
+      meaningUrRo: pLex.urRo,
+    });
+  }
+  const core = DOKKAI_CORE_WORD_INFO[cleanWord];
+  if (core) {
+    return {
+      word: cleanWord,
+      reading: core.reading || cleanWord,
+      romaji: kanaToRomaji(core.reading || cleanWord),
+      meaning: core.meaning,
+      urduMeaning: core.urduMeaning || undefined,
+      sindhiMeaning: core.sindhiMeaning || undefined,
+      coreId: core.coreId,
+      scriptType: detectScriptType(cleanWord),
+      kanjiDetails: extractKanjiDetails(cleanWord),
+    };
+  }
+  const extra = DOKKAI_EXTRA_WORD_MEANINGS[cleanWord];
+  if (extra) {
+    return {
+      word: cleanWord,
+      reading: cleanWord,
+      romaji: kanaToRomaji(cleanWord),
+      meaning: extra.urRo || cleanWord,
+      meaningUrRo: extra.urRo,
+      urduMeaning: extra.ur || undefined,
+      sindhiMeaning: extra.sd || DOKKAI_SINDHI_MEANINGS[cleanWord] || undefined,
+      scriptType: detectScriptType(cleanWord),
+      kanjiDetails: extractKanjiDetails(cleanWord),
+    };
+  }
+  return null;
+}
+
+export function searchBuiltInDictionary(
+  query: string,
+  limit = 8
+): PassageDictEntry[] {
+  const raw = query.trim();
+  if (!raw) return [];
+  const q = raw.toLowerCase();
+  const index = getBuiltInSearchIndex();
+
+  const exact: PassageDictEntry[] = [];
+  const startsWith: PassageDictEntry[] = [];
+  const partial: PassageDictEntry[] = [];
+
+  for (const entry of index) {
+    const w = entry.word.toLowerCase();
+    const r = entry.reading.toLowerCase();
+    const rom = entry.romaji.toLowerCase();
+    const m = entry.meaning.toLowerCase();
+    const urRo = (entry.meaningUrRo || "").toLowerCase();
+
+    if (w === q || r === q || rom === q || m === q) {
+      exact.push(entry);
+    } else if (
+      w.startsWith(q) ||
+      r.startsWith(q) ||
+      rom.startsWith(q) ||
+      m.startsWith(q)
+    ) {
+      startsWith.push(entry);
+    } else if (
+      w.includes(q) ||
+      r.includes(q) ||
+      rom.includes(q) ||
+      m.includes(q) ||
+      urRo.includes(q) ||
+      (entry.urduMeaning || "").includes(raw) ||
+      (entry.sindhiMeaning || "").includes(raw)
+    ) {
+      partial.push(entry);
+    }
+  }
+
+  return [...exact, ...startsWith, ...partial].slice(0, limit);
 }
 
 export function extractPassageDictionary(

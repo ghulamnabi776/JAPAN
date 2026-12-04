@@ -1,7 +1,10 @@
 import {
   ArrowLeft,
   ArrowRight,
+  BookMarked,
   BookOpen,
+  BookmarkCheck,
+  BookmarkPlus,
   Check,
   CheckCircle2,
   ChevronLeft,
@@ -9,6 +12,7 @@ import {
   Eye,
   EyeOff,
   Languages,
+  Plus,
   RotateCcw,
   Search,
   Send,
@@ -18,9 +22,14 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  buildDictEntryFromCustom,
   extractPassageDictionary,
   type PassageDictEntry,
 } from "../data/dokkaiDictionary";
+import {
+  tokenizeSentenceWithFurigana,
+  type SentenceWordToken,
+} from "../data/dokkaiTokenizer";
 import { DOKKAI_EXTRA_KANJI_BANK } from "../data/dokkaiExtraKanjiBank";
 import {
   DOKKAI_KANJI_BANK,
@@ -34,13 +43,22 @@ import {
   DOKKAI_COMPLETED_KEY,
   DOKKAI_SAVED_KEY,
   loadDokkaiIdList,
+  loadPersonalDict,
   saveDokkaiIdList,
+  savePersonalDict,
+  type PersonalDictWord,
 } from "../utils/dokkaiStorage";
 import {
   speakJapanese,
   stopJapaneseSpeech,
   stripFuriganaBrackets,
 } from "../utils/speech";
+import { DokkaiAddWordModal } from "./DokkaiAddWordModal";
+import { DokkaiDictionaryView } from "./DokkaiDictionaryView";
+import {
+  DokkaiWordPopover,
+  type PopoverAnchorRect,
+} from "./DokkaiWordPopover";
 import { RubyText } from "./RubyText";
 import { SpeakerGlyph } from "./SpeakerGlyph";
 
@@ -104,6 +122,9 @@ export function DokkaiStudio({
   initialStoryId = null,
   onClearInitialStory,
 }: DokkaiStudioProps) {
+  const [dokkaiTab, setDokkaiTab] = useState<"passages" | "dictionary">(
+    "passages"
+  );
   const [topicFilter, setTopicFilter] = useState<TopicFilter>("ALL");
   const [genreFilter, setGenreFilter] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
@@ -132,15 +153,32 @@ export function DokkaiStudio({
   const [savedIds, setSavedIds] = useState<string[]>(() =>
     loadDokkaiIdList(DOKKAI_SAVED_KEY)
   );
+  const [personalDict, setPersonalDict] = useState<PersonalDictWord[]>(() =>
+    loadPersonalDict()
+  );
+  const [addWordModalOpen, setAddWordModalOpen] = useState(false);
+  const [addWordPrefill, setAddWordPrefill] = useState("");
+  const [addWordReadingPrefill, setAddWordReadingPrefill] = useState("");
+  const [editingDictWord, setEditingDictWord] =
+    useState<PersonalDictWord | null>(null);
+  const [tappedWordPopup, setTappedWordPopup] = useState<{
+    token: SentenceWordToken;
+    anchorRect: PopoverAnchorRect;
+  } | null>(null);
+  const [customDetailEntry, setCustomDetailEntry] =
+    useState<PassageDictEntry | null>(null);
 
   useEffect(() => {
     if (initialStoryId) {
+      setDokkaiTab("passages");
       setSelectedStoryId(initialStoryId);
       setShowTranslation(false);
       setShowQuestionEn(false);
       setDictFilter("");
       setSelectedDictWord(null);
       setSelectedKanjiChar(null);
+      setCustomDetailEntry(null);
+      setTappedWordPopup(null);
       setIsPlayingPassage(false);
     }
   }, [initialStoryId]);
@@ -179,6 +217,32 @@ export function DokkaiStudio({
 
   const completedSet = useMemo(() => new Set(completedIds), [completedIds]);
   const savedSet = useMemo(() => new Set(savedIds), [savedIds]);
+  const enrichedPersonalDict = useMemo(
+    () =>
+      personalDict.map((item) => {
+        if (item.urduMeaning && item.sindhiMeaning && item.meaningUrRo) {
+          return item;
+        }
+        const enriched = buildDictEntryFromCustom(item);
+        return {
+          ...item,
+          reading: item.reading || enriched.reading,
+          romaji: item.romaji || enriched.romaji,
+          meaningUrRo: item.meaningUrRo || enriched.meaningUrRo,
+          urduMeaning: item.urduMeaning || enriched.urduMeaning,
+          sindhiMeaning: item.sindhiMeaning || enriched.sindhiMeaning,
+        };
+      }),
+    [personalDict]
+  );
+  const personalWordSet = useMemo(
+    () => new Set(enrichedPersonalDict.map((w) => w.word)),
+    [enrichedPersonalDict]
+  );
+  const personalWordByText = useMemo(
+    () => new Map(enrichedPersonalDict.map((w) => [w.word, w])),
+    [enrichedPersonalDict]
+  );
 
   const rankedStories = useMemo(
     () => DOKKAI_PASSAGES.map((story, idx) => ({ story, rank: idx + 1 })),
@@ -267,13 +331,150 @@ export function DokkaiStudio({
     });
   };
 
+  const togglePersonalWord = (
+    entry: PassageDictEntry,
+    source?: { id: string; title: string }
+  ) => {
+    setPersonalDict((prev) => {
+      const exists = prev.some((w) => w.word === entry.word);
+      const next = exists
+        ? prev.filter((w) => w.word !== entry.word)
+        : [
+            {
+              id: `${entry.word}-${Date.now()}`,
+              word: entry.word,
+              reading: entry.reading,
+              romaji: entry.romaji,
+              meaning: entry.meaning,
+              meaningUrRo: entry.meaningUrRo,
+              urduMeaning: entry.urduMeaning,
+              sindhiMeaning: entry.sindhiMeaning,
+              sourceStoryId: source?.id,
+              sourceStoryTitle: source?.title,
+              remembered: false,
+              addedAt: Date.now(),
+            },
+            ...prev,
+          ];
+      savePersonalDict(next);
+      return next;
+    });
+  };
+
+  const handleSaveCustomWord = (wordData: {
+    id?: string;
+    word: string;
+    reading: string;
+    romaji: string;
+    meaning: string;
+    meaningUrRo?: string;
+    urduMeaning?: string;
+    sindhiMeaning?: string;
+    note?: string;
+    sourceStoryId?: string;
+    sourceStoryTitle?: string;
+  }) => {
+    setPersonalDict((prev) => {
+      const existingById = wordData.id
+        ? prev.find((w) => w.id === wordData.id)
+        : undefined;
+      const existingByWord = prev.find((w) => w.word === wordData.word);
+      const target = existingById || existingByWord;
+      let next: PersonalDictWord[];
+      if (target) {
+        next = prev.map((item) =>
+          item.id === target.id
+            ? {
+                ...item,
+                word: wordData.word,
+                reading: wordData.reading,
+                romaji: wordData.romaji,
+                meaning: wordData.meaning,
+                meaningUrRo: wordData.meaningUrRo,
+                urduMeaning: wordData.urduMeaning,
+                sindhiMeaning: wordData.sindhiMeaning,
+                note: wordData.note,
+                sourceStoryId: wordData.sourceStoryId ?? item.sourceStoryId,
+                sourceStoryTitle:
+                  wordData.sourceStoryTitle ?? item.sourceStoryTitle,
+              }
+            : item
+        );
+      } else {
+        const newEntry: PersonalDictWord = {
+          id: `${wordData.word}-${Date.now()}`,
+          word: wordData.word,
+          reading: wordData.reading,
+          romaji: wordData.romaji,
+          meaning: wordData.meaning,
+          meaningUrRo: wordData.meaningUrRo,
+          urduMeaning: wordData.urduMeaning,
+          sindhiMeaning: wordData.sindhiMeaning,
+          note: wordData.note,
+          sourceStoryId: wordData.sourceStoryId,
+          sourceStoryTitle: wordData.sourceStoryTitle,
+          remembered: false,
+          addedAt: Date.now(),
+        };
+        next = [newEntry, ...prev];
+      }
+      savePersonalDict(next);
+      return next;
+    });
+  };
+
+  const handleToggleRememberedWord = (id: string) => {
+    setPersonalDict((prev) => {
+      const next = prev.map((w) =>
+        w.id === id ? { ...w, remembered: !w.remembered } : w
+      );
+      savePersonalDict(next);
+      return next;
+    });
+  };
+
+  const handleDeletePersonalWord = (id: string) => {
+    setPersonalDict((prev) => {
+      const next = prev.filter((w) => w.id !== id);
+      savePersonalDict(next);
+      return next;
+    });
+  };
+
+  const openAddWordModal = (
+    prefill = "",
+    editTarget: PersonalDictWord | null = null,
+    prefillReading = ""
+  ) => {
+    setEditingDictWord(editTarget);
+    setAddWordPrefill(prefill);
+    setAddWordReadingPrefill(prefillReading);
+    setAddWordModalOpen(true);
+  };
+
+  const openMyDictionary = () => {
+    stopJapaneseSpeech();
+    setIsPlayingPassage(false);
+    setTappedWordPopup(null);
+    setCustomDetailEntry(null);
+    setSelectedDictWord(null);
+    setSelectedKanjiChar(null);
+    setSelectedStoryId(null);
+    onClearInitialStory?.();
+    setDokkaiTab("dictionary");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const openStory = (id: string) => {
     stopJapaneseSpeech();
     setIsPlayingPassage(false);
+    setDokkaiTab("passages");
     setSelectedStoryId(id);
     setShowTranslation(false);
     setShowQuestionEn(false);
     setDictFilter("");
+    setTappedWordPopup(null);
+    setCustomDetailEntry(null);
     setSelectedDictWord(null);
     setSelectedKanjiChar(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -282,33 +483,980 @@ export function DokkaiStudio({
   const closeStory = () => {
     stopJapaneseSpeech();
     setIsPlayingPassage(false);
+    setTappedWordPopup(null);
+    setCustomDetailEntry(null);
     setSelectedDictWord(null);
     setSelectedKanjiChar(null);
     setSelectedStoryId(null);
     onClearInitialStory?.();
   };
 
-  const openDictWordPage = (word: string) => {
+  const openDictWordPage = (word: string, customEntry?: PassageDictEntry) => {
     stopJapaneseSpeech();
     setIsPlayingPassage(false);
+    setTappedWordPopup(null);
     returnToDictRef.current = false;
     setSelectedKanjiChar(null);
+    setCustomDetailEntry(customEntry || null);
     setSelectedDictWord(word);
   };
 
   const openKanjiDetailPage = (kanjiChar: string) => {
     stopJapaneseSpeech();
     setIsPlayingPassage(false);
+    setTappedWordPopup(null);
     returnToDictRef.current = false;
     setSelectedKanjiChar(kanjiChar);
   };
 
   const closeDictDetailPages = () => {
     stopJapaneseSpeech();
-    returnToDictRef.current = true;
+    returnToDictRef.current = Boolean(selectedStoryId);
     setSelectedKanjiChar(null);
+    setCustomDetailEntry(null);
     setSelectedDictWord(null);
   };
+
+  const personalDictEntries = useMemo(
+    () => personalDict.map((item) => buildDictEntryFromCustom(item)),
+    [personalDict]
+  );
+
+  const renderKanjiDetailView = (
+    activeKanjiInfo: DokkaiKanjiInfo,
+    activeKanjiIdx: number,
+    passageKanjiList: DokkaiKanjiInfo[],
+    dictEntries: PassageDictEntry[],
+    activeDictEntry: PassageDictEntry | null,
+    contextLabel: string,
+    backLabel: string
+  ) => {
+    const prevKanji =
+      activeKanjiIdx > 0 ? passageKanjiList[activeKanjiIdx - 1] : null;
+    const nextKanji =
+      activeKanjiIdx >= 0 && activeKanjiIdx < passageKanjiList.length - 1
+        ? passageKanjiList[activeKanjiIdx + 1]
+        : null;
+    const relatedWords = dictEntries.filter((d) =>
+      d.word.includes(activeKanjiInfo.kanji)
+    );
+    const kanjiSpeechTarget =
+      activeKanjiInfo.kunyomi && activeKanjiInfo.kunyomi !== "—"
+        ? activeKanjiInfo.kunyomi
+            .split(/[,、]/)[0]
+            .replace(/[.\-]/g, "")
+            .trim() || activeKanjiInfo.kanji
+        : activeKanjiInfo.kanji;
+
+    return (
+      <div
+        key={`kanji-${activeKanjiInfo.kanji}`}
+        ref={detailPageRef}
+        className="lj-container lj-studio-reveal max-w-4xl scroll-mt-4 space-y-5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            {activeDictEntry && (
+              <button
+                type="button"
+                onClick={() => {
+                  stopJapaneseSpeech();
+                  setSelectedKanjiChar(null);
+                }}
+                className="lj-tab-btn"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Back to Word ({activeDictEntry.word})</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={closeDictDetailPages}
+              className="lj-tab-btn"
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              <span>{backLabel}</span>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={!prevKanji}
+              onClick={() => prevKanji && openKanjiDetailPage(prevKanji.kanji)}
+              className="lj-tab-btn disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+              <span>Previous Kanji</span>
+            </button>
+            <button
+              type="button"
+              disabled={!nextKanji}
+              onClick={() => nextKanji && openKanjiDetailPage(nextKanji.kanji)}
+              className="lj-tab-btn disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <span>Next Kanji</span>
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+
+        <section
+          aria-label="Kanji Detail"
+          className="rounded-2xl border p-5 sm:p-7 space-y-5"
+          style={{
+            borderColor: "var(--lj-border)",
+            background: "var(--neu-surface-grad)",
+            boxShadow: "var(--neu-raised-sm)",
+          }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className="rounded-lg border px-2.5 py-1 text-xs font-bold tabular-nums"
+                style={{
+                  borderColor: "var(--lj-border)",
+                  background: "var(--lj-inset)",
+                  color: "var(--lj-accent)",
+                }}
+              >
+                {activeKanjiInfo.jlpt} Kanji
+              </span>
+              <span
+                className="text-xs font-semibold tabular-nums"
+                style={{ color: "var(--lj-muted)" }}
+              >
+                {activeKanjiInfo.wordCount > 0
+                  ? `Used in ${activeKanjiInfo.wordCount} Core 2000 words`
+                  : contextLabel}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => speakJapanese(kanjiSpeechTarget)}
+              className="lj-cta-btn"
+            >
+              <SpeakerGlyph className="h-4 w-4" />
+              <span>Pronounce</span>
+            </button>
+          </div>
+
+          <div
+            className="rounded-2xl border p-6 sm:p-8 text-center"
+            style={{
+              borderColor: "var(--lj-border)",
+              background: "var(--lj-inset)",
+            }}
+          >
+            <div
+              className="font-[var(--font-jp)] text-7xl sm:text-8xl font-bold leading-none"
+              style={{ color: "var(--lj-text)" }}
+            >
+              {activeKanjiInfo.kanji}
+            </div>
+            <div
+              className="mt-3 text-sm font-semibold"
+              style={{ color: "var(--lj-accent)" }}
+            >
+              {activeKanjiInfo.englishMeaning}
+            </div>
+          </div>
+
+          <div
+            className="rounded-xl border p-4"
+            style={{
+              borderColor: "var(--lj-border)",
+              background: "var(--lj-inset)",
+            }}
+          >
+            <div
+              className="text-[11px] font-bold uppercase tracking-wider"
+              style={{ color: "var(--lj-muted)" }}
+            >
+              English Meaning
+            </div>
+            <div
+              className="mt-1 text-lg font-bold"
+              style={{ color: "var(--lj-text)" }}
+            >
+              {activeKanjiInfo.englishMeaning}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div
+              className="rounded-xl border p-4"
+              style={{
+                borderColor: "var(--lj-border)",
+                background: "var(--lj-inset)",
+              }}
+            >
+              <div
+                className="text-[11px] font-bold uppercase tracking-wider"
+                style={{ color: "var(--lj-muted)" }}
+              >
+                Onyomi (音読み · Chinese Reading)
+              </div>
+              <div
+                className="mt-1.5 font-[var(--font-jp)] text-lg font-bold"
+                style={{ color: "var(--lj-accent)" }}
+              >
+                {activeKanjiInfo.onyomi || "—"}
+              </div>
+            </div>
+
+            <div
+              className="rounded-xl border p-4"
+              style={{
+                borderColor: "var(--lj-border)",
+                background: "var(--lj-inset)",
+              }}
+            >
+              <div
+                className="text-[11px] font-bold uppercase tracking-wider"
+                style={{ color: "var(--lj-muted)" }}
+              >
+                Kunyomi (訓読み · Native Reading)
+              </div>
+              <div
+                className="mt-1.5 font-[var(--font-jp)] text-lg font-bold"
+                style={{ color: "var(--lj-text)" }}
+              >
+                {activeKanjiInfo.kunyomi || "—"}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div
+              className="rounded-xl border p-4"
+              style={{
+                borderColor: "var(--lj-border)",
+                background: "var(--lj-inset)",
+              }}
+            >
+              <div
+                className="text-[11px] font-bold uppercase tracking-wider"
+                style={{ color: "var(--lj-muted)" }}
+              >
+                Urdu Meaning · اردو معنی
+              </div>
+              <div
+                dir="rtl"
+                lang="ur"
+                className="mt-1.5 text-lg font-bold leading-relaxed"
+                style={{
+                  color: "var(--lj-accent)",
+                  fontFamily: "'Noto Naskh Arabic', sans-serif",
+                }}
+              >
+                {activeKanjiInfo.urduMeaning || "—"}
+              </div>
+            </div>
+
+            <div
+              className="rounded-xl border p-4"
+              style={{
+                borderColor: "var(--lj-border)",
+                background: "var(--lj-inset)",
+              }}
+            >
+              <div
+                className="text-[11px] font-bold uppercase tracking-wider"
+                style={{ color: "var(--lj-muted)" }}
+              >
+                Sindhi Meaning · سنڌي معنيٰ
+              </div>
+              <div
+                dir="rtl"
+                lang="sd"
+                className="mt-1.5 text-lg font-bold leading-relaxed"
+                style={{
+                  color: "var(--lj-text)",
+                  fontFamily: "'Noto Naskh Arabic', sans-serif",
+                }}
+              >
+                {activeKanjiInfo.sindhiMeaning || "—"}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {relatedWords.length > 0 && (
+          <section
+            aria-label="Words Using This Kanji"
+            className="rounded-2xl border p-5 sm:p-6 space-y-3"
+            style={{
+              borderColor: "var(--lj-border)",
+              background: "var(--neu-surface-grad)",
+              boxShadow: "var(--neu-raised-sm)",
+            }}
+          >
+            <div
+              className="text-xs font-bold uppercase tracking-wider"
+              style={{ color: "var(--lj-accent)" }}
+            >
+              Words Using「{activeKanjiInfo.kanji}」({relatedWords.length})
+            </div>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {relatedWords.map((rw) => (
+                <button
+                  key={rw.word}
+                  type="button"
+                  onClick={() => openDictWordPage(rw.word)}
+                  className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-transform hover:-translate-y-0.5"
+                  style={{
+                    borderColor: "var(--lj-border)",
+                    background: "var(--lj-inset)",
+                  }}
+                >
+                  <div className="min-w-0">
+                    <div
+                      className="font-[var(--font-jp)] text-base font-bold"
+                      style={{ color: "var(--lj-text)" }}
+                    >
+                      {rw.word}{" "}
+                      <span
+                        className="text-xs font-normal"
+                        style={{ color: "var(--lj-muted)" }}
+                      >
+                        ({rw.reading})
+                      </span>
+                    </div>
+                    <div
+                      className="text-xs font-medium"
+                      style={{ color: "var(--lj-muted)" }}
+                    >
+                      {rw.meaning}
+                      {rw.meaningUrRo ? ` · ${rw.meaningUrRo}` : ""}
+                    </div>
+                  </div>
+                  <ArrowRight
+                    className="h-4 w-4 shrink-0"
+                    style={{ color: "var(--lj-accent)" }}
+                  />
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+    );
+  };
+
+  const renderWordDetailView = (
+    activeDictEntry: PassageDictEntry,
+    selectedDictIdx: number,
+    dictEntries: PassageDictEntry[],
+    backLabel: string,
+    source?: { id: string; title: string },
+    passageMatches: DokkaiPassage["sentences"] = []
+  ) => {
+    const prevDictEntry =
+      selectedDictIdx > 0 ? dictEntries[selectedDictIdx - 1] : null;
+    const nextDictEntry =
+      selectedDictIdx >= 0 && selectedDictIdx < dictEntries.length - 1
+        ? dictEntries[selectedDictIdx + 1]
+        : null;
+    const savedPersonalItem = personalWordByText.get(activeDictEntry.word);
+    const isSavedInPersonal = Boolean(savedPersonalItem);
+
+    return (
+      <div
+        key={`word-${activeDictEntry.word}`}
+        ref={detailPageRef}
+        className="lj-container lj-studio-reveal max-w-4xl scroll-mt-4 space-y-5"
+      >
+        {/* Topbar */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <button
+            type="button"
+            onClick={closeDictDetailPages}
+            className="lj-tab-btn"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>{backLabel}</span>
+          </button>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className="rounded-lg border px-2.5 py-1 text-xs font-semibold tabular-nums"
+              style={{
+                borderColor: "var(--lj-border)",
+                background: "var(--lj-inset)",
+                color: "var(--lj-muted)",
+              }}
+            >
+              Word {selectedDictIdx + 1} / {dictEntries.length}
+            </span>
+            <button
+              type="button"
+              disabled={!prevDictEntry}
+              onClick={() =>
+                prevDictEntry && openDictWordPage(prevDictEntry.word)
+              }
+              className="lj-tab-btn disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+              <span>Previous</span>
+            </button>
+            <button
+              type="button"
+              disabled={!nextDictEntry}
+              onClick={() =>
+                nextDictEntry && openDictWordPage(nextDictEntry.word)
+              }
+              className="lj-tab-btn disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <span>Next</span>
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Hero & Meanings Card */}
+        <section
+          aria-label="Word Detail"
+          className="rounded-2xl border p-5 sm:p-7 space-y-5"
+          style={{
+            borderColor: "var(--lj-border)",
+            background: "var(--neu-surface-grad)",
+            boxShadow: "var(--neu-raised-sm)",
+          }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className="rounded-lg border px-2.5 py-1 font-[var(--font-mono)] text-xs font-bold tabular-nums"
+                style={{
+                  borderColor: "var(--lj-border)",
+                  background: "var(--lj-inset)",
+                  color: "var(--lj-accent)",
+                }}
+              >
+                #{activeDictEntry.coreId
+                  ? String(activeDictEntry.coreId).padStart(4, "0")
+                  : String(selectedDictIdx + 1).padStart(2, "0")}{" "}
+                · {activeDictEntry.scriptType}
+              </span>
+              {activeDictEntry.coreId && (
+                <span
+                  className="rounded-lg border px-2 py-0.5 text-[11px] font-bold"
+                  style={{
+                    borderColor: "rgba(16, 185, 129, 0.35)",
+                    background: "rgba(16, 185, 129, 0.12)",
+                    color: "#059669",
+                  }}
+                >
+                  Core 2000
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => togglePersonalWord(activeDictEntry, source)}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors"
+                style={
+                  isSavedInPersonal
+                    ? {
+                        borderColor: "#10B981",
+                        background: "rgba(16, 185, 129, 0.16)",
+                        color: "#059669",
+                      }
+                    : {
+                        borderColor: "var(--lj-accent)",
+                        background: "var(--lj-inset)",
+                        color: "var(--lj-accent)",
+                      }
+                }
+              >
+                {isSavedInPersonal ? (
+                  <BookmarkCheck className="h-3.5 w-3.5" />
+                ) : (
+                  <BookmarkPlus className="h-3.5 w-3.5" />
+                )}
+                <span>
+                  {isSavedInPersonal
+                    ? "Saved in Dictionary ✓"
+                    : "Add to Dictionary"}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => speakJapanese(activeDictEntry.word, 0.72)}
+                className="lj-tab-btn"
+              >
+                <SpeakerGlyph className="h-3.5 w-3.5" />
+                <span>Slow</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => speakJapanese(activeDictEntry.word)}
+                className="lj-cta-btn"
+              >
+                <SpeakerGlyph className="h-4 w-4" />
+                <span>Pronounce</span>
+              </button>
+            </div>
+          </div>
+
+          <div
+            className="rounded-2xl border p-6 sm:p-8 text-center"
+            style={{
+              borderColor: "var(--lj-border)",
+              background: "var(--lj-inset)",
+            }}
+          >
+            <div
+              className="font-[var(--font-jp)] text-4xl sm:text-6xl font-bold leading-snug"
+              style={{ color: "var(--lj-text)" }}
+            >
+              {activeDictEntry.word !== activeDictEntry.reading ? (
+                <ruby>
+                  {activeDictEntry.word}
+                  <rp>(</rp>
+                  <rt
+                    className="text-sm sm:text-base font-medium"
+                    style={{ color: "var(--lj-accent)" }}
+                  >
+                    {activeDictEntry.reading}
+                  </rt>
+                  <rp>)</rp>
+                </ruby>
+              ) : (
+                activeDictEntry.word
+              )}
+            </div>
+
+            <div
+              className="mt-3 font-[var(--font-jp)] text-base font-semibold"
+              style={{ color: "var(--lj-accent)" }}
+            >
+              {activeDictEntry.reading}
+            </div>
+            <div
+              className="mt-1 text-sm italic"
+              style={{ color: "var(--lj-muted)" }}
+            >
+              {activeDictEntry.romaji}
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <div
+              className="rounded-xl border p-4"
+              style={{
+                borderColor: "var(--lj-border)",
+                background: "var(--lj-inset)",
+              }}
+            >
+              <div
+                className="text-[11px] font-bold uppercase tracking-wider"
+                style={{ color: "var(--lj-muted)" }}
+              >
+                English Meaning
+              </div>
+              <div
+                className="mt-1 text-lg font-bold"
+                style={{ color: "var(--lj-text)" }}
+              >
+                {activeDictEntry.meaning}
+              </div>
+            </div>
+
+            {savedPersonalItem?.note && (
+              <div
+                className="rounded-xl border p-4"
+                style={{
+                  borderColor: "var(--lj-border)",
+                  background: "var(--lj-inset)",
+                }}
+              >
+                <div
+                  className="text-[11px] font-bold uppercase tracking-wider"
+                  style={{ color: "var(--lj-accent)" }}
+                >
+                  My Memory Note
+                </div>
+                <div
+                  className="mt-1 text-sm leading-relaxed"
+                  style={{ color: "var(--lj-text)" }}
+                >
+                  {savedPersonalItem.note}
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div
+                className="rounded-xl border p-4"
+                style={{
+                  borderColor: "var(--lj-border)",
+                  background: "var(--lj-inset)",
+                }}
+              >
+                <div
+                  className="text-[11px] font-bold uppercase tracking-wider"
+                  style={{ color: "var(--lj-muted)" }}
+                >
+                  Urdu Meaning · اردو معنی
+                </div>
+                <div
+                  dir="rtl"
+                  lang="ur"
+                  className="mt-1.5 text-lg font-bold leading-relaxed"
+                  style={{
+                    color: "var(--lj-accent)",
+                    fontFamily: "'Noto Naskh Arabic', sans-serif",
+                  }}
+                >
+                  {activeDictEntry.urduMeaning || "—"}
+                </div>
+                {activeDictEntry.meaningUrRo && (
+                  <div
+                    className="mt-1.5 text-xs font-medium"
+                    style={{ color: "var(--lj-muted)" }}
+                  >
+                    Urdu Romanji: {activeDictEntry.meaningUrRo}
+                  </div>
+                )}
+              </div>
+
+              <div
+                className="rounded-xl border p-4"
+                style={{
+                  borderColor: "var(--lj-border)",
+                  background: "var(--lj-inset)",
+                }}
+              >
+                <div
+                  className="text-[11px] font-bold uppercase tracking-wider"
+                  style={{ color: "var(--lj-muted)" }}
+                >
+                  Sindhi Meaning · سنڌي معنيٰ
+                </div>
+                <div
+                  dir="rtl"
+                  lang="sd"
+                  className="mt-1.5 text-lg font-bold leading-relaxed"
+                  style={{
+                    color: "var(--lj-text)",
+                    fontFamily: "'Noto Naskh Arabic', sans-serif",
+                  }}
+                >
+                  {activeDictEntry.sindhiMeaning || "—"}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Kanji Breakdown */}
+        <section
+          aria-label="Kanji Details and Meanings"
+          className="rounded-2xl border p-5 sm:p-7 space-y-4"
+          style={{
+            borderColor: "var(--lj-border)",
+            background: "var(--neu-surface-grad)",
+            boxShadow: "var(--neu-raised-sm)",
+          }}
+        >
+          <div>
+            <div
+              className="text-xs font-bold uppercase tracking-wider"
+              style={{ color: "var(--lj-accent)" }}
+            >
+              Kanji Details & Meanings ({activeDictEntry.kanjiDetails.length})
+            </div>
+            <p
+              className="mt-0.5 text-xs"
+              style={{ color: "var(--lj-muted)" }}
+            >
+              {activeDictEntry.kanjiDetails.length > 0
+                ? "Click any Kanji tile to open its dedicated Kanji detail page."
+                : "Pure Kana word — no Kanji characters in this entry."}
+            </p>
+          </div>
+
+          {activeDictEntry.kanjiDetails.length > 0 && (
+            <div className="space-y-3.5">
+              {activeDictEntry.kanjiDetails.map((kd) => (
+                <div
+                  key={kd.kanji}
+                  className="rounded-xl border p-4 sm:p-5 space-y-4"
+                  style={{
+                    borderColor: "var(--lj-border)",
+                    background: "var(--lj-inset)",
+                  }}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3.5">
+                      <button
+                        type="button"
+                        onClick={() => openKanjiDetailPage(kd.kanji)}
+                        aria-label={`Open Kanji page for ${kd.kanji}`}
+                        className="flex h-[68px] w-[68px] shrink-0 cursor-pointer items-center justify-center rounded-2xl border font-[var(--font-jp)] text-4xl font-bold transition-transform hover:-translate-y-0.5"
+                        style={{
+                          borderColor: "var(--lj-border)",
+                          background: "var(--lj-surface)",
+                          color: "var(--lj-text)",
+                          boxShadow: "var(--neu-raised-sm)",
+                        }}
+                      >
+                        {kd.kanji}
+                      </button>
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className="rounded-md border px-2 py-0.5 text-[11px] font-bold"
+                            style={{
+                              borderColor: "var(--lj-border)",
+                              background: "var(--lj-surface)",
+                              color: "var(--lj-accent)",
+                            }}
+                          >
+                            {kd.jlpt}
+                          </span>
+                          {kd.wordCount > 0 && (
+                            <span
+                              className="text-xs font-medium tabular-nums"
+                              style={{ color: "var(--lj-muted)" }}
+                            >
+                              Used in {kd.wordCount} Core words
+                            </span>
+                          )}
+                        </div>
+                        <div
+                          className="text-base font-bold"
+                          style={{ color: "var(--lj-text)" }}
+                        >
+                          {kd.englishMeaning}
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => openKanjiDetailPage(kd.kanji)}
+                      className="lj-tab-btn"
+                    >
+                      <span>Open Kanji Page</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <div
+                      className="rounded-lg border px-3.5 py-2.5"
+                      style={{
+                        borderColor: "var(--lj-border)",
+                        background: "var(--lj-surface)",
+                      }}
+                    >
+                      <div
+                        className="text-[11px] font-bold uppercase tracking-wider"
+                        style={{ color: "var(--lj-muted)" }}
+                      >
+                        Onyomi (音読み · Compound)
+                      </div>
+                      <div
+                        className="mt-1 font-[var(--font-jp)] text-sm font-bold"
+                        style={{ color: "var(--lj-accent)" }}
+                      >
+                        {kd.onyomi || "—"}
+                      </div>
+                    </div>
+
+                    <div
+                      className="rounded-lg border px-3.5 py-2.5"
+                      style={{
+                        borderColor: "var(--lj-border)",
+                        background: "var(--lj-surface)",
+                      }}
+                    >
+                      <div
+                        className="text-[11px] font-bold uppercase tracking-wider"
+                        style={{ color: "var(--lj-muted)" }}
+                      >
+                        Kunyomi (訓読み · Native)
+                      </div>
+                      <div
+                        className="mt-1 font-[var(--font-jp)] text-sm font-bold"
+                        style={{ color: "var(--lj-text)" }}
+                      >
+                        {kd.kunyomi || "—"}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <div
+                      className="rounded-lg border px-3.5 py-2.5"
+                      style={{
+                        borderColor: "var(--lj-border)",
+                        background: "var(--lj-surface)",
+                      }}
+                    >
+                      <div
+                        className="text-[11px] font-bold uppercase tracking-wider"
+                        style={{ color: "var(--lj-muted)" }}
+                      >
+                        Kanji Urdu Meaning
+                      </div>
+                      <div
+                        dir="rtl"
+                        lang="ur"
+                        className="mt-1 text-sm font-bold leading-relaxed"
+                        style={{
+                          color: "var(--lj-accent)",
+                          fontFamily: "'Noto Naskh Arabic', sans-serif",
+                        }}
+                      >
+                        {kd.urduMeaning || "—"}
+                      </div>
+                    </div>
+
+                    <div
+                      className="rounded-lg border px-3.5 py-2.5"
+                      style={{
+                        borderColor: "var(--lj-border)",
+                        background: "var(--lj-surface)",
+                      }}
+                    >
+                      <div
+                        className="text-[11px] font-bold uppercase tracking-wider"
+                        style={{ color: "var(--lj-muted)" }}
+                      >
+                        Kanji Sindhi Meaning
+                      </div>
+                      <div
+                        dir="rtl"
+                        lang="sd"
+                        className="mt-1 text-sm font-bold leading-relaxed"
+                        style={{
+                          color: "var(--lj-text)",
+                          fontFamily: "'Noto Naskh Arabic', sans-serif",
+                        }}
+                      >
+                        {kd.sindhiMeaning || "—"}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {passageMatches.length > 0 && source && (
+          <section
+            aria-label="Used in This Passage"
+            className="rounded-2xl border p-5 sm:p-7 space-y-3.5"
+            style={{
+              borderColor: "var(--lj-border)",
+              background: "var(--neu-surface-grad)",
+              boxShadow: "var(--neu-raised-sm)",
+            }}
+          >
+            <div>
+              <div
+                className="text-xs font-bold uppercase tracking-wider"
+                style={{ color: "var(--lj-accent)" }}
+              >
+                Used in This Passage ({passageMatches.length})
+              </div>
+              <p
+                className="mt-0.5 text-xs"
+                style={{ color: "var(--lj-muted)" }}
+              >
+                Tap any sentence from「{source.title}」to hear pronunciation.
+              </p>
+            </div>
+
+            <div className="space-y-2.5">
+              {passageMatches.map((sentence, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() =>
+                    speakJapanese(stripFuriganaBrackets(sentence.jp))
+                  }
+                  className="w-full cursor-pointer rounded-xl border p-4 text-left transition-colors hover:opacity-95"
+                  style={{
+                    borderColor: "var(--lj-border)",
+                    background: "var(--lj-inset)",
+                  }}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-1.5">
+                      <div
+                        className="font-[var(--font-jp)] text-base font-bold leading-loose"
+                        style={{ color: "var(--lj-text)" }}
+                      >
+                        <RubyText
+                          text={sentence.jp}
+                          showFurigana={showFurigana}
+                        />
+                      </div>
+                      {sentence.romaji && (
+                        <div
+                          className="text-xs italic"
+                          style={{ color: "var(--lj-muted)" }}
+                        >
+                          {sentence.romaji}
+                        </div>
+                      )}
+                      <div
+                        className="text-xs font-medium"
+                        style={{ color: "var(--lj-text)" }}
+                      >
+                        {sentence.en}
+                      </div>
+                      {sentence.ur && (
+                        <div
+                          dir="rtl"
+                          lang="ur"
+                          className="text-xs leading-relaxed"
+                          style={{
+                            color: "var(--lj-accent)",
+                            fontFamily: "'Noto Naskh Arabic', sans-serif",
+                          }}
+                        >
+                          {sentence.ur}
+                        </div>
+                      )}
+                    </div>
+                    <SpeakerGlyph className="mt-1 h-4 w-4 shrink-0 opacity-75" />
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+    );
+  };
+
+  const renderAddWordModal = (source?: { id: string; title: string }) => (
+    <DokkaiAddWordModal
+      open={addWordModalOpen}
+      onClose={() => {
+        setAddWordModalOpen(false);
+        setEditingDictWord(null);
+        setAddWordReadingPrefill("");
+      }}
+      onSave={handleSaveCustomWord}
+      initialWord={addWordPrefill}
+      initialReading={addWordReadingPrefill}
+      editingEntry={editingDictWord}
+      sourceStoryId={source?.id}
+      sourceStoryTitle={source?.title}
+      existingWordsSet={personalWordSet}
+    />
+  );
 
   if (activeEntry) {
     const { story: activeStory, rank, prevStory, nextStory } = activeEntry;
@@ -417,13 +1565,18 @@ export function DokkaiStudio({
       ? dictEntries.findIndex((d) => d.word === selectedDictWord)
       : -1;
     const activeDictEntry: PassageDictEntry | null =
-      selectedDictIdx >= 0 ? dictEntries[selectedDictIdx] : null;
-    const prevDictEntry =
-      selectedDictIdx > 0 ? dictEntries[selectedDictIdx - 1] : null;
-    const nextDictEntry =
-      selectedDictIdx >= 0 && selectedDictIdx < dictEntries.length - 1
-        ? dictEntries[selectedDictIdx + 1]
+      selectedDictIdx >= 0
+        ? dictEntries[selectedDictIdx]
+        : customDetailEntry && customDetailEntry.word === selectedDictWord
+        ? customDetailEntry
         : null;
+    const effectiveDictIdx = selectedDictIdx >= 0 ? selectedDictIdx : 0;
+    const effectiveDictList =
+      selectedDictIdx >= 0
+        ? dictEntries
+        : activeDictEntry
+        ? [activeDictEntry]
+        : dictEntries;
 
     const passageKanjiList: DokkaiKanjiInfo[] = [];
     const seenKanjiChars = new Set<string>();
@@ -458,322 +1611,19 @@ export function DokkaiStudio({
       : null;
 
     if (selectedKanjiChar && activeKanjiInfo) {
-      const prevKanji =
-        activeKanjiIdx > 0 ? passageKanjiList[activeKanjiIdx - 1] : null;
-      const nextKanji =
-        activeKanjiIdx >= 0 && activeKanjiIdx < passageKanjiList.length - 1
-          ? passageKanjiList[activeKanjiIdx + 1]
-          : null;
-      const relatedWords = dictEntries.filter((d) =>
-        d.word.includes(activeKanjiInfo.kanji)
-      );
-      const kanjiSpeechTarget =
-        activeKanjiInfo.kunyomi && activeKanjiInfo.kunyomi !== "—"
-          ? activeKanjiInfo.kunyomi
-              .split(/[,、]/)[0]
-              .replace(/[.\-]/g, "")
-              .trim() || activeKanjiInfo.kanji
-          : activeKanjiInfo.kanji;
-
       return (
-        <div
-          key={`kanji-${activeKanjiInfo.kanji}`}
-          ref={detailPageRef}
-          className="lj-container lj-studio-reveal max-w-4xl scroll-mt-4 space-y-5"
-        >
-          {/* Core-2000-style Kanji Detail Topbar */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              {activeDictEntry && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    stopJapaneseSpeech();
-                    setSelectedKanjiChar(null);
-                  }}
-                  className="lj-tab-btn"
-                >
-                  <ArrowLeft className="h-3.5 w-3.5" />
-                  <span>Back to Word ({activeDictEntry.word})</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={closeDictDetailPages}
-                className="lj-tab-btn"
-              >
-                <BookOpen className="h-3.5 w-3.5" />
-                <span>Back to Passage</span>
-              </button>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled={!prevKanji}
-                onClick={() => prevKanji && openKanjiDetailPage(prevKanji.kanji)}
-                className="lj-tab-btn disabled:cursor-not-allowed disabled:opacity-45"
-              >
-                <ChevronLeft className="h-3.5 w-3.5" />
-                <span>Previous Kanji</span>
-              </button>
-              <button
-                type="button"
-                disabled={!nextKanji}
-                onClick={() => nextKanji && openKanjiDetailPage(nextKanji.kanji)}
-                className="lj-tab-btn disabled:cursor-not-allowed disabled:opacity-45"
-              >
-                <span>Next Kanji</span>
-                <ChevronRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-
-          {/* Core-2000-style Kanji Detail Hero Card */}
-          <section
-            aria-label="Kanji Detail"
-            className="rounded-2xl border p-5 sm:p-7 space-y-5"
-            style={{
-              borderColor: "var(--lj-border)",
-              background: "var(--neu-surface-grad)",
-              boxShadow: "var(--neu-raised-sm)",
-            }}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className="rounded-lg border px-2.5 py-1 text-xs font-bold tabular-nums"
-                  style={{
-                    borderColor: "var(--lj-border)",
-                    background: "var(--lj-inset)",
-                    color: "var(--lj-accent)",
-                  }}
-                >
-                  {activeKanjiInfo.jlpt} Kanji
-                </span>
-                <span
-                  className="text-xs font-semibold tabular-nums"
-                  style={{ color: "var(--lj-muted)" }}
-                >
-                  {activeKanjiInfo.wordCount > 0
-                    ? `Used in ${activeKanjiInfo.wordCount} Core 2000 words`
-                    : `Appears in ${cleanTitleJp}`}
-                </span>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => speakJapanese(kanjiSpeechTarget)}
-                className="lj-cta-btn"
-              >
-                <SpeakerGlyph className="h-4 w-4" />
-                <span>Pronounce</span>
-              </button>
-            </div>
-
-            {/* Centered Kanji Hero Box */}
-            <div
-              className="rounded-2xl border p-6 sm:p-8 text-center"
-              style={{
-                borderColor: "var(--lj-border)",
-                background: "var(--lj-inset)",
-              }}
-            >
-              <div
-                className="font-[var(--font-jp)] text-7xl sm:text-8xl font-bold leading-none"
-                style={{ color: "var(--lj-text)" }}
-              >
-                {activeKanjiInfo.kanji}
-              </div>
-              <div
-                className="mt-3 text-sm font-semibold"
-                style={{ color: "var(--lj-accent)" }}
-              >
-                {activeKanjiInfo.englishMeaning}
-              </div>
-            </div>
-
-            {/* English Meaning + Readings + Urdu/Sindhi Meanings */}
-            <div
-              className="rounded-xl border p-4"
-              style={{
-                borderColor: "var(--lj-border)",
-                background: "var(--lj-inset)",
-              }}
-            >
-              <div
-                className="text-[11px] font-bold uppercase tracking-wider"
-                style={{ color: "var(--lj-muted)" }}
-              >
-                English Meaning
-              </div>
-              <div
-                className="mt-1 text-lg font-bold"
-                style={{ color: "var(--lj-text)" }}
-              >
-                {activeKanjiInfo.englishMeaning}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div
-                className="rounded-xl border p-4"
-                style={{
-                  borderColor: "var(--lj-border)",
-                  background: "var(--lj-inset)",
-                }}
-              >
-                <div
-                  className="text-[11px] font-bold uppercase tracking-wider"
-                  style={{ color: "var(--lj-muted)" }}
-                >
-                  Onyomi (音読み · Chinese Reading)
-                </div>
-                <div
-                  className="mt-1.5 font-[var(--font-jp)] text-lg font-bold"
-                  style={{ color: "var(--lj-accent)" }}
-                >
-                  {activeKanjiInfo.onyomi || "—"}
-                </div>
-              </div>
-
-              <div
-                className="rounded-xl border p-4"
-                style={{
-                  borderColor: "var(--lj-border)",
-                  background: "var(--lj-inset)",
-                }}
-              >
-                <div
-                  className="text-[11px] font-bold uppercase tracking-wider"
-                  style={{ color: "var(--lj-muted)" }}
-                >
-                  Kunyomi (訓読み · Native Reading)
-                </div>
-                <div
-                  className="mt-1.5 font-[var(--font-jp)] text-lg font-bold"
-                  style={{ color: "var(--lj-text)" }}
-                >
-                  {activeKanjiInfo.kunyomi || "—"}
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div
-                className="rounded-xl border p-4"
-                style={{
-                  borderColor: "var(--lj-border)",
-                  background: "var(--lj-inset)",
-                }}
-              >
-                <div
-                  className="text-[11px] font-bold uppercase tracking-wider"
-                  style={{ color: "var(--lj-muted)" }}
-                >
-                  Urdu Meaning · اردو معنی
-                </div>
-                <div
-                  dir="rtl"
-                  lang="ur"
-                  className="mt-1.5 text-lg font-bold leading-relaxed"
-                  style={{
-                    color: "var(--lj-accent)",
-                    fontFamily: "'Noto Naskh Arabic', sans-serif",
-                  }}
-                >
-                  {activeKanjiInfo.urduMeaning || "—"}
-                </div>
-              </div>
-
-              <div
-                className="rounded-xl border p-4"
-                style={{
-                  borderColor: "var(--lj-border)",
-                  background: "var(--lj-inset)",
-                }}
-              >
-                <div
-                  className="text-[11px] font-bold uppercase tracking-wider"
-                  style={{ color: "var(--lj-muted)" }}
-                >
-                  Sindhi Meaning · سنڌي معنيٰ
-                </div>
-                <div
-                  dir="rtl"
-                  lang="sd"
-                  className="mt-1.5 text-lg font-bold leading-relaxed"
-                  style={{
-                    color: "var(--lj-text)",
-                    fontFamily: "'Noto Naskh Arabic', sans-serif",
-                  }}
-                >
-                  {activeKanjiInfo.sindhiMeaning || "—"}
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* Passage Dictionary Words Using This Kanji */}
-          {relatedWords.length > 0 && (
-            <section
-              aria-label="Words in This Passage Using This Kanji"
-              className="rounded-2xl border p-5 sm:p-6 space-y-3"
-              style={{
-                borderColor: "var(--lj-border)",
-                background: "var(--neu-surface-grad)",
-                boxShadow: "var(--neu-raised-sm)",
-              }}
-            >
-              <div
-                className="text-xs font-bold uppercase tracking-wider"
-                style={{ color: "var(--lj-accent)" }}
-              >
-                Passage Words Using「{activeKanjiInfo.kanji}」({relatedWords.length})
-              </div>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                {relatedWords.map((rw) => (
-                  <button
-                    key={rw.word}
-                    type="button"
-                    onClick={() => openDictWordPage(rw.word)}
-                    className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-transform hover:-translate-y-0.5"
-                    style={{
-                      borderColor: "var(--lj-border)",
-                      background: "var(--lj-inset)",
-                    }}
-                  >
-                    <div className="min-w-0">
-                      <div
-                        className="font-[var(--font-jp)] text-base font-bold"
-                        style={{ color: "var(--lj-text)" }}
-                      >
-                        {rw.word}{" "}
-                        <span
-                          className="text-xs font-normal"
-                          style={{ color: "var(--lj-muted)" }}
-                        >
-                          ({rw.reading})
-                        </span>
-                      </div>
-                      <div
-                        className="text-xs font-medium"
-                        style={{ color: "var(--lj-muted)" }}
-                      >
-                        {rw.meaning}
-                        {rw.meaningUrRo ? ` · ${rw.meaningUrRo}` : ""}
-                      </div>
-                    </div>
-                    <ArrowRight
-                      className="h-4 w-4 shrink-0"
-                      style={{ color: "var(--lj-accent)" }}
-                    />
-                  </button>
-                ))}
-              </div>
-            </section>
+        <>
+          {renderKanjiDetailView(
+            activeKanjiInfo,
+            activeKanjiIdx,
+            passageKanjiList,
+            dictEntries,
+            activeDictEntry,
+            `Appears in ${cleanTitleJp}`,
+            "Back to Passage"
           )}
-        </div>
+          {renderAddWordModal({ id: activeStory.id, title: activeStory.titleEn })}
+        </>
       );
     }
 
@@ -793,535 +1643,22 @@ export function DokkaiStudio({
       });
 
       return (
-        <div
-          key={`word-${activeDictEntry.word}`}
-          ref={detailPageRef}
-          className="lj-container lj-studio-reveal max-w-4xl scroll-mt-4 space-y-5"
-        >
-          {/* Core-2000-style Word Detail Topbar */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <button
-              type="button"
-              onClick={closeDictDetailPages}
-              className="lj-tab-btn"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Back to Passage</span>
-            </button>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                className="rounded-lg border px-2.5 py-1 text-xs font-semibold tabular-nums"
-                style={{
-                  borderColor: "var(--lj-border)",
-                  background: "var(--lj-inset)",
-                  color: "var(--lj-muted)",
-                }}
-              >
-                Word {selectedDictIdx + 1} / {dictEntries.length}
-              </span>
-              <button
-                type="button"
-                disabled={!prevDictEntry}
-                onClick={() =>
-                  prevDictEntry && openDictWordPage(prevDictEntry.word)
-                }
-                className="lj-tab-btn disabled:cursor-not-allowed disabled:opacity-45"
-              >
-                <ChevronLeft className="h-3.5 w-3.5" />
-                <span>Previous</span>
-              </button>
-              <button
-                type="button"
-                disabled={!nextDictEntry}
-                onClick={() =>
-                  nextDictEntry && openDictWordPage(nextDictEntry.word)
-                }
-                className="lj-tab-btn disabled:cursor-not-allowed disabled:opacity-45"
-              >
-                <span>Next</span>
-                <ChevronRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-
-          {/* Core-2000-style Word Detail Hero & Meanings Card */}
-          <section
-            aria-label="Word Detail"
-            className="rounded-2xl border p-5 sm:p-7 space-y-5"
-            style={{
-              borderColor: "var(--lj-border)",
-              background: "var(--neu-surface-grad)",
-              boxShadow: "var(--neu-raised-sm)",
-            }}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className="rounded-lg border px-2.5 py-1 font-[var(--font-mono)] text-xs font-bold tabular-nums"
-                  style={{
-                    borderColor: "var(--lj-border)",
-                    background: "var(--lj-inset)",
-                    color: "var(--lj-accent)",
-                  }}
-                >
-                  #{activeDictEntry.coreId
-                    ? String(activeDictEntry.coreId).padStart(4, "0")
-                    : String(selectedDictIdx + 1).padStart(2, "0")}{" "}
-                  · {activeDictEntry.scriptType}
-                </span>
-                {activeDictEntry.coreId && (
-                  <span
-                    className="rounded-lg border px-2 py-0.5 text-[11px] font-bold"
-                    style={{
-                      borderColor: "rgba(16, 185, 129, 0.35)",
-                      background: "rgba(16, 185, 129, 0.12)",
-                      color: "#059669",
-                    }}
-                  >
-                    Core 2000
-                  </span>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => speakJapanese(activeDictEntry.word, 0.72)}
-                  className="lj-tab-btn"
-                >
-                  <SpeakerGlyph className="h-3.5 w-3.5" />
-                  <span>Slow</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => speakJapanese(activeDictEntry.word)}
-                  className="lj-cta-btn"
-                >
-                  <SpeakerGlyph className="h-4 w-4" />
-                  <span>Pronounce</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Hero Japanese + Furigana Box */}
-            <div
-              className="rounded-2xl border p-6 sm:p-8 text-center"
-              style={{
-                borderColor: "var(--lj-border)",
-                background: "var(--lj-inset)",
-              }}
-            >
-              <div
-                className="font-[var(--font-jp)] text-4xl sm:text-6xl font-bold leading-snug"
-                style={{ color: "var(--lj-text)" }}
-              >
-                {activeDictEntry.word !== activeDictEntry.reading ? (
-                  <ruby>
-                    {activeDictEntry.word}
-                    <rp>(</rp>
-                    <rt
-                      className="text-sm sm:text-base font-medium"
-                      style={{ color: "var(--lj-accent)" }}
-                    >
-                      {activeDictEntry.reading}
-                    </rt>
-                    <rp>)</rp>
-                  </ruby>
-                ) : (
-                  activeDictEntry.word
-                )}
-              </div>
-
-              <div
-                className="mt-3 font-[var(--font-jp)] text-base font-semibold"
-                style={{ color: "var(--lj-accent)" }}
-              >
-                {activeDictEntry.reading}
-              </div>
-              <div
-                className="mt-1 text-sm italic"
-                style={{ color: "var(--lj-muted)" }}
-              >
-                {activeDictEntry.romaji}
-              </div>
-            </div>
-
-            {/* Meanings Section (Core 2000 English + Urdu + Urdu Romanji + Sindhi) */}
-            <div className="space-y-3">
-              <div
-                className="rounded-xl border p-4"
-                style={{
-                  borderColor: "var(--lj-border)",
-                  background: "var(--lj-inset)",
-                }}
-              >
-                <div
-                  className="text-[11px] font-bold uppercase tracking-wider"
-                  style={{ color: "var(--lj-muted)" }}
-                >
-                  English Meaning
-                </div>
-                <div
-                  className="mt-1 text-lg font-bold"
-                  style={{ color: "var(--lj-text)" }}
-                >
-                  {activeDictEntry.meaning}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div
-                  className="rounded-xl border p-4"
-                  style={{
-                    borderColor: "var(--lj-border)",
-                    background: "var(--lj-inset)",
-                  }}
-                >
-                  <div
-                    className="text-[11px] font-bold uppercase tracking-wider"
-                    style={{ color: "var(--lj-muted)" }}
-                  >
-                    Urdu Meaning · اردو معنی
-                  </div>
-                  <div
-                    dir="rtl"
-                    lang="ur"
-                    className="mt-1.5 text-lg font-bold leading-relaxed"
-                    style={{
-                      color: "var(--lj-accent)",
-                      fontFamily: "'Noto Naskh Arabic', sans-serif",
-                    }}
-                  >
-                    {activeDictEntry.urduMeaning || "—"}
-                  </div>
-                  {activeDictEntry.meaningUrRo && (
-                    <div
-                      className="mt-1.5 text-xs font-medium"
-                      style={{ color: "var(--lj-muted)" }}
-                    >
-                      Urdu Romanji: {activeDictEntry.meaningUrRo}
-                    </div>
-                  )}
-                </div>
-
-                <div
-                  className="rounded-xl border p-4"
-                  style={{
-                    borderColor: "var(--lj-border)",
-                    background: "var(--lj-inset)",
-                  }}
-                >
-                  <div
-                    className="text-[11px] font-bold uppercase tracking-wider"
-                    style={{ color: "var(--lj-muted)" }}
-                  >
-                    Sindhi Meaning · سنڌي معنيٰ
-                  </div>
-                  <div
-                    dir="rtl"
-                    lang="sd"
-                    className="mt-1.5 text-lg font-bold leading-relaxed"
-                    style={{
-                      color: "var(--lj-text)",
-                      fontFamily: "'Noto Naskh Arabic', sans-serif",
-                    }}
-                  >
-                    {activeDictEntry.sindhiMeaning || "—"}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* Core-2000-style Kanji Breakdown & Meanings (Directly below Meanings) */}
-          <section
-            aria-label="Kanji Details and Meanings"
-            className="rounded-2xl border p-5 sm:p-7 space-y-4"
-            style={{
-              borderColor: "var(--lj-border)",
-              background: "var(--neu-surface-grad)",
-              boxShadow: "var(--neu-raised-sm)",
-            }}
-          >
-            <div>
-              <div
-                className="text-xs font-bold uppercase tracking-wider"
-                style={{ color: "var(--lj-accent)" }}
-              >
-                Kanji Details & Meanings ({activeDictEntry.kanjiDetails.length})
-              </div>
-              <p
-                className="mt-0.5 text-xs"
-                style={{ color: "var(--lj-muted)" }}
-              >
-                {activeDictEntry.kanjiDetails.length > 0
-                  ? "Click any Kanji tile to open its dedicated Kanji detail page."
-                  : "Pure Kana word — no Kanji characters in this entry."}
-              </p>
-            </div>
-
-            {activeDictEntry.kanjiDetails.length > 0 && (
-              <div className="space-y-3.5">
-                {activeDictEntry.kanjiDetails.map((kd) => (
-                  <div
-                    key={kd.kanji}
-                    className="rounded-xl border p-4 sm:p-5 space-y-4"
-                    style={{
-                      borderColor: "var(--lj-border)",
-                      background: "var(--lj-inset)",
-                    }}
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex items-center gap-3.5">
-                        <button
-                          type="button"
-                          onClick={() => openKanjiDetailPage(kd.kanji)}
-                          aria-label={`Open Kanji page for ${kd.kanji}`}
-                          className="flex h-[68px] w-[68px] shrink-0 cursor-pointer items-center justify-center rounded-2xl border font-[var(--font-jp)] text-4xl font-bold transition-transform hover:-translate-y-0.5"
-                          style={{
-                            borderColor: "var(--lj-border)",
-                            background: "var(--lj-surface)",
-                            color: "var(--lj-text)",
-                            boxShadow: "var(--neu-raised-sm)",
-                          }}
-                        >
-                          {kd.kanji}
-                        </button>
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span
-                              className="rounded-md border px-2 py-0.5 text-[11px] font-bold"
-                              style={{
-                                borderColor: "var(--lj-border)",
-                                background: "var(--lj-surface)",
-                                color: "var(--lj-accent)",
-                              }}
-                            >
-                              {kd.jlpt}
-                            </span>
-                            {kd.wordCount > 0 && (
-                              <span
-                                className="text-xs font-medium tabular-nums"
-                                style={{ color: "var(--lj-muted)" }}
-                              >
-                                Used in {kd.wordCount} Core words
-                              </span>
-                            )}
-                          </div>
-                          <div
-                            className="text-base font-bold"
-                            style={{ color: "var(--lj-text)" }}
-                          >
-                            {kd.englishMeaning}
-                          </div>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => openKanjiDetailPage(kd.kanji)}
-                        className="lj-tab-btn"
-                      >
-                        <span>Open Kanji Page</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                      <div
-                        className="rounded-lg border px-3.5 py-2.5"
-                        style={{
-                          borderColor: "var(--lj-border)",
-                          background: "var(--lj-surface)",
-                        }}
-                      >
-                        <div
-                          className="text-[11px] font-bold uppercase tracking-wider"
-                          style={{ color: "var(--lj-muted)" }}
-                        >
-                          Onyomi (音読み · Compound)
-                        </div>
-                        <div
-                          className="mt-1 font-[var(--font-jp)] text-sm font-bold"
-                          style={{ color: "var(--lj-accent)" }}
-                        >
-                          {kd.onyomi || "—"}
-                        </div>
-                      </div>
-
-                      <div
-                        className="rounded-lg border px-3.5 py-2.5"
-                        style={{
-                          borderColor: "var(--lj-border)",
-                          background: "var(--lj-surface)",
-                        }}
-                      >
-                        <div
-                          className="text-[11px] font-bold uppercase tracking-wider"
-                          style={{ color: "var(--lj-muted)" }}
-                        >
-                          Kunyomi (訓読み · Native)
-                        </div>
-                        <div
-                          className="mt-1 font-[var(--font-jp)] text-sm font-bold"
-                          style={{ color: "var(--lj-text)" }}
-                        >
-                          {kd.kunyomi || "—"}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                      <div
-                        className="rounded-lg border px-3.5 py-2.5"
-                        style={{
-                          borderColor: "var(--lj-border)",
-                          background: "var(--lj-surface)",
-                        }}
-                      >
-                        <div
-                          className="text-[11px] font-bold uppercase tracking-wider"
-                          style={{ color: "var(--lj-muted)" }}
-                        >
-                          Kanji Urdu Meaning
-                        </div>
-                        <div
-                          dir="rtl"
-                          lang="ur"
-                          className="mt-1 text-sm font-bold leading-relaxed"
-                          style={{
-                            color: "var(--lj-accent)",
-                            fontFamily: "'Noto Naskh Arabic', sans-serif",
-                          }}
-                        >
-                          {kd.urduMeaning || "—"}
-                        </div>
-                      </div>
-
-                      <div
-                        className="rounded-lg border px-3.5 py-2.5"
-                        style={{
-                          borderColor: "var(--lj-border)",
-                          background: "var(--lj-surface)",
-                        }}
-                      >
-                        <div
-                          className="text-[11px] font-bold uppercase tracking-wider"
-                          style={{ color: "var(--lj-muted)" }}
-                        >
-                          Kanji Sindhi Meaning
-                        </div>
-                        <div
-                          dir="rtl"
-                          lang="sd"
-                          className="mt-1 text-sm font-bold leading-relaxed"
-                          style={{
-                            color: "var(--lj-text)",
-                            fontFamily: "'Noto Naskh Arabic', sans-serif",
-                          }}
-                        >
-                          {kd.sindhiMeaning || "—"}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-
-          {/* Passage Example Sentences Using This Word */}
-          {passageMatches.length > 0 && (
-            <section
-              aria-label="Used in This Passage"
-              className="rounded-2xl border p-5 sm:p-7 space-y-3.5"
-              style={{
-                borderColor: "var(--lj-border)",
-                background: "var(--neu-surface-grad)",
-                boxShadow: "var(--neu-raised-sm)",
-              }}
-            >
-              <div>
-                <div
-                  className="text-xs font-bold uppercase tracking-wider"
-                  style={{ color: "var(--lj-accent)" }}
-                >
-                  Used in This Passage ({passageMatches.length})
-                </div>
-                <p
-                  className="mt-0.5 text-xs"
-                  style={{ color: "var(--lj-muted)" }}
-                >
-                  Tap any sentence from「{cleanTitleJp}」to hear pronunciation.
-                </p>
-              </div>
-
-              <div className="space-y-2.5">
-                {passageMatches.map((sentence, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() =>
-                      speakJapanese(stripFuriganaBrackets(sentence.jp))
-                    }
-                    className="w-full cursor-pointer rounded-xl border p-4 text-left transition-colors hover:opacity-95"
-                    style={{
-                      borderColor: "var(--lj-border)",
-                      background: "var(--lj-inset)",
-                    }}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="space-y-1.5">
-                        <div
-                          className="font-[var(--font-jp)] text-base font-bold leading-loose"
-                          style={{ color: "var(--lj-text)" }}
-                        >
-                          <RubyText
-                            text={sentence.jp}
-                            showFurigana={showFurigana}
-                          />
-                        </div>
-                        {sentence.romaji && (
-                          <div
-                            className="text-xs italic"
-                            style={{ color: "var(--lj-muted)" }}
-                          >
-                            {sentence.romaji}
-                          </div>
-                        )}
-                        <div
-                          className="text-xs font-medium"
-                          style={{ color: "var(--lj-text)" }}
-                        >
-                          {sentence.en}
-                        </div>
-                        {sentence.ur && (
-                          <div
-                            dir="rtl"
-                            lang="ur"
-                            className="text-xs leading-relaxed"
-                            style={{
-                              color: "var(--lj-accent)",
-                              fontFamily: "'Noto Naskh Arabic', sans-serif",
-                            }}
-                          >
-                            {sentence.ur}
-                          </div>
-                        )}
-                      </div>
-                      <SpeakerGlyph className="mt-1 h-4 w-4 shrink-0 opacity-75" />
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </section>
+        <>
+          {renderWordDetailView(
+            activeDictEntry,
+            effectiveDictIdx,
+            effectiveDictList,
+            "Back to Passage",
+            { id: activeStory.id, title: activeStory.titleEn },
+            passageMatches
           )}
-        </div>
+          {renderAddWordModal({ id: activeStory.id, title: activeStory.titleEn })}
+        </>
       );
     }
 
     return (
+      <>
       <div className="lj-container max-w-4xl">
         {/* Top Utility Row */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
@@ -1347,6 +1684,14 @@ export function DokkaiStudio({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={openMyDictionary}
+              className="lj-tab-btn"
+            >
+              <BookMarked className="h-3.5 w-3.5" />
+              <span>My Dictionary ({personalDict.length})</span>
+            </button>
             <button
               type="button"
               onClick={() => toggleSaveStory(activeStory.id)}
@@ -1481,7 +1826,7 @@ export function DokkaiStudio({
                 className="mt-0.5 text-xs"
                 style={{ color: "var(--lj-muted)" }}
               >
-                Read the passage below, select your answers, then click Submit Answers. Tap any sentence to listen.
+                Tap any word in the passage to pop up its meaning & details, or tap the speaker icon to hear a sentence.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -1540,35 +1885,100 @@ export function DokkaiStudio({
             {jftParagraphs.map((paraSentences, pIdx) => (
               <div key={pIdx}>
                 <p
-                  className="font-[var(--font-jp)] text-[1.06rem] sm:text-[1.16rem] font-medium leading-[2.15]"
+                  className="font-[var(--font-jp)] text-[1.06rem] sm:text-[1.16rem] font-medium leading-[2.25]"
                   style={{ color: "var(--lj-text)" }}
                 >
-                  {paraSentences.map((sentence, sIdx) => (
-                    <span
-                      key={sIdx}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => {
-                        setIsPlayingPassage(false);
-                        speakJapanese(stripFuriganaBrackets(sentence.jp));
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          setIsPlayingPassage(false);
-                          speakJapanese(stripFuriganaBrackets(sentence.jp));
-                        }
-                      }}
-                      title="Click to hear Japanese sentence"
-                      className="inline cursor-pointer rounded-md px-0.5 py-0.5 transition-colors hover:bg-black/5 dark:hover:bg-white/10"
-                    >
-                      <RubyText
-                        text={sentence.jp}
-                        showFurigana={showFurigana}
-                      />
-                      {sIdx < paraSentences.length - 1 ? " " : ""}
-                    </span>
-                  ))}
+                  {paraSentences.map((sentence, sIdx) => {
+                    const tokens = tokenizeSentenceWithFurigana(
+                      sentence.jp,
+                      explicitVocab,
+                      personalDict
+                    );
+                    const openTokenPopup = (
+                      tok: SentenceWordToken,
+                      el: HTMLElement
+                    ) => {
+                      const rect = el.getBoundingClientRect();
+                      setTappedWordPopup({
+                        token: tok,
+                        anchorRect: {
+                          top: rect.top,
+                          left: rect.left,
+                          bottom: rect.bottom,
+                          width: rect.width,
+                        },
+                      });
+                    };
+
+                    return (
+                      <span key={sIdx} className="inline">
+                        {tokens.map((tok, tIdx) => {
+                          if (tok.isPunctuation) {
+                            return (
+                              <span key={tIdx} className="select-text">
+                                {tok.surface}
+                              </span>
+                            );
+                          }
+                          const isActiveToken =
+                            tappedWordPopup?.token.surface === tok.surface &&
+                            tappedWordPopup?.token.rawJp === tok.rawJp;
+                          const isSavedWord = personalWordSet.has(tok.surface);
+
+                          return (
+                            <span
+                              key={tIdx}
+                              role="button"
+                              tabIndex={0}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openTokenPopup(tok, e.currentTarget);
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" || e.key === " ") {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  openTokenPopup(tok, e.currentTarget);
+                                }
+                              }}
+                              title="Tap for word meaning & details"
+                              className="inline cursor-pointer rounded px-[1.5px] py-0.5 transition-colors hover:bg-indigo-500/15 focus:outline-none focus-visible:ring-1 focus-visible:ring-indigo-400"
+                              style={{
+                                borderBottom: isSavedWord
+                                  ? "1.5px dotted #10B981"
+                                  : "1px dotted rgba(128, 128, 150, 0.38)",
+                                backgroundColor: isActiveToken
+                                  ? "rgba(99, 102, 241, 0.22)"
+                                  : undefined,
+                              }}
+                            >
+                              <RubyText
+                                text={tok.rawJp}
+                                showFurigana={showFurigana}
+                              />
+                            </span>
+                          );
+                        })}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsPlayingPassage(false);
+                            speakJapanese(stripFuriganaBrackets(sentence.jp));
+                          }}
+                          aria-label="Listen to this sentence"
+                          title="Listen to this sentence"
+                          className="ml-0.5 mr-1.5 inline-flex cursor-pointer items-center justify-center rounded-md p-1 align-middle opacity-65 transition-opacity hover:opacity-100"
+                          style={{
+                            color: "var(--lj-accent)",
+                            background: "var(--lj-surface)",
+                            border: "1px solid var(--lj-border)",
+                          }}
+                        >
+                          <SpeakerGlyph className="h-3 w-3" />
+                        </button>
+                      </span>
+                    );
+                  })}
                 </p>
 
                 {showTranslation && (
@@ -2000,26 +2410,42 @@ export function DokkaiStudio({
               </p>
             </div>
 
-            <div
-              className="relative flex w-full items-center sm:w-56 rounded-xl border px-3 py-1.5"
-              style={{
-                borderColor: "var(--lj-border)",
-                background: "var(--lj-inset)",
-              }}
-            >
-              <Search
-                className="mr-2 h-3.5 w-3.5 shrink-0"
-                style={{ color: "var(--lj-muted)" }}
-              />
-              <input
-                type="search"
-                value={dictFilter}
-                onChange={(e) => setDictFilter(e.target.value)}
-                placeholder="Filter words..."
-                aria-label="Filter passage dictionary"
-                className="w-full bg-transparent text-xs outline-none"
-                style={{ color: "var(--lj-text)" }}
-              />
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const selected =
+                    typeof window !== "undefined"
+                      ? window.getSelection()?.toString().trim() || ""
+                      : "";
+                  openAddWordModal(selected);
+                }}
+                className="lj-tab-btn"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Add Any Word</span>
+              </button>
+              <div
+                className="relative flex w-full items-center sm:w-52 rounded-xl border px-3 py-1.5"
+                style={{
+                  borderColor: "var(--lj-border)",
+                  background: "var(--lj-inset)",
+                }}
+              >
+                <Search
+                  className="mr-2 h-3.5 w-3.5 shrink-0"
+                  style={{ color: "var(--lj-muted)" }}
+                />
+                <input
+                  type="search"
+                  value={dictFilter}
+                  onChange={(e) => setDictFilter(e.target.value)}
+                  placeholder="Filter words..."
+                  aria-label="Filter passage dictionary"
+                  className="w-full bg-transparent text-xs outline-none"
+                  style={{ color: "var(--lj-text)" }}
+                />
+              </div>
             </div>
           </div>
 
@@ -2029,12 +2455,16 @@ export function DokkaiStudio({
             </p>
           ) : (
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-              {visibleDict.map((entry, dIdx) => (
+              {visibleDict.map((entry, dIdx) => {
+                const isWordSaved = personalWordSet.has(entry.word);
+                return (
                 <div
                   key={`${entry.word}-${dIdx}`}
                   className="flex items-start justify-between gap-2 rounded-xl border px-3.5 py-2.5 transition-transform hover:-translate-y-0.5"
                   style={{
-                    borderColor: "var(--lj-border)",
+                    borderColor: isWordSaved
+                      ? "rgba(16, 185, 129, 0.55)"
+                      : "var(--lj-border)",
                     background: "var(--lj-inset)",
                   }}
                 >
@@ -2113,21 +2543,63 @@ export function DokkaiStudio({
                       <ArrowRight className="h-3 w-3" />
                     </div>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => speakJapanese(entry.word)}
-                    aria-label={`Pronounce ${entry.word}`}
-                    title="Listen to pronunciation"
-                    className="mt-0.5 shrink-0 cursor-pointer rounded-lg p-1.5 opacity-80 transition-opacity hover:opacity-100"
-                    style={{
-                      background: "var(--lj-surface)",
-                      color: "var(--lj-text)",
-                    }}
-                  >
-                    <SpeakerGlyph className="h-3.5 w-3.5" />
-                  </button>
+                  <div className="mt-0.5 flex shrink-0 flex-col items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => speakJapanese(entry.word)}
+                      aria-label={`Pronounce ${entry.word}`}
+                      title="Listen to pronunciation"
+                      className="cursor-pointer rounded-lg p-1.5 opacity-80 transition-opacity hover:opacity-100"
+                      style={{
+                        background: "var(--lj-surface)",
+                        color: "var(--lj-text)",
+                      }}
+                    >
+                      <SpeakerGlyph className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        togglePersonalWord(entry, {
+                          id: activeStory.id,
+                          title: activeStory.titleEn,
+                        })
+                      }
+                      aria-label={
+                        isWordSaved
+                          ? `Remove ${entry.word} from My Dictionary`
+                          : `Add ${entry.word} to My Dictionary`
+                      }
+                      title={
+                        isWordSaved
+                          ? "Saved in My Dictionary (click to remove)"
+                          : "Save to My Dictionary"
+                      }
+                      className="cursor-pointer rounded-lg border p-1.5 transition-colors"
+                      style={
+                        isWordSaved
+                          ? {
+                              borderColor: "#10B981",
+                              background: "rgba(16, 185, 129, 0.16)",
+                              color: "#059669",
+                            }
+                          : {
+                              borderColor: "var(--lj-border)",
+                              background: "var(--lj-surface)",
+                              color: "var(--lj-accent)",
+                            }
+                      }
+                    >
+                      {isWordSaved ? (
+                        <BookmarkCheck className="h-3.5 w-3.5" />
+                      ) : (
+                        <BookmarkPlus className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                  </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>
@@ -2173,7 +2645,112 @@ export function DokkaiStudio({
           </button>
         </div>
       </div>
+      <DokkaiWordPopover
+        token={tappedWordPopup?.token || null}
+        anchorRect={tappedWordPopup?.anchorRect || null}
+        showFurigana={showFurigana}
+        showRomaji={showRomaji}
+        explanationLang={explanationLang}
+        isSavedInDict={Boolean(
+          tappedWordPopup?.token &&
+            personalWordSet.has(tappedWordPopup.token.surface)
+        )}
+        savedNote={
+          tappedWordPopup?.token
+            ? personalWordByText.get(tappedWordPopup.token.surface)?.note
+            : undefined
+        }
+        onClose={() => setTappedWordPopup(null)}
+        onToggleSave={(entry) =>
+          togglePersonalWord(entry, {
+            id: activeStory.id,
+            title: activeStory.titleEn,
+          })
+        }
+        onOpenAddCustom={(word, reading) => {
+          setTappedWordPopup(null);
+          openAddWordModal(word, null, reading);
+        }}
+        onOpenFullWord={(entry) => openDictWordPage(entry.word, entry)}
+        onOpenKanji={(kanjiChar) => openKanjiDetailPage(kanjiChar)}
+      />
+      {renderAddWordModal({ id: activeStory.id, title: activeStory.titleEn })}
+      </>
     );
+  }
+
+  // Personal Dictionary Word & Kanji Detail Pages (when browsing My Dictionary)
+  if (dokkaiTab === "dictionary" && (selectedKanjiChar || selectedDictWord)) {
+    const selectedIdx = selectedDictWord
+      ? personalDictEntries.findIndex((d) => d.word === selectedDictWord)
+      : -1;
+    const activeDictEntry =
+      selectedIdx >= 0 ? personalDictEntries[selectedIdx] : null;
+    const dictKanjiList: DokkaiKanjiInfo[] = [];
+    const seenDictKanji = new Set<string>();
+    for (const d of personalDictEntries) {
+      for (const kd of d.kanjiDetails) {
+        if (!seenDictKanji.has(kd.kanji)) {
+          seenDictKanji.add(kd.kanji);
+          dictKanjiList.push(kd);
+        }
+      }
+    }
+    const activeKanjiIdx = selectedKanjiChar
+      ? dictKanjiList.findIndex((k) => k.kanji === selectedKanjiChar)
+      : -1;
+    const activeKanjiInfo: DokkaiKanjiInfo | null = selectedKanjiChar
+      ? DOKKAI_KANJI_BANK[selectedKanjiChar] ||
+        DOKKAI_EXTRA_KANJI_BANK[selectedKanjiChar] ||
+        activeDictEntry?.kanjiDetails.find(
+          (k) => k.kanji === selectedKanjiChar
+        ) ||
+        (activeKanjiIdx >= 0 ? dictKanjiList[activeKanjiIdx] : null) || {
+          kanji: selectedKanjiChar,
+          jlpt: "N3",
+          onyomi: "—",
+          kunyomi: "—",
+          englishMeaning: "—",
+          urduMeaning: "",
+          sindhiMeaning: "",
+          wordCount: 0,
+        }
+      : null;
+
+    if (selectedKanjiChar && activeKanjiInfo) {
+      return (
+        <>
+          {renderKanjiDetailView(
+            activeKanjiInfo,
+            activeKanjiIdx,
+            dictKanjiList,
+            personalDictEntries,
+            activeDictEntry,
+            "Saved in My Dictionary",
+            "Back to Dictionary"
+          )}
+          {renderAddWordModal()}
+        </>
+      );
+    }
+
+    if (activeDictEntry) {
+      const savedMeta = personalWordByText.get(activeDictEntry.word);
+      return (
+        <>
+          {renderWordDetailView(
+            activeDictEntry,
+            selectedIdx,
+            personalDictEntries,
+            "Back to Dictionary",
+            savedMeta?.sourceStoryId && savedMeta?.sourceStoryTitle
+              ? { id: savedMeta.sourceStoryId, title: savedMeta.sourceStoryTitle }
+              : undefined
+          )}
+          {renderAddWordModal()}
+        </>
+      );
+    }
   }
 
   const pctRead = stats.ALL
@@ -2181,7 +2758,62 @@ export function DokkaiStudio({
     : 0;
 
   return (
+    <>
     <div className="lj-container space-y-5">
+      {/* Top Dokkai Navigation: Passages vs My Dictionary + Add Word */}
+      <div
+        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3.5 sm:px-5"
+        style={{
+          borderColor: "var(--lj-border)",
+          background: "var(--neu-surface-grad)",
+          boxShadow: "var(--neu-raised-sm)",
+        }}
+      >
+        <div className="lj-tab-row">
+          <button
+            type="button"
+            onClick={() => setDokkaiTab("passages")}
+            className={`lj-tab-btn ${dokkaiTab === "passages" ? "lj-tab-btn--active" : ""}`}
+          >
+            <BookOpen className="h-3.5 w-3.5" />
+            <span>Passages ({stats.ALL})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setDokkaiTab("dictionary")}
+            className={`lj-tab-btn ${dokkaiTab === "dictionary" ? "lj-tab-btn--active" : ""}`}
+          >
+            <BookMarked className="h-3.5 w-3.5" />
+            <span>My Dictionary ({personalDict.length})</span>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => openAddWordModal()}
+          className="lj-cta-btn"
+        >
+          <Plus className="h-3.5 w-3.5" />
+          <span>Add Word to Dictionary</span>
+        </button>
+      </div>
+
+      {dokkaiTab === "dictionary" ? (
+        <DokkaiDictionaryView
+          words={enrichedPersonalDict}
+          showFurigana={showFurigana}
+          showRomaji={showRomaji}
+          explanationLang={explanationLang}
+          onOpenAddModal={(prefill) => openAddWordModal(prefill || "")}
+          onEditWord={(entry) => openAddWordModal("", entry)}
+          onToggleRemembered={handleToggleRememberedWord}
+          onDeleteWord={handleDeletePersonalWord}
+          onOpenWordDetail={(entry) => openDictWordPage(entry.word)}
+          onOpenSourceStory={(storyId) => openStory(storyId)}
+          onQuickAddBuiltIn={(entry) => togglePersonalWord(entry)}
+        />
+      ) : (
+      <>
       {/* JFT Topic Filter & Read-Progress Toolbar */}
       <div
         className="rounded-2xl border p-4 sm:p-5 space-y-4"
@@ -2495,6 +3127,10 @@ export function DokkaiStudio({
           )}
         </>
       )}
+      </>
+      )}
     </div>
+    {renderAddWordModal()}
+    </>
   );
 }

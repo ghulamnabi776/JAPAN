@@ -108,7 +108,7 @@ const N5_TUPLES: CompactStoryTuple[] = [
     P("白[しろ]い月[つき]と青[あお]い夜空[よぞら]", "shiroi tsuki to aoi yozora", "a bright moon and deep blue night sky", "چمکتا چاند اور نیلا رات کا آسمان", "چمڪندڙ چنڊ ۽ نيرو رات جو آسمان"),
     P("スケッチブックに山[やま]の形[かたち]を丁寧[ていねい]に書[か]きました", "sukecchibukku ni yama no katachi wo teinei ni kakimashita", "They carefully sketched the mountain silhouette", "اسکیچ بک میں پہاڑ کی شکل بنائی", "اسڪيچ بڪ ۾ جبل جو نقشو ٺاهيو"),
     P("山[やま]の上[うえ]は空[そら]がとても広[ひろ]いです", "Yama no ue wa sora ga totemo hiroi desu", "Above the mountains, the sky looks huge", "پہاڑوں کے اوپر آسمان بہت وسیع دکھتا ہے", "جبلن مٿان آسمان تمام وڏو نظر اچي ٿو"),
-    P("大切[たいせつ]な絵[え]を一枚[いちまい]仕上げ[しあ]げました", "Taisetsu na e wo ichimai shiagemashita", "They finished one cherished drawing", "ایک خوبصورت تصویر مکمل کر لی", "هڪ پياري تصوير مڪمل ڪري ورتي"),
+    P("大切[たいせつ]な絵[え]を一枚[いちまい]仕上[しあ]げました", "Taisetsu na e wo ichimai shiagemashita", "They finished one cherished drawing", "ایک خوبصورت تصویر مکمل کر لی", "هڪ پياري تصوير مڪمل ڪري ورتي"),
     [["夜空", "よぞら", "night sky"], ["形", "かたち", "shape"], ["広い", "ひろい", "wide"], ["絵", "え", "picture / drawing"]],
     "What did Mei draw on the terrace?", "The mountain and moonlit sky", "A busy city subway", "A bowl of curry"],
 
