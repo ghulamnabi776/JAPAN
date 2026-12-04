@@ -1,10 +1,18 @@
 import { useEffect, useRef } from "react";
 
+export interface IntroMilestone {
+  captionIdx: number;
+  isFinale: boolean;
+  showEnter: boolean;
+  glitchActive: boolean;
+}
+
 interface StudioCreationCanvasProps {
   exiting: boolean;
   isDarkTarget?: boolean;
   reducedMotion?: boolean;
   onPhaseChange?: (t: number) => void;
+  onMilestoneChange?: (milestone: IntroMilestone) => void;
 }
 
 interface NetworkNode {
@@ -38,6 +46,7 @@ export function StudioCreationCanvas({
   isDarkTarget = true,
   reducedMotion = false,
   onPhaseChange,
+  onMilestoneChange,
 }: StudioCreationCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const exitingRef = useRef(exiting);
@@ -54,6 +63,9 @@ export function StudioCreationCanvas({
 
   const onPhaseRef = useRef(onPhaseChange);
   onPhaseRef.current = onPhaseChange;
+
+  const onMilestoneRef = useRef(onMilestoneChange);
+  onMilestoneRef.current = onMilestoneChange;
 
   const triggerExitLoopRef = useRef<(() => void) | null>(null);
 
@@ -100,15 +112,61 @@ export function StudioCreationCanvas({
     let w = 0;
     let h = 0;
     let dpr = 1;
+    const bgCanvas = document.createElement("canvas");
+    const bgCtx = bgCanvas.getContext("2d");
+
+    const rebuildBackdrop = () => {
+      if (!bgCtx || w <= 0 || h <= 0) return;
+      bgCanvas.width = Math.max(1, Math.round(w));
+      bgCanvas.height = Math.max(1, Math.round(h));
+      const horizonY = h * 0.625;
+
+      const skyGrad = bgCtx.createRadialGradient(
+        w * 0.5,
+        h * 0.16,
+        w * 0.04,
+        w * 0.5,
+        h * 0.4,
+        Math.max(w, h) * 0.86
+      );
+      skyGrad.addColorStop(0, "#4B240E");
+      skyGrad.addColorStop(0.38, "#341708");
+      skyGrad.addColorStop(0.74, "#1C0B03");
+      skyGrad.addColorStop(1, "#0B0401");
+      bgCtx.fillStyle = skyGrad;
+      bgCtx.fillRect(0, 0, w, h);
+
+      const floorGrad = bgCtx.createLinearGradient(0, horizonY - 12, 0, h);
+      floorGrad.addColorStop(0, "rgba(28, 12, 4, 0.18)");
+      floorGrad.addColorStop(0.12, "rgba(12, 5, 2, 0.91)");
+      floorGrad.addColorStop(1, "#030100");
+      bgCtx.fillStyle = floorGrad;
+      bgCtx.fillRect(0, horizonY - 12, w, h - horizonY + 12);
+
+      const horizonGlow = bgCtx.createRadialGradient(
+        w * 0.5,
+        horizonY,
+        10,
+        w * 0.5,
+        horizonY,
+        w * 0.65
+      );
+      horizonGlow.addColorStop(0, "rgba(176, 94, 40, 0.14)");
+      horizonGlow.addColorStop(0.55, "rgba(104, 48, 18, 0.06)");
+      horizonGlow.addColorStop(1, "rgba(16, 7, 2, 0)");
+      bgCtx.fillStyle = horizonGlow;
+      bgCtx.fillRect(0, horizonY - 110, w, 220);
+    };
 
     const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       w = Math.max(320, window.innerWidth);
       h = Math.max(240, window.innerHeight);
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       canvas.style.width = `${w}px`;
       canvas.style.height = `${h}px`;
+      rebuildBackdrop();
     };
 
     resize();
@@ -201,6 +259,7 @@ export function StudioCreationCanvas({
 
     const startTime = performance.now();
     let lastReportTime = -1;
+    let lastMilestoneKey = "";
     let rafId = 0;
 
     // Gentle gliding comet curve matching frames 00:00-00:04
@@ -257,9 +316,27 @@ export function StudioCreationCanvas({
 
       const t = reducedMotion ? 19.5 : (now - startTime) / 1000;
 
-      if (!exitingRef.current && Math.abs(t - lastReportTime) > 0.035) {
+      if (!exitingRef.current && onMilestoneRef.current) {
+        let captionIdx = -1;
+        if (t >= 0.15 && t <= 2.65) captionIdx = 0;
+        else if (t >= 2.68 && t <= 5.15) captionIdx = 1;
+        else if (t >= 5.18 && t <= 8.95) captionIdx = 2;
+        else if (t >= 9.0 && t <= 12.95) captionIdx = 3;
+        else if (t >= 13.0 && t <= 15.05) captionIdx = 4;
+
+        const isFinale = reducedMotion || t >= 15.35;
+        const showEnter = reducedMotion || t >= 16.25;
+        const glitchActive = !reducedMotion && t >= 18.15;
+        const milestoneKey = `${captionIdx}:${isFinale ? 1 : 0}:${showEnter ? 1 : 0}:${glitchActive ? 1 : 0}`;
+        if (milestoneKey !== lastMilestoneKey) {
+          lastMilestoneKey = milestoneKey;
+          onMilestoneRef.current({ captionIdx, isFinale, showEnter, glitchActive });
+        }
+      }
+
+      if (!exitingRef.current && onPhaseRef.current && Math.abs(t - lastReportTime) > 0.035) {
         lastReportTime = t;
-        onPhaseRef.current?.(t);
+        onPhaseRef.current(t);
       }
 
       ctx.save();
@@ -268,47 +345,11 @@ export function StudioCreationCanvas({
 
       const horizonY = h * 0.625;
 
-      // 1. Warm Chestnut-Bronze Studio Sky & Dark Mirror Floor
+      // 1. Warm Chestnut-Bronze Studio Sky & Dark Mirror Floor (cached offscreen)
       if (backdropFadeOut > 0.005) {
         ctx.save();
         ctx.globalAlpha = backdropFadeOut;
-        const skyGrad = ctx.createRadialGradient(
-          w * 0.5,
-          h * 0.16,
-          w * 0.04,
-          w * 0.5,
-          h * 0.4,
-          Math.max(w, h) * 0.86
-        );
-        skyGrad.addColorStop(0, "#4B240E");
-        skyGrad.addColorStop(0.38, "#341708");
-        skyGrad.addColorStop(0.74, "#1C0B03");
-        skyGrad.addColorStop(1, "#0B0401");
-        ctx.fillStyle = skyGrad;
-        ctx.fillRect(0, 0, w, h);
-
-        // Glossy mirror floor below horizonY
-        const floorGrad = ctx.createLinearGradient(0, horizonY - 12, 0, h);
-        floorGrad.addColorStop(0, "rgba(28, 12, 4, 0.18)");
-        floorGrad.addColorStop(0.12, "rgba(12, 5, 2, 0.91)");
-        floorGrad.addColorStop(1, "#030100");
-        ctx.fillStyle = floorGrad;
-        ctx.fillRect(0, horizonY - 12, w, h - horizonY + 12);
-
-        // Horizon soft mist
-        const horizonGlow = ctx.createRadialGradient(
-          w * 0.5,
-          horizonY,
-          10,
-          w * 0.5,
-          horizonY,
-          w * 0.65
-        );
-        horizonGlow.addColorStop(0, "rgba(176, 94, 40, 0.14)");
-        horizonGlow.addColorStop(0.55, "rgba(104, 48, 18, 0.06)");
-        horizonGlow.addColorStop(1, "rgba(16, 7, 2, 0)");
-        ctx.fillStyle = horizonGlow;
-        ctx.fillRect(0, horizonY - 110, w, 220);
+        ctx.drawImage(bgCanvas, 0, 0, w, h);
         ctx.restore();
       }
 

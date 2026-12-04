@@ -97,7 +97,10 @@ export function HeroSection({
                   ))}
                 </svg>
 
-                <div className="lj-neu-dial-core">
+                <div
+                  className="lj-neu-dial-core"
+                  data-reduced-motion={reducedMotion ? "true" : undefined}
+                >
                   <img
                     src={heroSlide.image}
                     alt={heroSlide.label}
@@ -118,7 +121,7 @@ export function HeroSection({
                           ANIME_THUMB_DATA_URIS.shrineFestival;
                       }
                     }}
-                    className={`${!reducedMotion ? "animate-bg-breathe " : ""}lj-neu-mono-img h-full w-full object-cover object-center`}
+                    className="lj-neu-mono-img h-full w-full object-cover object-center"
                   />
                 </div>
               </div>

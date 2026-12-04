@@ -57,23 +57,17 @@ select option {
   border-color: var(--glass-border);
   border-radius: var(--glass-radius);
   box-shadow: var(--glass-shadow);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
 }
 
 .glass-bar {
   background-color: var(--glass-bar-bg);
   border-color: var(--glass-border-subtle);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
 }
 
 .glass-control {
   background-color: var(--glass-control-bg);
   border-color: var(--glass-border-strong);
   border-radius: var(--glass-control-radius);
-  -webkit-backdrop-filter: blur(var(--glass-blur-sm)) saturate(var(--glass-saturate));
-  backdrop-filter: blur(var(--glass-blur-sm)) saturate(var(--glass-saturate));
 }
 
 .glass-control:hover:not(:disabled) {
@@ -84,24 +78,18 @@ select option {
   background-color: var(--glass-subbox-bg);
   border-color: var(--glass-border-subtle);
   border-radius: var(--glass-control-radius);
-  -webkit-backdrop-filter: blur(var(--glass-blur-sm)) saturate(var(--glass-saturate));
-  backdrop-filter: blur(var(--glass-blur-sm)) saturate(var(--glass-saturate));
 }
 
 .glass-pattern-box {
   background-color: var(--glass-pattern-bg);
   border-color: var(--glass-border-strong);
   border-radius: var(--glass-control-radius);
-  -webkit-backdrop-filter: blur(var(--glass-blur-sm)) saturate(var(--glass-saturate));
-  backdrop-filter: blur(var(--glass-blur-sm)) saturate(var(--glass-saturate));
 }
 
 .glass-track {
   background-color: var(--glass-track-bg);
   border-color: var(--glass-border-subtle);
   border-radius: var(--glass-control-radius);
-  -webkit-backdrop-filter: blur(var(--glass-blur-sm)) saturate(var(--glass-saturate));
-  backdrop-filter: blur(var(--glass-blur-sm)) saturate(var(--glass-saturate));
 }
 
 .glass-band {
@@ -129,8 +117,6 @@ select option {
   background-color: var(--glass-card-bg);
   border-color: var(--glass-border-subtle);
   border-radius: var(--glass-control-radius);
-  -webkit-backdrop-filter: blur(var(--glass-blur-sm)) saturate(var(--glass-saturate));
-  backdrop-filter: blur(var(--glass-blur-sm)) saturate(var(--glass-saturate));
 }
 
 .accent-primary-btn {
@@ -364,9 +350,7 @@ select option {
 
 .glass-tile-featured {
   border-radius: var(--glass-radius);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  background: linear-gradient(145deg, #142038d6, #0f182ce6);
+  background: linear-gradient(145deg, #142038e8, #0f182cf2);
   border-color: #ffffff47;
   box-shadow: 0 14px 36px #0d152642, inset 0 1px #ffffff47;
 }
@@ -1799,21 +1783,31 @@ html[data-motion="on"] {
   background-color: transparent;
   color: var(--lj-text, #262930);
   transform-origin: 50% 42%;
-  transition:
-    transform calc(860ms * var(--ui-motion-mult, 1)) cubic-bezier(0.22, 1, 0.36, 1) calc(80ms * var(--ui-motion-mult, 1)),
-    opacity calc(680ms * var(--ui-motion-mult, 1)) cubic-bezier(0.22, 1, 0.36, 1) calc(60ms * var(--ui-motion-mult, 1));
-  will-change: transform, opacity;
 }
 
 .lj-app-shell--hidden {
   opacity: 0;
   transform: scale3d(0.945, 0.945, 1) translate3d(0, 20px, 0);
   pointer-events: none;
+  will-change: transform, opacity;
+  transition:
+    transform calc(860ms * var(--ui-motion-mult, 1)) cubic-bezier(0.22, 1, 0.36, 1) calc(80ms * var(--ui-motion-mult, 1)),
+    opacity calc(680ms * var(--ui-motion-mult, 1)) cubic-bezier(0.22, 1, 0.36, 1) calc(60ms * var(--ui-motion-mult, 1));
 }
 
 .lj-app-shell--entering {
   opacity: 1;
   transform: scale3d(1, 1, 1) translate3d(0, 0, 0);
+  will-change: transform, opacity;
+  transition:
+    transform calc(860ms * var(--ui-motion-mult, 1)) cubic-bezier(0.22, 1, 0.36, 1) calc(80ms * var(--ui-motion-mult, 1)),
+    opacity calc(680ms * var(--ui-motion-mult, 1)) cubic-bezier(0.22, 1, 0.36, 1) calc(60ms * var(--ui-motion-mult, 1));
+}
+
+.lj-app-shell--settled {
+  opacity: 1;
+  transform: none;
+  will-change: auto;
 }
 
 .lj-app-shell--entering .lj-neu-bento-hero {
@@ -1927,8 +1921,7 @@ html.dark .lj-enter-reveal-veil::after {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: var(--lj-topbar, rgba(223, 225, 229, 0.92));
-  backdrop-filter: blur(14px);
+  background: var(--lj-topbar, rgba(223, 225, 229, 0.96));
   box-shadow: var(--neu-bar-shadow);
 }
 
@@ -2311,7 +2304,7 @@ html.dark .lj-enter-reveal-veil::after {
 
 .lj-neu-mono-img {
   filter: grayscale(88%) contrast(1.06) brightness(0.99);
-  transition: filter 420ms ease, transform 620ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .lj-pillar-card:hover .lj-neu-mono-img,
@@ -2416,7 +2409,6 @@ html.dark .lj-enter-reveal-veil::after {
 
 .lj-pillar-card {
   contain: layout style paint;
-  transform: translate3d(0, 0, 0);
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -2432,16 +2424,16 @@ html.dark .lj-enter-reveal-veil::after {
   box-shadow: var(--neu-raised);
   border: 1px solid var(--neu-rim);
   text-align: left;
-  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 260ms ease, border-radius 200ms ease;
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .lj-pillar-card:active {
-  transform: scale(0.985) !important;
+  transform: scale3d(0.985, 0.985, 1) !important;
   box-shadow: var(--neu-inset) !important;
 }
 
 .lj-pillar-card:hover {
-  transform: translateY(-5px);
+  transform: translate3d(0, -5px, 0);
 }
 
 .lj-pillar-art-well {
@@ -2460,12 +2452,11 @@ html.dark .lj-enter-reveal-veil::after {
   height: 100%;
   object-fit: cover;
   object-position: center;
-  transition: transform calc(520ms * var(--ui-motion-mult, 1)) cubic-bezier(0.22, 1, 0.36, 1), filter 320ms ease;
-  will-change: transform;
+  transition: transform calc(380ms * var(--ui-motion-mult, 1)) cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .lj-pillar-card:hover .lj-pillar-card-img {
-  transform: scale(1.06);
+  transform: scale3d(1.05, 1.05, 1);
 }
 
 .lj-pillar-card-body {
@@ -3140,7 +3131,6 @@ html.dark .lj-enter-reveal-veil::after {
   animation: 320ms cubic-bezier(0.16, 1, 0.3, 1) 130ms both ljPortalTextRise;
 }
 /* Zero-lag scroll containment & Drawer CSS */
-.lj-pillar-card { will-change: transform; }
 .lj-drawer-root {
   position: fixed;
   inset: 0;
@@ -3148,7 +3138,7 @@ html.dark .lj-enter-reveal-veil::after {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1), visibility 280ms ease;
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1), visibility 220ms ease;
 }
 .lj-drawer-root.is-open {
   opacity: 1;
@@ -3158,13 +3148,11 @@ html.dark .lj-enter-reveal-veil::after {
 .lj-drawer-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(15, 18, 24, 0.44);
-  -webkit-backdrop-filter: blur(7px);
-  backdrop-filter: blur(7px);
-  transition: opacity 280ms ease;
+  background: rgba(15, 18, 24, 0.48);
+  transition: opacity 220ms ease;
 }
 html.dark .lj-drawer-backdrop {
-  background: rgba(5, 0, 18, 0.66);
+  background: rgba(5, 0, 18, 0.68);
 }
 .lj-drawer-panel {
   position: relative;
@@ -3178,7 +3166,11 @@ html.dark .lj-drawer-backdrop {
   flex-direction: column;
   overflow: hidden;
   transform: translate3d(-104%, 0, 0);
-  transition: transform calc(340ms * var(--ui-motion-mult, 1)) cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform calc(300ms * var(--ui-motion-mult, 1)) cubic-bezier(0.22, 1, 0.36, 1);
+  contain: layout style paint;
+}
+.lj-drawer-root.is-open .lj-drawer-panel {
+  transform: translate3d(0, 0, 0);
   will-change: transform;
 }
 html.dark .lj-drawer-panel {
@@ -3187,24 +3179,20 @@ html.dark .lj-drawer-panel {
 .lj-drawer-panel::after {
   content: "";
   position: absolute;
-  inset: -4%;
+  inset: 0;
   pointer-events: none;
   z-index: 25;
-  filter: blur(18px);
   background-image:
-    radial-gradient(ellipse 52% 24% at 18% 12%, rgba(16, 20, 28, 0.16), transparent 72%),
-    radial-gradient(ellipse 46% 22% at 84% 44%, rgba(16, 20, 28, 0.14), transparent 74%),
-    radial-gradient(ellipse 52% 24% at 22% 82%, rgba(16, 20, 28, 0.16), transparent 72%),
-    linear-gradient(128deg, rgba(16, 20, 28, 0.08) 0%, rgba(255, 255, 255, 0.06) 44%, rgba(16, 20, 28, 0.12) 100%);
+    radial-gradient(ellipse 58% 28% at 18% 12%, rgba(16, 20, 28, 0.14), transparent 72%),
+    radial-gradient(ellipse 54% 26% at 84% 44%, rgba(16, 20, 28, 0.12), transparent 74%),
+    radial-gradient(ellipse 58% 28% at 22% 82%, rgba(16, 20, 28, 0.14), transparent 72%),
+    linear-gradient(128deg, rgba(16, 20, 28, 0.06) 0%, rgba(255, 255, 255, 0.05) 44%, rgba(16, 20, 28, 0.10) 100%);
 }
 html.dark .lj-drawer-panel::after {
   background-image:
-    radial-gradient(ellipse 52% 24% at 18% 14%, rgba(2, 0, 8, 0.28), transparent 72%),
-    radial-gradient(ellipse 48% 22% at 84% 56%, rgba(2, 0, 8, 0.26), transparent 74%),
-    linear-gradient(128deg, rgba(167, 139, 250, 0.04) 0%, transparent 48%, rgba(0, 0, 0, 0.22) 100%);
-}
-.lj-drawer-root.is-open .lj-drawer-panel {
-  transform: translate3d(0, 0, 0);
+    radial-gradient(ellipse 58% 28% at 18% 14%, rgba(2, 0, 8, 0.26), transparent 72%),
+    radial-gradient(ellipse 54% 26% at 84% 56%, rgba(2, 0, 8, 0.24), transparent 74%),
+    linear-gradient(128deg, rgba(167, 139, 250, 0.04) 0%, transparent 48%, rgba(0, 0, 0, 0.20) 100%);
 }
 .lj-drawer-head {
   position: relative;
@@ -3386,7 +3374,7 @@ html.dark .lj-drawer-panel::after {
 html:not(.dark) {
   --lj-bg: #D7D9DE;
   --lj-bg-alt: #CFD2D8;
-  --lj-topbar: rgba(223, 225, 229, 0.90);
+  --lj-topbar: rgba(223, 225, 229, 0.96);
   --lj-surface: #E3E5E9;
   --lj-inset: #CFD2D8;
   --lj-text: #272A30;
@@ -3709,37 +3697,38 @@ html[data-mono="off"] .lj-neu-mono-img {
   background-color: var(--lj-bg) !important;
   color: var(--lj-text) !important;
 }
-/* Realistic dappled foliage & diagonal sunlight shadow cast over the silver-matte canvas and cards */
+/* Feathered dappled foliage & diagonal sunlight shadow (compositor-cached, zero runtime Gaussian blur pass) */
 .lj-sunlight-shadow {
   position: fixed;
-  inset: -6%;
+  inset: 0;
   pointer-events: none;
   z-index: 35;
-  filter: blur(22px);
+  transform: translate3d(0, 0, 0);
+  contain: strict;
   background-image:
-    radial-gradient(ellipse 34% 22% at 10% 14%, rgba(16, 20, 28, 0.24), transparent 72%),
-    radial-gradient(ellipse 26% 18% at 28% 8%, rgba(16, 20, 28, 0.16), transparent 74%),
-    radial-gradient(ellipse 38% 24% at 88% 22%, rgba(16, 20, 28, 0.22), transparent 74%),
-    radial-gradient(ellipse 28% 20% at 68% 34%, rgba(16, 20, 28, 0.14), transparent 76%),
-    radial-gradient(ellipse 42% 24% at 14% 56%, rgba(16, 20, 28, 0.20), transparent 74%),
-    radial-gradient(ellipse 34% 20% at 86% 68%, rgba(16, 20, 28, 0.19), transparent 72%),
-    radial-gradient(ellipse 38% 22% at 26% 88%, rgba(16, 20, 28, 0.22), transparent 74%),
-    radial-gradient(ellipse 32% 18% at 74% 92%, rgba(16, 20, 28, 0.18), transparent 74%),
+    radial-gradient(ellipse 40% 26% at 10% 14%, rgba(16, 20, 28, 0.20), transparent 74%),
+    radial-gradient(ellipse 32% 22% at 28% 8%, rgba(16, 20, 28, 0.13), transparent 76%),
+    radial-gradient(ellipse 44% 28% at 88% 22%, rgba(16, 20, 28, 0.18), transparent 76%),
+    radial-gradient(ellipse 34% 24% at 68% 34%, rgba(16, 20, 28, 0.11), transparent 78%),
+    radial-gradient(ellipse 46% 28% at 14% 56%, rgba(16, 20, 28, 0.17), transparent 76%),
+    radial-gradient(ellipse 40% 24% at 86% 68%, rgba(16, 20, 28, 0.16), transparent 74%),
+    radial-gradient(ellipse 44% 26% at 26% 88%, rgba(16, 20, 28, 0.18), transparent 76%),
+    radial-gradient(ellipse 38% 22% at 74% 92%, rgba(16, 20, 28, 0.15), transparent 76%),
     linear-gradient(124deg,
-      rgba(16, 20, 28, 0.15) 0%,
-      rgba(255, 255, 255, 0.08) 26%,
-      rgba(16, 20, 28, 0.13) 48%,
-      rgba(255, 255, 255, 0.06) 68%,
-      rgba(16, 20, 28, 0.18) 100%
+      rgba(16, 20, 28, 0.13) 0%,
+      rgba(255, 255, 255, 0.06) 26%,
+      rgba(16, 20, 28, 0.11) 48%,
+      rgba(255, 255, 255, 0.05) 68%,
+      rgba(16, 20, 28, 0.15) 100%
     );
 }
 html.dark .lj-sunlight-shadow {
   background-image:
-    radial-gradient(ellipse 36% 24% at 12% 16%, rgba(2, 0, 8, 0.36), transparent 72%),
-    radial-gradient(ellipse 40% 24% at 86% 24%, rgba(2, 0, 8, 0.34), transparent 74%),
-    radial-gradient(ellipse 42% 24% at 18% 62%, rgba(2, 0, 8, 0.30), transparent 74%),
-    radial-gradient(ellipse 38% 24% at 82% 84%, rgba(2, 0, 8, 0.34), transparent 74%),
-    linear-gradient(124deg, rgba(167, 139, 250, 0.05) 0%, transparent 45%, rgba(0, 0, 0, 0.24) 100%);
+    radial-gradient(ellipse 42% 28% at 12% 16%, rgba(2, 0, 8, 0.32), transparent 74%),
+    radial-gradient(ellipse 46% 28% at 86% 24%, rgba(2, 0, 8, 0.30), transparent 76%),
+    radial-gradient(ellipse 48% 28% at 18% 62%, rgba(2, 0, 8, 0.26), transparent 76%),
+    radial-gradient(ellipse 44% 28% at 82% 84%, rgba(2, 0, 8, 0.30), transparent 76%),
+    linear-gradient(124deg, rgba(167, 139, 250, 0.04) 0%, transparent 45%, rgba(0, 0, 0, 0.20) 100%);
 }
 html:not(.dark) .lj-brand-btn,
 html:not(.dark) .lj-nav-link:hover,

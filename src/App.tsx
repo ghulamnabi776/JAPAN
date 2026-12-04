@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { BunpoStudio } from "./components/BunpoStudio";
 import { CardPortalOverlay } from "./components/CardPortalOverlay";
 import { DokkaiStudio } from "./components/DokkaiStudio";
 import { DownloadModal } from "./components/DownloadModal";
@@ -611,7 +612,13 @@ export default function App() {
     [activeSection, openSection]
   );
 
-  const shellClass = `lj-app-shell ${introState === "visible" ? "lj-app-shell--hidden" : "lj-app-shell--entering"}`;
+  const shellClass = `lj-app-shell ${
+    introState === "visible"
+      ? "lj-app-shell--hidden"
+      : introState === "entering"
+      ? "lj-app-shell--entering"
+      : "lj-app-shell--settled"
+  }`;
 
   const embeddedApp = useMemo(() => {
     if (activeSection === "bunpo" && bunpoSubMode === "studio") {
@@ -691,6 +698,17 @@ export default function App() {
           <main className="flex-1" style={{ padding: "2.5rem 0 4rem" }}>
             <SubSectionHeader section={activeSection} />
 
+            {activeSection === "bunpo" && (
+              <BunpoStudio
+                onOpenSubMode={(subMode, ev) => {
+                  if (subMode === "mocktest") {
+                    openSection("mocktest", undefined, ev);
+                  } else {
+                    setBunpoSubMode("studio");
+                  }
+                }}
+              />
+            )}
             {activeSection === "tango" && (
               <TangoStudio onOpenSubApp={openTangoSubApp} />
             )}

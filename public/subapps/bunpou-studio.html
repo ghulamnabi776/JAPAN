@@ -3115,6 +3115,7 @@ html.dark .studio-search-shell {
 }
 
 .studio-tile {
+  contain: layout style;
   background: #FFFFFF;
   border: 1px solid rgba(58, 48, 32, 0.09);
   box-shadow:
@@ -26985,10 +26986,12 @@ html.dark .bs-seg-btn {
 	function formatCleanPattern$5(pattern) {
 		return pattern.replace(/\s*\([A-Za-z0-9\s/,'’~–—:&-]+\)$/, "").trim();
 	}
-	var RuleSelectorModal = ({ isOpen, rules, progress, selectedRuleIds, onClose, onApplySingleRule, onApplySelectedRules, title = "Search & Select Grammar Rules", subtitle = "Search for a single rule to practice immediately, or check multiple rules for a custom set.", confirmLabel = "Practice Selected", singleActionLabel = "Practice Only This", allowEmptyConfirm = false }) => {
+	var RuleSelectorModal = ({ isOpen, rules, progress, selectedRuleIds, onClose, onApplySingleRule, onApplySelectedRules, title = "Search & Select Grammar Rules", subtitle = "Search for a single rule to practice immediately, or check multiple rules for a custom set.", confirmLabel = "Practice Selected", singleActionLabel = "10 Qs This Rule", allowEmptyConfirm = false }) => {
 		const [searchQuery, setSearchQuery] = (0, import_react.useState)("");
 		const [filter, setFilter] = (0, import_react.useState)("ALL");
 		const [draftIds, setDraftIds] = (0, import_react.useState)(selectedRuleIds);
+		const [searchHighlight, setSearchHighlight] = (0, import_react.useState)(false);
+		const modalListRef = (0, import_react.useRef)(null);
 		import_react.useEffect(() => {
 			if (isOpen) setDraftIds(selectedRuleIds);
 		}, [isOpen, selectedRuleIds]);
@@ -27010,6 +27013,21 @@ html.dark .bs-seg-btn {
 			progress.masteredIds
 		]);
 		if (!isOpen) return null;
+		const scrollToModalList = (e) => {
+			if (e && e.preventDefault) e.preventDefault();
+			if (modalListRef.current) {
+				modalListRef.current.scrollTo({
+					top: 0,
+					behavior: "smooth"
+				});
+				modalListRef.current.scrollIntoView({
+					behavior: "smooth",
+					block: "nearest"
+				});
+			}
+			setSearchHighlight(true);
+			window.setTimeout(() => setSearchHighlight(false), 1100);
+		};
 		const toggleRule = (id) => {
 			setDraftIds((prev) => prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]);
 		};
@@ -27021,7 +27039,7 @@ html.dark .bs-seg-btn {
 			setDraftIds([]);
 		};
 		return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-			className: "studio-overlay fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-[2px]",
+			className: "studio-overlay fixed inset-0 z-50 flex items-center justify-center p-4",
 			role: "dialog",
 			"aria-modal": "true",
 			"aria-label": "Search and select grammar rules",
@@ -27046,26 +27064,34 @@ html.dark .bs-seg-btn {
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "studio-modal-band space-y-3 border-b px-5 py-3.5 sm:px-6",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "relative",
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Search, { className: "pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 studio-subtle" }),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-									type: "text",
-									autoFocus: true,
-									value: searchQuery,
-									onChange: (e) => setSearchQuery(e.target.value),
-									placeholder: "Search Japanese rule, romaji (e.g. yasui), English, اردو, or سنڌي...",
-									className: "studio-input h-10 w-full rounded-xl pl-10 pr-9 text-sm"
-								}),
-								searchQuery && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-									type: "button",
-									onClick: () => setSearchQuery(""),
-									"aria-label": "Clear search",
-									className: "cursor-pointer absolute right-3 top-1/2 -translate-y-1/2 studio-subtle hover:opacity-80",
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-4 w-4" })
-								})
-							]
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
+							onSubmit: scrollToModalList,
+							className: "flex items-center gap-2",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "relative flex-1",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Search, { className: "pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 studio-subtle" }),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+										type: "text",
+										autoFocus: true,
+										value: searchQuery,
+										onChange: (e) => setSearchQuery(e.target.value),
+										placeholder: "Search Japanese rule, romaji (e.g. yasui), English, اردو, or سنڌي...",
+										className: "studio-input h-10 w-full rounded-xl pl-10 pr-9 text-sm"
+									}),
+									searchQuery && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: () => setSearchQuery(""),
+										"aria-label": "Clear search",
+										className: "cursor-pointer absolute right-3 top-1/2 -translate-y-1/2 studio-subtle hover:opacity-80",
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-4 w-4" })
+									})
+								]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "submit",
+								className: "studio-btn-primary cursor-pointer flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold transition-all whitespace-nowrap",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Search, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Search" })]
+							})]
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 							className: "flex flex-wrap items-center justify-between gap-2",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
@@ -27122,7 +27148,8 @@ html.dark .bs-seg-btn {
 						})]
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "flex-1 overflow-y-auto divide-y studio-divide",
+						ref: modalListRef,
+						className: "flex-1 overflow-y-auto divide-y studio-divide scroll-smooth",
 						children: filteredRules.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 							className: "p-8 text-center text-xs studio-subtle",
 							children: [
@@ -27130,11 +27157,11 @@ html.dark .bs-seg-btn {
 								searchQuery,
 								"\". Try another keyword or clear filters."
 							]
-						}) : filteredRules.map((rule) => {
+						}) : filteredRules.map((rule, ruleIdx) => {
 							const isChecked = draftIds.includes(rule.id);
 							const cleanPattern = formatCleanPattern$5(rule.pattern);
 							return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: `flex items-center justify-between gap-3 px-5 py-3 sm:px-6 ${isChecked ? "studio-row-selected" : "studio-row"}`,
+								className: `flex items-center justify-between gap-3 px-5 py-3 sm:px-6 transition-all ${isChecked ? "studio-row-selected" : "studio-row"} ${searchHighlight && ruleIdx === 0 ? "ring-2 ring-inset ring-amber-400/70" : ""}`,
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 									type: "button",
 									onClick: () => toggleRule(rule.id),
@@ -28225,13 +28252,807 @@ html.dark .bs-seg-btn {
 		}
 		return arr;
 	}
+	function stripRubyPlain$3(text) {
+		return String(text || "").replace(/\[([^\]]*)\]/g, "");
+	}
+	function hasQuizBlank$3(prompt) {
+		return /（[　\s]*）|\(\s*\)|_{2,}/.test(String(prompt || ""));
+	}
+	function replaceQuizBlank$3(prompt, replacement) {
+		const raw = String(prompt || "");
+		if (/（[　\s]*）|\(\s*\)|_{2,}/.test(raw)) {
+			return raw.replace(/（[　\s]*）|\(\s*\)|_{2,}/, replacement);
+		}
+		return `${raw} ${replacement}`.trim();
+	}
+	function shuffleOptionsWithCorrect$3(correctVal, candidateDistractors, fallbackDistractors) {
+		const seen = /* @__PURE__ */ new Set([correctVal]);
+		const distractors = [];
+		for (const item of [...candidateDistractors, ...fallbackDistractors]) {
+			const val = String(item || "").trim();
+			if (!val || seen.has(val)) continue;
+			seen.add(val);
+			distractors.push(val);
+			if (distractors.length === 3) break;
+		}
+		const options = shuffleArray([correctVal, ...distractors]);
+		return {
+			options,
+			correctIndex: options.indexOf(correctVal)
+		};
+	}
+	var SPECIAL_RULE_QUIZ$3 = {
+		"n5-r21": {
+			prompt: "今月[こんげつ]の（　　）にテストがあります。（20日）",
+			promptEn: "There is a test on the 20th of this month.",
+			correctOpt: "はつか",
+			wrongOpts: ["にじゅうにち", "ふつか", "とおか"]
+		},
+		"n5-25": {
+			prompt: "明日[あした]、学校[がっこう]へ（　　）ください。",
+			promptEn: "Please go to school tomorrow.",
+			correctOpt: "いって",
+			wrongOpts: ["いいて", "いんで", "いして"]
+		},
+		"n5-r53": {
+			prompt: "今日[きょう]はスーパーでパンを（　　）。",
+			promptEn: "I will not buy bread at the supermarket today.",
+			correctOpt: "かわない",
+			wrongOpts: ["かいない", "かあない", "からない"]
+		},
+		"n5-r64": {
+			prompt: "今朝[けさ]、コーヒーを（　　）。",
+			promptEn: "I drank coffee this morning.",
+			correctOpt: "のんだ",
+			wrongOpts: ["のんた", "のみた", "のった"]
+		}
+	};
+	var HARD_SLOT_DEFS$3 = [
+		{
+			regex: /(?<=て|で)(?:はいけません|もいいですか|もいいです|みてもいいですか|みてください|みます|みました|おきます|おきました|しまいます|しまいました|あります|います|いました|いきます|きました|きます|いただきます|いただけませんか|くれました|もらいました|あげました|ください)/,
+			priority: 10,
+			kind: "te-aux",
+			needsContext: true,
+			blankPool: ["います", "あります", "みます", "おきます", "しまいます", "きます", "いきます", "ください", "はいけません", "もいいです"],
+			errorPool: ["あります", "います", "いきます", "おきます", "しまいます", "みます"]
+		},
+		{
+			regex: /(?:なければなりません|なくてもいいです|ことができます|ことがあります|ほうがいいです|かもしれません|と思います|と言いました|ようにします|ようになります|ことにします|ことになります|つもりです|はずです|ようです|みたいです|そうです|らしいです)/,
+			priority: 9,
+			kind: "modal",
+			needsContext: true,
+			blankPool: ["つもりです", "はずです", "ようです", "みたいです", "そうです", "らしいです", "かもしれません", "ことができます", "ほうがいいです", "ことにします"],
+			errorPool: ["つもりです", "はずです", "ようです", "らしいです", "かもしれません", "ことがあります"]
+		},
+		{
+			regex: /(?:させられました|させられます|させました|させます|られました|られます|わされました)/,
+			priority: 10,
+			kind: "voice",
+			needsContext: true,
+			blankPool: ["られました", "させました", "させられました", "ました"],
+			errorPool: ["させました", "られました", "ました", "させられました"]
+		},
+		{
+			regex: /(?:やすいです|にくいです|すぎます|たいです|たくないです|たかったです|たがっています|たことがあります)/,
+			priority: 8,
+			kind: "aspect",
+			needsContext: true,
+			blankPool: ["やすいです", "にくいです", "すぎます", "たいです", "たくないです", "たことがあります"],
+			errorPool: ["にくいです", "やすいです", "すぎます", "たくないです", "たいです"]
+		},
+		{
+			regex: /(?:ながら|ので|のに|けれど|けれども|ために|ように|ばかり|ところ|あいだに|あいだ|うちに|しか|だけ|ほど|より|まで|から|なら)/,
+			priority: 9,
+			kind: "conn",
+			needsContext: false,
+			blankPool: ["ので", "のに", "から", "けれど", "ために", "ように", "しか", "だけ", "ばかり", "より", "まで", "なら"],
+			errorPool: ["のに", "ので", "から", "だけ", "しか", "より", "まで", "なら"]
+		},
+		{
+			regex: /(?:たらどうですか|ませんか|ましょうか|ましょう|なさい|いたしました)/,
+			priority: 7,
+			kind: "request",
+			needsContext: true,
+			blankPool: ["ましょう", "ましょうか", "ませんか", "たらどうですか", "なさい", "てください"],
+			errorPool: ["ませんか", "ましょうか", "たらどうですか", "なさい"]
+		},
+		{
+			regex: /(?:ではありませんでした|じゃありませんでした|ではありません|じゃありません|ませんでした|じゃないです|んですか|んです|でした|でしょう)/,
+			priority: 3,
+			kind: "copula",
+			needsContext: true,
+			blankPool: ["ではありません", "でした", "でしょう", "んです", "です", "ませんでした"],
+			errorPool: ["ではありません", "でした", "でしょう", "です"]
+		},
+		{
+			regex: /(?:ました|ません|ます)(?=[。？！\s、かねよ]|$)/,
+			priority: 2,
+			kind: "polite",
+			needsContext: true,
+			blankPool: ["ます", "ません", "ました", "ましょう"],
+			errorPool: ["ません", "ました", "ましょう", "ます"]
+		},
+		{
+			regex: /です(?=[。？！\s、かねよ]|$)/,
+			priority: 1,
+			kind: "copula",
+			needsContext: true,
+			blankPool: ["です", "でした", "ではありません", "でしょう"],
+			errorPool: ["でした", "ではありません", "でしょう"]
+		}
+	];
+	var PARTICLE_CONTRASTS$3 = {
+		"は": ["が", "を", "に", "も"],
+		"が": ["は", "を", "に", "で"],
+		"を": ["が", "に", "で", "は"],
+		"に": ["で", "を", "が", "から"],
+		"で": ["に", "を", "から", "と"],
+		"へ": ["で", "を", "から", "と"],
+		"と": ["に", "で", "や", "も"],
+		"も": ["は", "が", "しか", "だけ"],
+		"の": ["に", "で", "と", "が"],
+		"から": ["まで", "より", "に", "で"]
+	};
+	var PARTICLE_POOL$3 = ["は", "が", "を", "に", "で", "へ", "と", "も", "から", "まで"];
+	function extractSentenceSlots$3(jpWithRuby, correctOpt, wrongOpts) {
+		const slots = [];
+		const usedRanges = [];
+		const overlaps = (s, e) => usedRanges.some(([us, ue]) => s < ue && e > us);
+		const fullPlain = stripRubyPlain$3(jpWithRuby);
+		if (correctOpt.length >= 2) {
+			const idx = jpWithRuby.indexOf(correctOpt);
+			if (idx !== -1) {
+				usedRanges.push([idx, idx + correctOpt.length]);
+				slots.push({
+					maskedJp: `${jpWithRuby.slice(0, idx)}（　　）${jpWithRuby.slice(idx + correctOpt.length)}`,
+					answer: correctOpt,
+					kind: "rule",
+					priority: 12,
+					needsContext: true,
+					blankWrongs: wrongOpts.filter((x) => x !== correctOpt),
+					errorWrongs: wrongOpts.filter((x) => x !== correctOpt),
+					fullPlain
+				});
+			} else {
+				const pIdx = fullPlain.indexOf(correctOpt);
+				if (pIdx !== -1 && !/[\u4E00-\u9FAF]/.test(fullPlain[pIdx - 1] || "")) {
+					slots.push({
+						maskedJp: `${fullPlain.slice(0, pIdx)}（　　）${fullPlain.slice(pIdx + correctOpt.length)}`,
+						answer: correctOpt,
+						kind: "rule",
+						priority: 12,
+						needsContext: true,
+						blankWrongs: wrongOpts.filter((x) => x !== correctOpt),
+						errorWrongs: wrongOpts.filter((x) => x !== correctOpt),
+						fullPlain
+					});
+				}
+			}
+		}
+		for (const def of HARD_SLOT_DEFS$3) {
+			const m = jpWithRuby.match(def.regex);
+			if (m && m.index !== undefined) {
+				const tok = m[0];
+				const s = m.index;
+				const e = s + tok.length;
+				if (!overlaps(s, e) && !slots.some((x) => x.answer === tok)) {
+					usedRanges.push([s, e]);
+					const sameTok = tok === correctOpt && wrongOpts.length >= 3;
+					slots.push({
+						maskedJp: `${jpWithRuby.slice(0, s)}（　　）${jpWithRuby.slice(e)}`,
+						answer: tok,
+						kind: def.kind,
+						priority: def.priority,
+						needsContext: def.needsContext,
+						blankWrongs: sameTok ? wrongOpts.filter((x) => x !== tok) : def.blankPool.filter((x) => x !== tok),
+						errorWrongs: sameTok ? wrongOpts.filter((x) => x !== tok) : def.errorPool.filter((x) => x !== tok),
+						fullPlain
+					});
+				}
+			}
+		}
+		const partRe = /(\]|[ァ-ヶー]|の|わたし|あなた|かれ|かのじょ|ここ|そこ|あそこ|どこ|これ|それ|あれ|どれ|ごはん)(は|が|を|に|で|へ|と|も)(?=[^\]]*(?:$|。|、|？|！|[\u4E00-\u9FAF]|[ァ-ヶー]|[ぁ-ん]))/g;
+		let pm;
+		while ((pm = partRe.exec(jpWithRuby)) !== null) {
+			const tok = pm[2];
+			const startIdx = pm.index + pm[1].length;
+			const endIdx = startIdx + tok.length;
+			const afterStr = jpWithRuby.slice(endIdx);
+			if (tok === "で" && /^(?:す|した|しょう|き)/.test(afterStr)) continue;
+			if (overlaps(startIdx, endIdx)) continue;
+			if (!slots.some((s) => s.answer === tok)) {
+				usedRanges.push([startIdx, endIdx]);
+				const isRulePart = tok === correctOpt && wrongOpts.length >= 3;
+				const pool = PARTICLE_CONTRASTS$3[tok] || PARTICLE_POOL$3;
+				slots.push({
+					maskedJp: `${jpWithRuby.slice(0, startIdx)}（　　）${jpWithRuby.slice(endIdx)}`,
+					answer: tok,
+					kind: "particle",
+					priority: isRulePart ? 11 : 6,
+					needsContext: false,
+					blankWrongs: isRulePart ? wrongOpts.filter((x) => x !== tok) : pool.filter((x) => x !== tok),
+					errorWrongs: isRulePart ? wrongOpts.filter((x) => x !== tok) : pool.filter((x) => x !== tok && x !== "は" && x !== "も"),
+					fullPlain
+				});
+			}
+		}
+		slots.sort((a, b) => b.priority - a.priority);
+		return slots;
+	}
+	var EN_PAST_TO_BASE$3 = {
+		went: "go",
+		ate: "eat",
+		drank: "drink",
+		bought: "buy",
+		studied: "study",
+		wrote: "write",
+		read: "read",
+		saw: "see",
+		watched: "watch",
+		met: "meet",
+		came: "come",
+		did: "do",
+		made: "make",
+		took: "take",
+		gave: "give",
+		got: "get",
+		had: "have",
+		left: "leave",
+		arrived: "arrive",
+		stayed: "stay",
+		worked: "work",
+		waited: "wait",
+		woke: "wake",
+		slept: "sleep",
+		ran: "run",
+		walked: "walk",
+		lived: "live",
+		played: "play",
+		forgot: "forget",
+		lost: "lose",
+		broke: "break",
+		cleaned: "clean",
+		cooked: "cook",
+		helped: "help",
+		opened: "open",
+		closed: "close",
+		turned: "turn",
+		sat: "sit",
+		stood: "stand",
+		put: "put",
+		sent: "send",
+		told: "tell",
+		said: "say",
+		heard: "hear",
+		felt: "feel",
+		thought: "think",
+		knew: "know",
+		learned: "learn",
+		used: "use",
+		tried: "try",
+		started: "start",
+		began: "begin",
+		finished: "finish",
+		stopped: "stop",
+		fell: "fall",
+		paid: "pay",
+		chose: "choose",
+		decided: "decide",
+		asked: "ask",
+		answered: "answer",
+		moved: "move",
+		brought: "bring"
+	};
+	function capClause$3(text) {
+		const s = String(text || "").trim();
+		if (/^I(?:\b|'|’)/.test(s)) return s;
+		return s.charAt(0).toLowerCase() + s.slice(1);
+	}
+	function buildEnglishContrastDistractors$3(en, sibEn) {
+		const s = String(en || "").trim();
+		const cands = [];
+		const isQ = /\?$/.test(s);
+		if (!isQ) {
+			const negPairs = [
+				[/\bcan\b(?!not|'t)/i, "cannot"],
+				[/\bcannot\b|\bcan't\b/i, "can"],
+				[/\bmust not\b/i, "don't have to"],
+				[/\bdo not have to\b|\bdon't have to\b/i, "must"],
+				[/\bhave to\b|\bmust\b/i, "don't have to"],
+				[/\bshould\b(?! not)/i, "should not"],
+				[/\bshould not\b|\bshouldn't\b/i, "should"],
+				[/\bwill not\b|\bwon't\b/i, "will"],
+				[/\bwill\b/i, "will not"],
+				[/\bis not\b|\bisn't\b/i, "is"],
+				[/\bis\b/i, "is not"],
+				[/\bare not\b|\baren't\b/i, "are"],
+				[/\bare\b/i, "are not"],
+				[/\bwas not\b|\bwasn't\b/i, "was"],
+				[/\bwas\b/i, "was not"],
+				[/\bwere not\b|\bweren't\b/i, "were"],
+				[/\bwere\b/i, "were not"],
+				[/\bdo not\b|\bdon't\b/i, "rarely"],
+				[/\bdoes not\b|\bdoesn't\b/i, "rarely"],
+				[/\bdid not\b|\bdidn't\b/i, "forgot to"],
+				[/^Please don't\b/i, "Please"],
+				[/^Please\b/i, "Please don't"]
+			];
+			for (const [re, rep] of negPairs) {
+				if (re.test(s)) {
+					const mut = s.replace(re, rep);
+					if (mut && mut !== s) cands.push(mut);
+				}
+			}
+			const mSubjPast = s.match(/^(I|We|You|He|She|They|My friend|My mother|My father|My sister|My brother)\s+([a-z]+)\b(.*)$/i);
+			if (mSubjPast) {
+				const subj = mSubjPast[1];
+				const v = mSubjPast[2].toLowerCase();
+				const rest = mSubjPast[3];
+				if (EN_PAST_TO_BASE$3[v]) {
+					const base = EN_PAST_TO_BASE$3[v];
+					cands.push(`${subj} didn't ${base}${rest}`);
+					cands.push(`${subj} wasn't able to ${base}${rest}`);
+					cands.push(`${subj} promised to ${base}${rest}`);
+				} else if (/^am$/i.test(v)) {
+					cands.push(`${subj} used to be${rest}`, `${subj} want to become${rest}`);
+				} else if (!/^(am|is|are|was|were|have|had|can|could|will|would|must|should|do|don't|didn't|used|plan|want|heard|think|need|tried)$/i.test(v)) {
+					const aux = /^(He|She|My )/i.test(subj) ? "doesn't" : "don't";
+					cands.push(`${subj} ${aux} ${v.replace(/s$/, "")}${rest}`);
+					cands.push(`${subj} used to ${v.replace(/s$/, "")}${rest}`);
+				}
+			}
+			if (/\bbecause\b|\bsince\b/i.test(s)) cands.push(s.replace(/\b(because|since)\b/i, "even though"));
+			if (/\beven if\b|\beven though\b/i.test(s)) cands.push(s.replace(/\b(even if|even though)\b/i, "only because"));
+			if (/\bbefore\b/i.test(s)) cands.push(s.replace(/\bbefore\b/i, "right after"));
+			if (/\bafter\b/i.test(s)) cands.push(s.replace(/\bafter\b/i, "right before"));
+			if (/\bonly\b/i.test(s)) cands.push(s.replace(/\bonly\b/i, "more than"));
+			if (/\bI'll\b|\bI’ll\b/i.test(s)) cands.push(s.replace(/\bI['’]ll\b/i, "I won't"), s.replace(/\bI['’]ll\b/i, "I forgot to"), s.replace(/\bI['’]ll\b/i, "I didn't plan to"));
+			if (!/^Please/i.test(s)) {
+				const lc = capClause$3(s.replace(/^(I heard that |It seems that )/i, ""));
+				if (!/^I used to/i.test(s)) cands.push(`It seems that ${lc}`);
+				if (!/^I heard/i.test(s)) cands.push(`I heard that ${lc}`);
+			} else {
+				cands.push(s.replace(/^Please\s+/i, "You don't have to "));
+				cands.push(s.replace(/^Please\s+/i, "May I "));
+				cands.push(s.replace(/^Please\s+/i, "You must not "));
+			}
+		} else {
+			if (/^Can you /i.test(s)) cands.push(s.replace(/^Can you /i, "Are you going to "), s.replace(/^Can you /i, "Do you have to "), s.replace(/^Can you /i, "Did you ask to "));
+			else if (/^Will you /i.test(s)) cands.push(s.replace(/^Will you /i, "Did you "), s.replace(/^Will you /i, "Won't you "), s.replace(/^Will you /i, "Do you prefer to "));
+			else if (/^Do you /i.test(s)) cands.push(s.replace(/^Do you /i, "Did you "), s.replace(/^Do you /i, "Have you ever "), s.replace(/^Do you /i, "Should you "));
+			else if (/^Could you /i.test(s)) cands.push(s.replace(/^Could you /i, "Did you already "), s.replace(/^Could you /i, "Why wouldn't you "), s.replace(/^Could you /i, "Shall I "));
+			else if (/^What is /i.test(s)) cands.push(s.replace(/^What is /i, "What was "), s.replace(/^What is /i, "Do you remember "), s.replace(/^What is /i, "May I ask about "));
+			else if (/^Where is /i.test(s)) cands.push(s.replace(/^Where is /i, "How far is "), s.replace(/^Where is /i, "When does it open near "), s.replace(/^Where is /i, "Which way is "));
+			else if (/^Which /i.test(s)) cands.push(s.replace(/^Which /i, "Whose "), s.replace(/^Which /i, "What price is "), s.replace(/^Which /i, "Where did you buy "));
+			else {
+				const lc = capClause$3(s.replace(/\?$/, ""));
+				cands.push(`Didn't you ask whether ${lc}?`, `I wonder if ${lc}.`, `Is it true that ${lc}?`);
+			}
+			if (cands.length < 3) {
+				const lc = capClause$3(s.replace(/\?$/, ""));
+				cands.push(`Is it true that ${lc}?`, `I wanted to know if ${lc}.`, `Did someone say ${lc}?`);
+			}
+		}
+		return shuffleOptionsWithCorrect$3(s, cands, sibEn);
+	}
+	function buildJapaneseContrastDistractors$3(jpWithRuby, correctOpt, wrongOpts, sibJp) {
+		const plain = stripRubyPlain$3(jpWithRuby);
+		const cands = [];
+		if (correctOpt && wrongOpts.length > 0 && plain.includes(correctOpt)) {
+			for (const w of wrongOpts) {
+				if (w && w !== correctOpt && !plain.includes(w)) {
+					if ((correctOpt === "に" && w === "へ") || (correctOpt === "へ" && w === "に")) continue;
+					cands.push(plain.replace(correctOpt, w));
+				}
+			}
+		}
+		const jpMutators = [
+			[/てきます([ねよ]?[。？！]?)$/, "ていきます$1"],
+			[/てきます([ねよ]?[。？！]?)$/, "ておきます$1"],
+			[/てきます([ねよ]?[。？！]?)$/, "てしまいました$1"],
+			[/てきます([ねよ]?[。？！]?)$/, "ていません$1"],
+			[/ていきます([ねよ]?[。？！]?)$/, "てきます$1"],
+			[/てみます([ねよ]?[。？！]?)$/, "てしまいます$1"],
+			[/てみます([ねよ]?[。？！]?)$/, "てみませんでした$1"],
+			[/ています([ねよ]?[。？！]?)$/, "ていません$1"],
+			[/ています([ねよ]?[。？！]?)$/, "ていました$1"],
+			[/ていました([ねよ]?[。？！]?)$/, "ていませんでした$1"],
+			[/てください([ねよ]?[。？！]?)$/, "ないでください$1"],
+			[/てください([ねよ]?[。？！]?)$/, "てもいいですか？"],
+			[/てください([ねよ]?[。？！]?)$/, "てはいけません。"],
+			[/ないでください([ねよ]?[。？！]?)$/, "てください$1"],
+			[/ないでください([ねよ]?[。？！]?)$/, "てもいいです$1"],
+			[/ないでください([ねよ]?[。？！]?)$/, "てしまいました$1"],
+			[/てはいけません([ねよ]?[。？！]?)$/, "てもいいです$1"],
+			[/てはいけません([ねよ]?[。？！]?)$/, "てください$1"],
+			[/てはいけません([ねよ]?[。？！]?)$/, "なくてもいいです$1"],
+			[/てもいいですか([。？！]?)$/, "てはいけませんか$1"],
+			[/てもいいですか([。？！]?)$/, "なければなりませんか$1"],
+			[/てもいいですか([。？！]?)$/, "ないでください$1"],
+			[/なければなりません([ねよ]?[。？！]?)$/, "なくてもいいです$1"],
+			[/なければなりません([ねよ]?[。？！]?)$/, "てはいけません$1"],
+			[/なければなりません([ねよ]?[。？！]?)$/, "たほうがいいです$1"],
+			[/なくてもいいです([ねよ]?[。？！]?)$/, "なければなりません$1"],
+			[/ことができます([ねよ]?[。？！]?)$/, "ことがありません$1"],
+			[/ことができます([ねよ]?[。？！]?)$/, "つもりです$1"],
+			[/ことがあります([ねよ]?[。？！]?)$/, "ことがありません$1"],
+			[/ことがあります([ねよ]?[。？！]?)$/, "かもしれません$1"],
+			[/つもりです([ねよ]?[。？！]?)$/, "つもりはありません$1"],
+			[/つもりです([ねよ]?[。？！]?)$/, "はずです$1"],
+			[/はずです([ねよ]?[。？！]?)$/, "はずがありません$1"],
+			[/はずです([ねよ]?[。？！]?)$/, "かもしれません$1"],
+			[/ようです([ねよ]?[。？！]?)$/, "ようではありません$1"],
+			[/そうです([ねよ]?[。？！]?)$/, "そうではありません$1"],
+			[/らしいです([ねよ]?[。？！]?)$/, "ではないようです$1"],
+			[/られます([ねよ]?[。？！]?)$/, "られません$1"],
+			[/られます([ねよ]?[。？！]?)$/, "られました$1"],
+			[/られます([ねよ]?[。？！]?)$/, "られますか？"],
+			[/られました([ねよ]?[。？！]?)$/, "られませんでした$1"],
+			[/られました([ねよ]?[。？！]?)$/, "させられました$1"],
+			[/させました([ねよ]?[。？！]?)$/, "させませんでした$1"],
+			[/させました([ねよ]?[。？！]?)$/, "られました$1"],
+			[/させられました([ねよ]?[。？！]?)$/, "させませんでした$1"],
+			[/られますか([。？！]?)$/, "られましたか$1"],
+			[/めますか([。？！]?)$/, "みませんか$1"],
+			[/めますか([。？！]?)$/, "まれましたか$1"],
+			[/ました([ねよ]?[。？！]?)$/, "ませんでした$1"],
+			[/ました([ねよ]?[。？！]?)$/, "ます$1"],
+			[/ました([ねよ]?[。？！]?)$/, "たいと思いました$1"],
+			[/ませんでした([ねよ]?[。？！]?)$/, "ました$1"],
+			[/ませんでした([ねよ]?[。？！]?)$/, "ません$1"],
+			[/ませんでした([ねよ]?[。？！]?)$/, "ていませんでした$1"],
+			[/ます([ねよ]?[。？！]?)$/, "ません$1"],
+			[/ます([ねよ]?[。？！]?)$/, "ました$1"],
+			[/ます([ねよ]?[。？！]?)$/, "たいです$1"],
+			[/ます([ねよ]?[。？！]?)$/, "ましょうか？"],
+			[/ません([ねよ]?[。？！]?)$/, "ます$1"],
+			[/ません([ねよ]?[。？！]?)$/, "ませんでした$1"],
+			[/ません([ねよ]?[。？！]?)$/, "ますか？"],
+			[/ましたか([。？！]?)$/, "ませんか$1"],
+			[/ましたか([。？！]?)$/, "ませんでしたか$1"],
+			[/ますか([。？！]?)$/, "ましたか$1"],
+			[/ますか([。？！]?)$/, "ませんか$1"],
+			[/ますか([。？！]?)$/, "たいですか$1"],
+			[/ませんか([。？！]?)$/, "ましょうか$1"],
+			[/ませんか([。？！]?)$/, "ましたか$1"],
+			[/ませんか([。？！]?)$/, "ますか$1"],
+			[/ましょうか([。？！]?)$/, "ませんか$1"],
+			[/ましょうか([。？！]?)$/, "ましたか$1"],
+			[/ましょうか([。？！]?)$/, "ましょう$1"],
+			[/ましょうか([。？！]?)$/, "たいですか$1"],
+			[/ましょう([ねよ]?[。？！]?)$/, "ません$1"],
+			[/ましょう([ねよ]?[。？！]?)$/, "ました$1"],
+			[/ましょう([ねよ]?[。？！]?)$/, "ましょうか？"],
+			[/ましょう([ねよ]?[。？！]?)$/, "たいです$1"],
+			[/でした([ねよ]?[。？！]?)$/, "ではありませんでした$1"],
+			[/でした([ねよ]?[。？！]?)$/, "です$1"],
+			[/でした([ねよ]?[。？！]?)$/, "でしょう$1"],
+			[/ではありません([ねよ]?[。？！]?)$/, "です$1"],
+			[/ではありません([ねよ]?[。？！]?)$/, "でした$1"],
+			[/ではありません([ねよ]?[。？！]?)$/, "かもしれません$1"],
+			[/でしょう([ねよ]?[。？！]?)$/, "ではないでしょう$1"],
+			[/でしょう([ねよ]?[。？！]?)$/, "ではありませんでした$1"],
+			[/でしょう([ねよ]?[。？！]?)$/, "かもしれません$1"],
+			[/でしょう([ねよ]?[。？！]?)$/, "でしたか？"],
+			[/です([ねよ]?[。？！]?)$/, "ではありません$1"],
+			[/です([ねよ]?[。？！]?)$/, "でした$1"],
+			[/です([ねよ]?[。？！]?)$/, "でしょう$1"],
+			[/ですか([。？！]?)$/, "でしたか$1"],
+			[/ですか([。？！]?)$/, "ではありませんか$1"],
+			[/ですか([。？！]?)$/, "でしょうか$1"],
+			[/たいです([ねよ]?[。？！]?)$/, "たくないです$1"],
+			[/たいです([ねよ]?[。？！]?)$/, "たかったです$1"],
+			[/たくないです([ねよ]?[。？！]?)$/, "たいです$1"],
+			[/たくないです([ねよ]?[。？！]?)$/, "たくなかったです$1"],
+			[/ください([ねよ]?[。？！]?)$/, "あげます$1"],
+			[/ください([ねよ]?[。？！]?)$/, "いりません$1"],
+			[/ください([ねよ]?[。？！]?)$/, "ありません$1"],
+			[/なさい([。？！]?)$/, "ません$1"],
+			[/なさい([。？！]?)$/, "ましたか？"],
+			[/なさい([。？！]?)$/, "ませんか？"],
+			[/だ([。？！]?)$/, "ではない$1"],
+			[/だ([。？！]?)$/, "だった$1"],
+			[/だ([。？！]?)$/, "だろう$1"],
+			[/た([。？！]?)$/, "なかった$1"],
+			[/た([。？！]?)$/, "ていない$1"],
+			[/た([。？！]?)$/, "るつもりだ$1"],
+			[/ない([。？！]?)$/, "た$1"],
+			[/ない([。？！]?)$/, "なかった$1"],
+			[/ない([。？！]?)$/, "るはずだ$1"],
+			[/といいなあ([。？！]?)$/, "のは無理でしょう$1"],
+			[/といいなあ([。？！]?)$/, "つもりはありません$1"],
+			[/といいなあ([。？！]?)$/, "わけがありません$1"],
+			[/しか([^。]+)ません/, "だけ$1ます"],
+			[/という(?!のは)/, "といった"],
+			[/のに/, "ので"],
+			[/ので/, "のに"],
+			[/てくれました/, "てもらいました"],
+			[/てもらいました/, "てあげました"],
+			[/られました/, "させました"],
+			[/させました/, "られました"]
+		];
+		for (const [re, rep] of jpMutators) {
+			if (re.test(plain)) {
+				const mut = plain.replace(re, rep);
+				if (mut !== plain) cands.push(mut);
+			}
+		}
+		return shuffleOptionsWithCorrect$3(plain, shuffleArray(cands), sibJp);
+	}
+	function buildMutatedSentenceVariant$3(jpWithRuby, en) {
+		const plain = stripRubyPlain$3(jpWithRuby);
+		const enStr = String(en || "").trim();
+		const flips = [
+			[/ことができます([。？！]?)$/, "ことができません$1", /\bcan\b/i, "cannot"],
+			[/ます([。]?)$/, "ませんか？", /\b(I|We)\s+/i, "Won't you / Do you "],
+			[/ました([。]?)$/, "ませんでした。", /\b(went|ate|drank|bought|studied|worked|watched|read|wrote)\b/i, "didn't $1"],
+			[/です([。]?)$/, "ではありません。", /\bis\b/i, "is not"],
+			[/てはいけません([。]?)$/, "てもいいです。", /\bmust not\b/i, "may / it is okay to"],
+			[/なければなりません([。]?)$/, "なくてもいいです。", /\bmust\b|\bhave to\b/i, "don't have to"]
+		];
+		for (const [jpRe, jpRep, enRe, enRep] of flips) {
+			if (jpRe.test(plain) && enRe.test(enStr)) {
+				const newJp = jpWithRuby.replace(jpRe, jpRep);
+				if (newJp !== jpWithRuby) {
+					let newEn = enStr.replace(enRe, enRep);
+					if (enRep.startsWith("didn't ")) {
+						const m = enStr.match(enRe);
+						const base = m && EN_PAST_TO_BASE$3[m[1].toLowerCase()];
+						if (base) newEn = enStr.replace(enRe, `didn't ${base}`);
+						else continue;
+					}
+					if (enRep.startsWith("Won't")) newEn = `Question: ${capClause$3(enStr)}?`;
+					return { jp: newJp, en: newEn };
+				}
+			}
+		}
+		return null;
+	}
+	function injectGrammarError$3(jpWithRuby) {
+		const plain = stripRubyPlain$3(jpWithRuby);
+		const syntaxTraps = [
+			[/しか([^。]+?)(?:ません|ありません|書けません|できません|いません)/, (_, mid) => `しか${mid}ます`, "「しか」must always end with a negative verb (しか〜ません), never affirmative."],
+			[/([いきしちにひみり])てはいけません/, "$1ていけません", "Missing 「は」 in prohibition form: it must be 「〜てはいけません」."],
+			[/つもりです/, "つもりだです", "Never put 「だ」 between 「つもり」 and 「です」."],
+			[/はずです/, "はずがです", "Do not insert 「が」 between 「はず」 and 「です」."],
+			[/やすいです/, "やすいだです", "Never attach 「だ」 after an い-adjective before 「です」."],
+			[/にくいです/, "にくいだです", "Never attach 「だ」 after an い-adjective before 「です」."],
+			[/静[しず]か[な]/, "静かなの", "な-adjectives before a noun take 「な」, never 「なの」."],
+			[/([あ-ん])い([。、])/, "$1いだ$2", "Never attach 「だ」 directly after an い-adjective."],
+			[/たら([、。])/, "たれば$1", "「たれば」 is ungrammatical — use either 「〜たら」 or 「〜ば」."],
+			[/って([、。きいおし])/, "いて$1", "Check て-form sound change (って vs いて)."],
+			[/ました([。？！]?)$/, "ますた$1", "Past polite form is 「〜ました」, never 「〜ますた」."],
+			[/ます([。？！]?)$/, "ますだ$1", "Never attach 「だ」 after polite 「〜ます」."],
+			[/です([。？！]?)$/, "ですだ$1", "Never attach 「だ」 after 「です」."]
+		];
+		for (const [re, rep, note] of syntaxTraps) {
+			if (re.test(plain)) {
+				const broken = plain.replace(re, rep);
+				if (broken !== plain) {
+					return { brokenPlain: broken, correctPlain: plain, explanation: note };
+				}
+			}
+		}
+		return null;
+	}
+	function buildTenQuestionsForRule$3(rule, allRules) {
+		const cleanPattern = formatCleanPattern$3(rule.pattern);
+		const special = SPECIAL_RULE_QUIZ$3[rule.id];
+		const quizOpts = special ? [special.correctOpt, ...special.wrongOpts] : Array.isArray(rule.quiz?.options) && rule.quiz.options.length > 0 ? rule.quiz.options : [cleanPattern];
+		const safeCorrectIdx = special ? 0 : rule.quiz?.correctIndex >= 0 && rule.quiz.correctIndex < quizOpts.length ? rule.quiz.correctIndex : 0;
+		const correctOpt = quizOpts[safeCorrectIdx];
+		const wrongOpts = quizOpts.filter((_, idx) => idx !== safeCorrectIdx);
+		const basePrompt = special ? special.prompt : rule.quiz.prompt;
+		const basePromptEn = special ? special.promptEn : rule.quiz.promptEn;
+		const ex0 = rule.examples?.[0] || { jp: basePrompt, romaji: rule.romaji, en: basePromptEn };
+		const ex1 = rule.examples?.[1] || ex0;
+		const baseExplanation = rule.quiz?.explanation || `${cleanPattern} (${rule.romaji}) — ${rule.formation}. ${rule.explanation}`;
+		const crossMatched = [];
+		for (const o of allRules) {
+			if (o.id === rule.id) continue;
+			for (const ex of o.examples || []) {
+				const p = stripRubyPlain$3(ex.jp);
+				if (correctOpt.length >= 2 && ex.jp.includes(correctOpt) && stripRubyPlain$3(ex0.jp) !== p && stripRubyPlain$3(ex1.jp) !== p) {
+					crossMatched.push(ex);
+				}
+			}
+		}
+		const altFromCross = crossMatched[0] || null;
+		const completedBase = { jp: replaceQuizBlank$3(basePrompt, correctOpt), en: basePromptEn, romaji: rule.romaji };
+		const mutatedVariant = buildMutatedSentenceVariant$3(completedBase.jp, completedBase.en) || buildMutatedSentenceVariant$3(ex0.jp, ex0.en);
+		const sentenceThree = altFromCross || mutatedVariant || completedBase;
+		const sameCategory = shuffleArray(allRules.filter((o) => o.id !== rule.id && o.category === rule.category));
+		const sameLevel = shuffleArray(allRules.filter((o) => o.id !== rule.id && o.level === rule.level && o.category !== rule.category));
+		const randomSiblings = [...sameCategory, ...sameLevel];
+		const siblingEn = randomSiblings.flatMap((o) => [o.examples?.[0]?.en, o.examples?.[1]?.en, o.quiz?.promptEn]).filter(Boolean);
+		const siblingJp = randomSiblings.flatMap((o) => [stripRubyPlain$3(o.examples?.[0]?.jp), stripRubyPlain$3(o.examples?.[1]?.jp)]).filter(Boolean);
+		const s0 = extractSentenceSlots$3(ex0.jp, correctOpt, wrongOpts);
+		const s1 = extractSentenceSlots$3(ex1.jp, correctOpt, wrongOpts);
+		const s3 = extractSentenceSlots$3(sentenceThree.jp, correctOpt, wrongOpts);
+		const allSlots = [...s0, ...s1, ...s3];
+		const slotA = s0[0] || s1[0];
+		const slotB = s1.find((s) => s.kind !== slotA?.kind || s.answer !== slotA?.answer) || s1[0] || s0[1] || slotA;
+		const slotC = s3.find((s) => s.maskedJp !== slotA?.maskedJp && s.maskedJp !== slotB?.maskedJp) || allSlots.find((s) => s.maskedJp !== slotA?.maskedJp && s.maskedJp !== slotB?.maskedJp) || s0[1] || s1[1] || slotA;
+		const slotErr = allSlots.find((s) => s.errorWrongs.length >= 2 && s.kind !== "copula") || allSlots.find((s) => s.errorWrongs.length >= 2) || slotA;
+		const out = [];
+		// 1. Fill in the Blanks #1 (Official rule prompt — harder gapped/pure Japanese clue)
+		{
+			const mc = shuffleOptionsWithCorrect$3(correctOpt, wrongOpts, PARTICLE_POOL$3);
+			const showGapped = wrongOpts.some((w) => w.length >= 2);
+			out.push({
+				rule,
+				questionType: "fill-blank",
+				typeLabel: "Fill in the Blanks",
+				promptHeader: "Fill in the blank with the most accurate Japanese grammar:",
+				promptJp: basePrompt,
+				promptText: showGapped ? `Meaning clue: ${basePromptEn}` : "",
+				options: mc.options,
+				correctIndex: mc.correctIndex,
+				optionsAreEnglish: false,
+				explanation: `${stripRubyPlain$3(replaceQuizBlank$3(basePrompt, correctOpt))} — "${basePromptEn}". (${baseExplanation})`
+			});
+		}
+		// 2-4. Fill in the Blanks #2, #3, #4 (Distinct high-priority slots across sentences)
+		[slotA, slotB, slotC].forEach((sl, idx) => {
+			const exObj = s0.includes(sl) ? ex0 : s1.includes(sl) ? ex1 : sentenceThree;
+			const mc = shuffleOptionsWithCorrect$3(sl.answer, sl.blankWrongs, PARTICLE_POOL$3);
+			const hideSpoilerEn = sl.kind === "particle" || sl.kind === "conn";
+			out.push({
+				rule,
+				questionType: "fill-blank",
+				typeLabel: "Fill in the Blanks",
+				promptHeader: idx === 2 ? "Grammar Contrast · Pick the exact particle or form:" : "Fill in the blank to complete this sentence:",
+				promptJp: sl.maskedJp,
+				promptText: hideSpoilerEn ? "Choose the grammatically natural fit (meaning shown after answering)." : exObj.en,
+				options: mc.options,
+				correctIndex: mc.correctIndex,
+				optionsAreEnglish: false,
+				explanation: `${sl.fullPlain} — "${exObj.en}". (${baseExplanation})`
+			});
+		});
+		// 5. Translation #1 (Example 1: JP -> EN with minimal-pair grammar nuances)
+		{
+			const mc = buildEnglishContrastDistractors$3(ex0.en, siblingEn);
+			out.push({
+				rule,
+				questionType: "translation",
+				typeLabel: "Translation",
+				promptHeader: "Translation (JP → EN) · Watch tense, polarity & grammar nuance:",
+				promptJp: ex0.jp,
+				promptText: "",
+				options: mc.options,
+				correctIndex: mc.correctIndex,
+				optionsAreEnglish: true,
+				explanation: `"${stripRubyPlain$3(ex0.jp)}" means: "${ex0.en}". (${ex0.romaji})`
+			});
+		}
+		// 6. Translation #2 (Example 2: EN -> JP with 4 identical-vocab Japanese grammar traps)
+		{
+			const mc = buildJapaneseContrastDistractors$3(ex1.jp, correctOpt, wrongOpts, siblingJp);
+			out.push({
+				rule,
+				questionType: "translation",
+				typeLabel: "Translation",
+				promptHeader: "Translation (EN → JP) · Spot the exact Japanese grammar:",
+				promptJp: null,
+				promptText: ex1.en,
+				options: mc.options,
+				correctIndex: mc.correctIndex,
+				optionsAreEnglish: false,
+				explanation: `Exact translation: ${stripRubyPlain$3(ex1.jp)} (${ex1.romaji}).`
+			});
+		}
+		// 7. Translation #3 (Sentence 3: JP -> EN minimal-pair nuance check)
+		{
+			const mc = buildEnglishContrastDistractors$3(sentenceThree.en, siblingEn);
+			out.push({
+				rule,
+				questionType: "translation",
+				typeLabel: "Translation",
+				promptHeader: "Translation (JP → EN) · Distinguish the exact meaning:",
+				promptJp: sentenceThree.jp,
+				promptText: "",
+				options: mc.options,
+				correctIndex: mc.correctIndex,
+				optionsAreEnglish: true,
+				explanation: `"${stripRubyPlain$3(sentenceThree.jp)}" means: "${sentenceThree.en}".`
+			});
+		}
+		// 8. Sentence Correction #1 (Pick the ONLY grammatically CORRECT sentence — no English giveaway)
+		{
+			const correctSentence = stripRubyPlain$3(replaceQuizBlank$3(basePrompt, correctOpt));
+			const badSentences = wrongOpts.map((w) => stripRubyPlain$3(replaceQuizBlank$3(basePrompt, w)));
+			const mc = shuffleOptionsWithCorrect$3(correctSentence, badSentences, siblingJp);
+			out.push({
+				rule,
+				questionType: "sentence-correction",
+				typeLabel: "Sentence Correction",
+				promptHeader: "Sentence Correction · Pick the ONLY grammatically correct Japanese sentence:",
+				promptJp: null,
+				promptText: `Target grammar check (${rule.level} · ${cleanPattern})`,
+				options: mc.options,
+				correctIndex: mc.correctIndex,
+				optionsAreEnglish: false,
+				explanation: `Correct sentence: ${correctSentence} ("${basePromptEn}"). ${baseExplanation}`
+			});
+		}
+		// 9. Sentence Correction #2 (Hard Error Verification: Pick the ONLY sentence with a grammar MISTAKE)
+		{
+			const targetSource = s1.length > 0 ? ex1.jp : ex0.jp;
+			const injected = injectGrammarError$3(targetSource);
+			if (injected) {
+				const validSet = [
+					stripRubyPlain$3(completedBase.jp),
+					stripRubyPlain$3(ex0.jp),
+					stripRubyPlain$3(ex1.jp),
+					...siblingJp
+				].filter((s) => s && s !== injected.correctPlain);
+				const mc = shuffleOptionsWithCorrect$3(injected.brokenPlain, validSet, siblingJp);
+				out.push({
+					rule,
+					questionType: "sentence-correction",
+					typeLabel: "Sentence Correction",
+					promptHeader: "Sentence Correction (Hard) · Which sentence contains a GRAMMAR ERROR?",
+					promptJp: null,
+					promptText: "Three sentences are grammatically natural. Pick the ONE sentence with a mistake:",
+					options: mc.options,
+					correctIndex: mc.correctIndex,
+					optionsAreEnglish: false,
+					explanation: `Broken: 「${injected.brokenPlain}」 → Correct: 「${injected.correctPlain}」. ${injected.explanation}`
+				});
+			} else {
+				const altBad = shuffleArray(wrongOpts)[0] || "？";
+				const brokenPrompt = replaceQuizBlank$3(basePrompt, `【✕ ${altBad}】`);
+				const mc = shuffleOptionsWithCorrect$3(correctOpt, wrongOpts.filter((w) => w !== altBad), PARTICLE_POOL$3.filter((p) => p !== altBad));
+				out.push({
+					rule,
+					questionType: "sentence-correction",
+					typeLabel: "Sentence Correction",
+					promptHeader: "Sentence Correction · Replace the wrong part【✕ …】to fix the sentence:",
+					promptJp: brokenPrompt,
+					promptText: `Intended meaning: ${basePromptEn}`,
+					options: mc.options,
+					correctIndex: mc.correctIndex,
+					optionsAreEnglish: false,
+					explanation: `Replace【✕ ${altBad}】with "${correctOpt}". (${baseExplanation})`
+				});
+			}
+		}
+		// 10. Sentence Correction #3 (Fix the marked mistake 【✕ …】 — bad option excluded from choices!)
+		{
+			const errPool = shuffleArray(slotErr.errorWrongs.filter((w) => w && w !== slotErr.answer));
+			const chosenBad = errPool[0] || PARTICLE_POOL$3.find((p) => p !== slotErr.answer) || "？";
+			const brokenExample = slotErr.maskedJp.replace("（　　）", `【✕ ${chosenBad}】`);
+			const exObj = s0.includes(slotErr) ? ex0 : s1.includes(slotErr) ? ex1 : sentenceThree;
+			const cleanChoices = [...slotErr.blankWrongs, ...errPool.slice(1)].filter((w) => w !== chosenBad && w !== slotErr.answer);
+			const mc = shuffleOptionsWithCorrect$3(slotErr.answer, cleanChoices, PARTICLE_POOL$3.filter((p) => p !== chosenBad));
+			out.push({
+				rule,
+				questionType: "sentence-correction",
+				typeLabel: "Sentence Correction",
+				promptHeader: "Sentence Correction · Replace【✕ …】with the correct grammar form:",
+				promptJp: brokenExample,
+				promptText: `Intended meaning: ${exObj.en}`,
+				options: mc.options,
+				correctIndex: mc.correctIndex,
+				optionsAreEnglish: false,
+				explanation: `Replace【✕ ${chosenBad}】with "${slotErr.answer}" → ${slotErr.fullPlain}.`
+			});
+		}
+		return shuffleArray(out);
+	}
 	var PracticeQuiz = ({ rules, progress, selectedPracticeRuleIds = [], showFurigana, explanationLang, onChangeExplanationLang, onToggleFurigana, onToggleMastered, onToggleBookmark, onRecordPractice, onCompleteSession, initialScope = "ALL", initialCategory = "ALL", initialAutoStart = false }) => {
 		const [scope, setScope] = (0, import_react.useState)(initialScope);
 		const [category, setCategory] = (0, import_react.useState)(initialCategory);
 		const [customRuleIds, setCustomRuleIds] = (0, import_react.useState)([]);
 		const [rulePickerOpen, setRulePickerOpen] = (0, import_react.useState)(false);
-		const [mode, setMode] = (0, import_react.useState)("fill-blank");
+		const [mode, setMode] = (0, import_react.useState)("mixed");
 		const [questionCount, setQuestionCount] = (0, import_react.useState)(10);
+		const [inlineSearch, setInlineSearch] = (0, import_react.useState)("");
+		const [inlineLevel, setInlineLevel] = (0, import_react.useState)("ALL");
+		const [inlineHighlightTop, setInlineHighlightTop] = (0, import_react.useState)(false);
+		const inlineSectionRef = (0, import_react.useRef)(null);
+		const inlineListRef = (0, import_react.useRef)(null);
 		const [sessionState, setSessionState] = (0, import_react.useState)("setup");
 		const [questions, setQuestions] = (0, import_react.useState)([]);
 		const [currentIdx, setCurrentIdx] = (0, import_react.useState)(0);
@@ -28240,6 +29061,42 @@ html.dark .bs-seg-btn {
 		const [currentStreak, setCurrentStreak] = (0, import_react.useState)(0);
 		const [sessionBestStreak, setSessionBestStreak] = (0, import_react.useState)(0);
 		const [showHint, setShowHint] = (0, import_react.useState)(false);
+		const n5Rules = (0, import_react.useMemo)(() => rules.filter((r) => r.level === "N5"), [rules]);
+		const n4Rules = (0, import_react.useMemo)(() => rules.filter((r) => r.level === "N4"), [rules]);
+		const customSelectedRules = (0, import_react.useMemo)(() => {
+			if (customRuleIds.length === 0) return [];
+			const idSet = new Set(customRuleIds);
+			return rules.filter((r) => idSet.has(r.id));
+		}, [rules, customRuleIds]);
+		const inlineFilteredRules = (0, import_react.useMemo)(() => {
+			const q = inlineSearch.trim().toLowerCase();
+			return rules.filter((r) => {
+				if (inlineLevel !== "ALL" && r.level !== inlineLevel) return false;
+				if (!q) return true;
+				return r.pattern.toLowerCase().includes(q) || r.kana.toLowerCase().includes(q) || r.romaji.toLowerCase().includes(q) || r.meaning.toLowerCase().includes(q) || r.meaningUr && r.meaningUr.toLowerCase().includes(q) || r.meaningSd && r.meaningSd.toLowerCase().includes(q) || r.category.toLowerCase().includes(q) || `${r.level.toLowerCase()} ${r.lessonNumber}`.includes(q);
+			});
+		}, [
+			rules,
+			inlineSearch,
+			inlineLevel
+		]);
+		const handleInlineSearchSubmit = (0, import_react.useCallback)((e) => {
+			if (e && e.preventDefault) e.preventDefault();
+			if (inlineSectionRef.current) {
+				inlineSectionRef.current.scrollIntoView({
+					behavior: "smooth",
+					block: "start"
+				});
+			}
+			if (inlineListRef.current) {
+				inlineListRef.current.scrollTo({
+					top: 0,
+					behavior: "smooth"
+				});
+			}
+			setInlineHighlightTop(true);
+			window.setTimeout(() => setInlineHighlightTop(false), 1200);
+		}, []);
 		const pool = (0, import_react.useMemo)(() => {
 			return rules.filter((r) => {
 				if (scope === "CUSTOM") return customRuleIds.includes(r.id);
@@ -28261,30 +29118,23 @@ html.dark .bs-seg-btn {
 			progress.masteredIds
 		]);
 		const buildQuestions = (0, import_react.useCallback)((sourceRules, count, quizMode) => {
-			return shuffleArray(sourceRules).slice(0, count === 0 ? sourceRules.length : Math.min(count, sourceRules.length)).map((rule) => {
-				if (quizMode === "fill-blank") return {
-					rule,
-					promptJp: rule.quiz.prompt,
-					promptText: rule.quiz.promptEn,
-					options: [...rule.quiz.options],
-					correctIndex: rule.quiz.correctIndex,
-					explanation: rule.quiz.explanation
-				};
-				const rawOptions = shuffleArray([rule, ...shuffleArray(rules.filter((other) => other.id !== rule.id && other.level === rule.level)).slice(0, 3)]);
-				const correctIndex = rawOptions.findIndex((o) => o.id === rule.id);
-				return {
-					rule,
-					promptText: rule.meaning,
-					options: rawOptions.map((o) => formatCleanPattern$3(o.pattern)),
-					correctIndex,
-					explanation: `${formatCleanPattern$3(rule.pattern)} (${rule.romaji}) — ${rule.formation}. ${rule.explanation}`
-				};
+			const allGenerated = shuffleArray(sourceRules).flatMap((rule) => {
+				const ten = buildTenQuestionsForRule$3(rule, rules);
+				if (quizMode === "mixed") return ten;
+				const filteredByMode = ten.filter((item) => item.questionType === quizMode);
+				return filteredByMode.length > 0 ? filteredByMode : ten;
 			});
+			const finalShuffled = shuffleArray(allGenerated);
+			if (count === 0) return finalShuffled;
+			return finalShuffled.slice(0, Math.min(count, finalShuffled.length));
 		}, [rules]);
-		const startSession = (0, import_react.useCallback)((customPool, customCount) => {
+		const startSession = (0, import_react.useCallback)((customPool, customCount, scopeOverride, modeOverride) => {
+			const effectiveScope = scopeOverride ?? scope;
+			const effectiveMode = modeOverride ?? mode;
 			const targetPool = customPool ?? pool;
 			if (targetPool.length === 0) return;
-			const built = buildQuestions(targetPool, customCount ?? questionCount, mode);
+			const resolvedCount = customCount !== undefined ? customCount : effectiveScope === "CUSTOM" ? 0 : questionCount;
+			const built = buildQuestions(targetPool, resolvedCount, effectiveMode);
 			setQuestions(built);
 			setCurrentIdx(0);
 			setSelectedOption(null);
@@ -28295,9 +29145,23 @@ html.dark .bs-seg-btn {
 			setSessionState("active");
 		}, [
 			pool,
+			scope,
 			buildQuestions,
 			questionCount,
 			mode
+		]);
+		const launchQuickScope = (0, import_react.useCallback)((targetScope) => {
+			setScope(targetScope);
+			setCategory("ALL");
+			const targetRules = targetScope === "N5" ? n5Rules : targetScope === "N4" ? n4Rules : rules;
+			startSession(targetRules, questionCount, targetScope, mode);
+		}, [
+			n5Rules,
+			n4Rules,
+			rules,
+			questionCount,
+			mode,
+			startSession
 		]);
 		(0, import_react.useEffect)(() => {
 			setScope(initialScope);
@@ -28313,7 +29177,7 @@ html.dark .bs-seg-btn {
 					return true;
 				});
 				if (filtered.length > 0) {
-					const built = buildQuestions(filtered, Math.min(15, filtered.length), mode);
+					const built = buildQuestions(filtered, filtered.length <= 3 ? 0 : Math.min(20, filtered.length * 10), mode);
 					setQuestions(built);
 					setCurrentIdx(0);
 					setSelectedOption(null);
@@ -28396,6 +29260,7 @@ html.dark .bs-seg-btn {
 			handleSelectAnswer,
 			handleNext
 		]);
+		const scopeLabel = scope === "CUSTOM" ? `Customized · ${customSelectedRules.length} ${customSelectedRules.length === 1 ? "Rule" : "Rules"}` : scope === "N5" ? "JLPT N5 Only" : scope === "N4" ? "JLPT N4 Only" : scope === "MY_PRACTICE" ? "My Practice" : scope === "BOOKMARKED" ? "Bookmarked" : scope === "UNMASTERED" ? "Not Mastered" : "All (N5 & N4)";
 		if (sessionState === "setup") return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "mx-auto max-w-[940px] px-4 py-8 sm:px-6 lg:px-8",
 			children: [
@@ -28404,7 +29269,7 @@ html.dark .bs-seg-btn {
 					children: [
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 							className: "text-xs font-medium studio-muted",
-							children: "JLPT Grammar Drills · Instant Rule Feedback"
+							children: "JLPT Grammar Drills · 10 Randomized Multi-Format MCQs Per Rule"
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
 							className: "mt-1.5 font-[var(--font-display)] text-3xl font-semibold tracking-tight studio-text",
@@ -28412,7 +29277,289 @@ html.dark .bs-seg-btn {
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 							className: "mt-2 text-sm studio-muted",
-							children: "Test your command of JLPT N5 and N4 grammar in sentence context or pattern recognition drills."
+							children: "Search any grammar card below to jump straight to its list and launch 10 randomized Fill in the Blanks, Translation, and Sentence Correction MCQs."
+						})
+					]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "mt-6 grid grid-cols-1 gap-3.5 sm:grid-cols-3",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: () => launchQuickScope("N5"),
+							className: "cursor-pointer studio-tile studio-tile-interactive rounded-2xl p-4 text-left transition-transform hover:-translate-y-0.5",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-center justify-between gap-2",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-xs font-bold uppercase tracking-wider studio-n5",
+											children: "JLPT N5"
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+											className: "font-[var(--font-mono)] text-xs studio-muted tabular-nums",
+											children: [n5Rules.length * 10, " Qs"]
+										})
+									]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "mt-1.5 font-[var(--font-display)] text-lg font-semibold studio-text",
+									children: "Start N5 Quiz"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+									className: "mt-1 text-xs studio-muted",
+									children: "Randomized N5 mix across Fill in the Blanks, Translation & Sentence Correction."
+								})
+							]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: () => launchQuickScope("N4"),
+							className: "cursor-pointer studio-tile studio-tile-interactive rounded-2xl p-4 text-left transition-transform hover:-translate-y-0.5",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-center justify-between gap-2",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-xs font-bold uppercase tracking-wider studio-n4",
+											children: "JLPT N4"
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+											className: "font-[var(--font-mono)] text-xs studio-muted tabular-nums",
+											children: [n4Rules.length * 10, " Qs"]
+										})
+									]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "mt-1.5 font-[var(--font-display)] text-lg font-semibold studio-text",
+									children: "Start N4 Quiz"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+									className: "mt-1 text-xs studio-muted",
+									children: "Randomized N4 mix across Fill in the Blanks, Translation & Sentence Correction."
+								})
+							]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: () => setRulePickerOpen(true),
+							className: `cursor-pointer rounded-2xl p-4 text-left transition-transform hover:-translate-y-0.5 ${scope === "CUSTOM" && customRuleIds.length > 0 ? "studio-tile-selected" : "studio-tile studio-tile-interactive"}`,
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-center justify-between gap-2",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-xs font-bold uppercase tracking-wider studio-link",
+											children: "Customized"
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+											className: "font-[var(--font-mono)] text-xs studio-muted tabular-nums",
+											children: [customRuleIds.length, " picked (", customRuleIds.length * 10, " Qs)"]
+										})
+									]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "mt-1.5 font-[var(--font-display)] text-lg font-semibold studio-text",
+									children: "Select Custom Rules"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+									className: "mt-1 text-xs studio-muted",
+									children: "Pick any N5/N4 cards — 10 randomized quizzes generated per rule."
+								})
+							]
+						})
+					]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "studio-card mt-6 rounded-3xl p-5 sm:p-6",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex flex-wrap items-center justify-between gap-2",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+											className: "font-[var(--font-display)] text-lg font-semibold studio-text",
+											children: "Search Grammar Card & Jump to Rule List"
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+											className: "text-xs studio-muted",
+											children: "Click Search to scroll straight to matching rule cards. Every card includes 10 fresh randomized quizzes."
+										})
+									]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "studio-well inline-flex items-center gap-1 rounded-xl p-1",
+									children: [
+										{
+											id: "ALL",
+											label: `All (${rules.length})`
+										},
+										{
+											id: "N5",
+											label: `N5 (${n5Rules.length})`
+										},
+										{
+											id: "N4",
+											label: `N4 (${n4Rules.length})`
+										}
+									].map((lvl) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: () => setInlineLevel(lvl.id),
+										className: `cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium transition-all whitespace-nowrap ${inlineLevel === lvl.id ? "studio-pill-active" : "studio-pill-idle"}`,
+										children: lvl.label
+									}, lvl.id))
+								})
+							]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
+							onSubmit: handleInlineSearchSubmit,
+							className: "mt-4 flex flex-col gap-2 sm:flex-row sm:items-center",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "relative flex-1",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Search, { className: "pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 studio-subtle" }),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+											type: "text",
+											value: inlineSearch,
+											onChange: (e) => setInlineSearch(e.target.value),
+											placeholder: "Search card pattern, kana, romaji (e.g. te form, yasui, kara), English, اردو, سنڌي...",
+											className: "studio-input h-11 w-full rounded-xl pl-10 pr-9 text-sm"
+										}),
+										inlineSearch && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+											type: "button",
+											onClick: () => setInlineSearch(""),
+											"aria-label": "Clear rule search",
+											className: "cursor-pointer absolute right-3 top-1/2 -translate-y-1/2 studio-subtle hover:opacity-80",
+											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-4 w-4" })
+										})
+									]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "submit",
+									className: "studio-btn-primary cursor-pointer flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition-all whitespace-nowrap",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Search, { className: "h-4 w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Search" })]
+								})
+							]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							ref: inlineSectionRef,
+							className: "mt-4 scroll-mt-4",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex flex-wrap items-center justify-between gap-2 pb-2.5 text-xs studio-muted",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+											className: "tabular-nums",
+											children: [
+												"Showing ",
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", {
+													className: "studio-text",
+													children: inlineFilteredRules.length
+												}),
+												" grammar ",
+												inlineFilteredRules.length === 1 ? "card" : "cards",
+												" (10 randomized Qs each)"
+											]
+										}),
+										customRuleIds.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+											type: "button",
+											onClick: () => {
+												const picked = rules.filter((r) => customRuleIds.includes(r.id));
+												setScope("CUSTOM");
+												if (picked.length > 0) startSession(picked, 0, "CUSTOM", mode);
+											},
+											className: "studio-btn-accent cursor-pointer rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all whitespace-nowrap",
+											children: [
+												"Quiz Checked (",
+												customRuleIds.length,
+												" × 10 = ",
+												customRuleIds.length * 10,
+												" Qs)"
+											]
+										})
+									]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									ref: inlineListRef,
+									className: "studio-well max-h-[380px] overflow-y-auto divide-y studio-divide rounded-2xl scroll-smooth",
+									children: inlineFilteredRules.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "p-8 text-center text-xs studio-subtle",
+										children: [
+											"No grammar cards match \"",
+											inlineSearch,
+											"\". Try another pattern, romaji, or level."
+										]
+									}) : inlineFilteredRules.map((rule, rIdx) => {
+										const isChecked = customRuleIds.includes(rule.id);
+										const cleanPat = formatCleanPattern$3(rule.pattern);
+										return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: `flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-all sm:flex-nowrap ${isChecked ? "studio-row-selected" : "studio-row"} ${inlineHighlightTop && rIdx === 0 ? "ring-2 ring-inset ring-amber-400/75" : ""}`,
+											children: [
+												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+													type: "button",
+													onClick: () => {
+														setCustomRuleIds((prev) => {
+															const next = prev.includes(rule.id) ? prev.filter((id) => id !== rule.id) : [...prev, rule.id];
+															if (next.length > 0) setScope("CUSTOM");
+															else if (scope === "CUSTOM") setScope("ALL");
+															return next;
+														});
+													},
+													className: "cursor-pointer flex min-w-0 flex-1 items-center gap-3 text-left",
+													children: [
+														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+															className: `flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${isChecked ? "studio-checkbox-checked" : "studio-checkbox-idle"}`,
+															children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, { className: "h-3.5 w-3.5" })
+														}),
+														/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+															className: "min-w-0 flex-1",
+															children: [
+																/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+																	className: "flex flex-wrap items-baseline gap-2",
+																	children: [
+																		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+																			className: `text-[11px] font-semibold tabular-nums ${rule.level === "N5" ? "studio-n5" : "studio-n4"}`,
+																			children: [
+																				rule.level,
+																				" · L",
+																				String(rule.lessonNumber).padStart(2, "0")
+																			]
+																		}),
+																		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+																			className: "font-[var(--font-jp)] text-sm font-bold studio-text",
+																			children: cleanPat
+																		}),
+																		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+																			className: "font-[var(--font-mono)] text-[11px] studio-subtle",
+																			children: rule.romaji
+																		})
+																	]
+																}),
+																/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+																	className: "truncate text-xs studio-muted",
+																	children: rule.meaning
+																})
+															]
+														})
+													]
+												}),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+													type: "button",
+													onClick: () => {
+														setCustomRuleIds([rule.id]);
+														setScope("CUSTOM");
+														startSession([rule], 0, "CUSTOM", "mixed");
+													},
+													className: "studio-btn-secondary cursor-pointer shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold studio-link transition-all whitespace-nowrap",
+													children: "Start 10-Quiz"
+												})
+											]
+										}, rule.id);
+									})
+								})
+							]
 						})
 					]
 				}),
@@ -28460,37 +29607,47 @@ html.dark .bs-seg-btn {
 									type: "button",
 									onClick: () => setRulePickerOpen(true),
 									className: `sm:col-span-2 cursor-pointer flex h-10 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-medium transition-all whitespace-nowrap truncate ${scope === "CUSTOM" ? "studio-tile-selected studio-text font-semibold" : "studio-tile studio-tile-interactive studio-link"}`,
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Search, { className: "h-3.5 w-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: scope === "CUSTOM" && customRuleIds.length > 0 ? `Custom Selection (${customRuleIds.length})` : "Search & Pick Custom Rules" })]
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Search, { className: "h-3.5 w-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: scope === "CUSTOM" && customRuleIds.length > 0 ? `Customized Selection (${customRuleIds.length} rules · ${customRuleIds.length * 10} Qs)` : "Customized: Search & Select Rules" })]
 								})]
 							})] }),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
 								className: "block text-xs font-semibold studio-muted",
-								children: "Question Style"
+								children: "MCQ Pattern (10 Questions Per Rule)"
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "mt-2.5 flex flex-col gap-2",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-									type: "button",
-									onClick: () => setMode("fill-blank"),
-									className: `cursor-pointer rounded-2xl px-3.5 py-2.5 text-left transition-all ${mode === "fill-blank" ? "studio-tile-selected studio-text" : "studio-tile studio-tile-interactive studio-muted"}`,
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-										className: "text-xs font-semibold studio-text",
-										children: "Fill in the Blank (JLPT Exam Style)"
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-										className: "mt-0.5 text-xs studio-muted",
-										children: "Complete authentic Japanese sentences with the right grammar particle or conjugation."
-									})]
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-									type: "button",
-									onClick: () => setMode("pattern-match"),
-									className: `cursor-pointer rounded-2xl px-3.5 py-2.5 text-left transition-all ${mode === "pattern-match" ? "studio-tile-selected studio-text" : "studio-tile studio-tile-interactive studio-muted"}`,
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-										className: "text-xs font-semibold studio-text",
-										children: "Meaning to Pattern Match"
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-										className: "mt-0.5 text-xs studio-muted",
-										children: "Match an English grammar meaning to its Japanese grammar pattern."
-									})]
-								})]
+								className: "mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										type: "button",
+										onClick: () => setMode("mixed"),
+										className: `sm:col-span-3 cursor-pointer rounded-2xl px-3.5 py-2.5 text-left transition-all ${mode === "mixed" ? "studio-tile-selected studio-text" : "studio-tile studio-tile-interactive studio-muted"}`,
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+											className: "text-xs font-semibold studio-text",
+											children: "Random Mix (All 3 Patterns · 10 Qs/Rule)"
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+											className: "mt-0.5 text-[11px] studio-muted",
+											children: "4 Fill in the Blanks + 3 Translation + 3 Sentence Correction — shuffled every time."
+										})]
+									}),
+									[
+										{
+											id: "fill-blank",
+											title: "Fill in the Blanks"
+										},
+										{
+											id: "translation",
+											title: "Translation"
+										},
+										{
+											id: "sentence-correction",
+											title: "Sentence Correction"
+										}
+									].map((st) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: () => setMode(st.id),
+										className: `cursor-pointer h-10 rounded-xl px-3 text-center text-xs font-semibold transition-all truncate ${mode === st.id ? "studio-tile-selected studio-text" : "studio-tile studio-tile-interactive studio-muted"}`,
+										children: st.title
+									}, st.id))
+								]
 							})] }),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
 								htmlFor: "quiz-category",
@@ -28498,9 +29655,10 @@ html.dark .bs-seg-btn {
 								children: "Grammar Category"
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
 								id: "quiz-category",
+								disabled: scope === "CUSTOM",
 								value: category,
 								onChange: (e) => setCategory(e.target.value),
-								className: "studio-input mt-2.5 h-10 w-full rounded-xl px-3 text-sm",
+								className: "studio-input mt-2.5 h-10 w-full rounded-xl px-3 text-sm disabled:opacity-50",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
 									value: "ALL",
 									children: "All Categories"
@@ -28522,10 +29680,69 @@ html.dark .bs-seg-btn {
 								].map((cnt) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 									type: "button",
 									onClick: () => setQuestionCount(cnt),
-									className: `cursor-pointer h-10 rounded-xl text-xs font-medium tabular-nums transition-all ${questionCount === cnt ? "studio-tile-selected studio-text font-semibold" : "studio-tile studio-tile-interactive studio-muted"}`,
-									children: cnt === 0 ? "All" : `${cnt} Qs`
+									className: `cursor-pointer h-10 rounded-xl text-xs font-medium tabular-nums transition-all ${(scope === "CUSTOM" && cnt === 0) || (scope !== "CUSTOM" && questionCount === cnt) ? "studio-tile-selected studio-text font-semibold" : "studio-tile studio-tile-interactive studio-muted"}`,
+									children: cnt === 0 ? "10 / Rule" : `${cnt} Qs`
 								}, cnt))
 							})] })
+						]
+					}), customSelectedRules.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "studio-well mt-5 rounded-2xl p-3.5",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex flex-wrap items-center justify-between gap-2",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "text-xs font-semibold studio-text",
+										children: [
+											"Custom Rules Selected (",
+											customSelectedRules.length,
+											" × 10 = ",
+											customSelectedRules.length * 10,
+											" random Qs)"
+										]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "flex items-center gap-2",
+										children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+												type: "button",
+												onClick: () => setRulePickerOpen(true),
+												className: "cursor-pointer text-xs font-medium studio-link hover:underline",
+												children: "Change Rules"
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+												type: "button",
+												onClick: () => {
+													setCustomRuleIds([]);
+													if (scope === "CUSTOM") setScope("ALL");
+												},
+												className: "cursor-pointer text-xs font-medium studio-error-text hover:underline",
+												children: "Clear"
+											})
+										]
+									})
+								]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: "mt-2.5 flex flex-wrap gap-1.5",
+								children: customSelectedRules.map((rule) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									onClick: () => setCustomRuleIds((prev) => prev.filter((id) => id !== rule.id)),
+									title: "Remove from custom quiz",
+									className: "studio-tile cursor-pointer inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs studio-text",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: `font-bold ${rule.level === "N5" ? "studio-n5" : "studio-n4"}`,
+											children: rule.level
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "font-[var(--font-jp)] font-semibold",
+											children: formatCleanPattern$3(rule.pattern)
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-3 w-3 studio-subtle" })
+									]
+								}, rule.id))
+							})
 						]
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "mt-6 flex flex-col gap-4 border-t studio-border pt-5 sm:flex-row sm:items-center sm:justify-between",
@@ -28537,17 +29754,23 @@ html.dark .bs-seg-btn {
 									children: pool.length
 								}),
 								" ",
-								"matching grammar rules ready for practice"
+								"grammar ",
+								pool.length === 1 ? "rule" : "rules",
+								" (",
+								pool.length * 10,
+								" randomized Qs available · ",
+								scopeLabel,
+								")"
 							] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 								className: "studio-error-text font-medium",
-								children: "No rules match this filter combination. Try another pool or category."
+								children: scope === "CUSTOM" ? "No custom rules selected yet — search cards above or click Select Custom Rules." : "No rules match this filter combination. Try another pool or category."
 							})
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 							type: "button",
 							disabled: pool.length === 0,
-							onClick: () => startSession(),
+							onClick: () => startSession(pool, scope === "CUSTOM" ? 0 : questionCount, scope, mode),
 							className: "cursor-pointer studio-btn-primary flex h-11 items-center justify-center gap-2 rounded-xl px-6 text-sm font-medium transition-all disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap shrink-0",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Begin Quiz Session" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronRight, { className: "h-4 w-4" })]
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: scope === "CUSTOM" ? `Start Custom Quiz (${pool.length * 10} Qs)` : "Begin Quiz Session" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronRight, { className: "h-4 w-4" })]
 						})]
 					})]
 				}),
@@ -28556,16 +29779,21 @@ html.dark .bs-seg-btn {
 					rules,
 					progress,
 					selectedRuleIds: customRuleIds,
+					confirmLabel: "Start 10-Quiz / Rule",
+					singleActionLabel: "10 Qs This Rule",
 					onClose: () => setRulePickerOpen(false),
 					onApplySingleRule: (ruleId) => {
 						const single = rules.filter((r) => r.id === ruleId);
 						setCustomRuleIds([ruleId]);
 						setScope("CUSTOM");
-						if (single.length > 0) startSession(single, 1);
+						if (single.length > 0) startSession(single, 0, "CUSTOM", mode);
 					},
 					onApplySelectedRules: (ids) => {
+						const idSet = new Set(ids);
+						const picked = rules.filter((r) => idSet.has(r.id));
 						setCustomRuleIds(ids);
 						setScope("CUSTOM");
+						if (picked.length > 0) startSession(picked, 0, "CUSTOM", mode);
 					}
 				})
 			]
@@ -28573,7 +29801,7 @@ html.dark .bs-seg-btn {
 		if (sessionState === "summary") {
 			const correctTotal = answers.filter((a) => a.isCorrect).length;
 			const accuracy = answers.length > 0 ? Math.round(correctTotal / answers.length * 100) : 0;
-			const missedIds = answers.filter((a) => !a.isCorrect).map((a) => a.ruleId);
+			const missedIds = Array.from(/* @__PURE__ */ new Set(answers.filter((a) => !a.isCorrect).map((a) => a.ruleId)));
 			const missedRules = rules.filter((r) => missedIds.includes(r.id));
 			return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 				className: "mx-auto max-w-[820px] px-4 py-8 sm:px-6 lg:px-8",
@@ -28631,9 +29859,9 @@ html.dark .bs-seg-btn {
 									]
 								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 									type: "button",
-									onClick: () => startSession(missedRules, missedRules.length),
+									onClick: () => startSession(missedRules, 0, "CUSTOM", mode),
 									className: "cursor-pointer studio-btn-accent flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium transition-all",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(RotateCcw, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Retry Missed Rules" })]
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(RotateCcw, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Retry Missed Rules (10 Qs Each)" })]
 								})]
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 								className: "studio-divide mt-3 divide-y",
@@ -28669,7 +29897,7 @@ html.dark .bs-seg-btn {
 							})]
 						}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 							className: "studio-badge-mastered mt-6 rounded-2xl px-4 py-4 text-sm",
-							children: "Perfect session — every grammar rule in this set was answered accurately."
+							children: "Perfect session — every grammar question in this set was answered accurately."
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 							className: "mt-6 flex flex-wrap items-center gap-3",
@@ -28677,7 +29905,7 @@ html.dark .bs-seg-btn {
 								type: "button",
 								onClick: () => startSession(),
 								className: "cursor-pointer studio-btn-primary rounded-xl px-5 py-2.5 text-sm font-medium transition-all",
-								children: "Start Another Set"
+								children: "New Randomized Set"
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 								type: "button",
 								onClick: () => setSessionState("setup"),
@@ -28701,13 +29929,21 @@ html.dark .bs-seg-btn {
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "flex flex-wrap items-center justify-between gap-3",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex items-center gap-3 text-xs studio-muted",
+						className: "flex flex-wrap items-center gap-3 text-xs studio-muted",
 						children: [
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 								type: "button",
 								onClick: () => setSessionState("setup"),
 								className: "cursor-pointer font-medium studio-muted hover:opacity-80",
-								children: "← Quit Session"
+								children: "← Change Quiz / Rules"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								"aria-hidden": "true",
+								children: "·"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "font-semibold studio-link",
+								children: scopeLabel
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 								"aria-hidden": "true",
@@ -28749,9 +29985,9 @@ html.dark .bs-seg-btn {
 					className: "studio-card mt-6 rounded-3xl p-6 sm:p-8",
 					children: [
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex items-center justify-between gap-4",
+							className: "flex flex-wrap items-center justify-between gap-3",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "flex items-center gap-2 text-xs studio-muted",
+								className: "flex flex-wrap items-center gap-2 text-xs studio-muted",
 								children: [
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
 										className: `font-semibold ${currentQuestion.rule.level === "N5" ? "studio-n5" : "studio-n4"}`,
@@ -28766,7 +30002,10 @@ html.dark .bs-seg-btn {
 										"aria-hidden": "true",
 										children: "·"
 									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: currentQuestion.rule.category })
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "studio-well rounded-lg px-2 py-0.5 text-[11px] font-semibold studio-link",
+										children: currentQuestion.typeLabel || "MCQ"
+									})
 								]
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 								className: "flex items-center gap-2",
@@ -28784,24 +30023,27 @@ html.dark .bs-seg-btn {
 								})]
 							})]
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 							className: "mt-6",
-							children: currentQuestion.promptJp ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-								className: "text-2xl leading-relaxed font-medium studio-text sm:text-3xl",
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RubyText, {
-									text: currentQuestion.promptJp,
-									showFurigana
+							children: [
+								currentQuestion.promptHeader && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+									className: "mb-2 text-xs font-semibold uppercase tracking-wide studio-muted",
+									children: currentQuestion.promptHeader
+								}),
+								currentQuestion.promptJp ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+									className: "text-2xl leading-relaxed font-medium studio-text sm:text-3xl",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RubyText, {
+										text: currentQuestion.promptJp,
+										showFurigana
+									})
+								}), currentQuestion.promptText && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+									className: "mt-3 text-sm studio-muted",
+									children: currentQuestion.promptText
+								})] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+									className: "font-[var(--font-display)] text-2xl font-semibold studio-text",
+									children: currentQuestion.promptText
 								})
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-								className: "mt-3 text-sm studio-muted",
-								children: currentQuestion.promptText
-							})] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-								className: "text-xs font-medium studio-muted",
-								children: "Select the Japanese grammar pattern that means:"
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-								className: "mt-2 font-[var(--font-display)] text-2xl font-semibold studio-text",
-								children: currentQuestion.promptText
-							})] })
+							]
 						}),
 						showHint && !isAnswered && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 							className: "studio-subpanel mt-4 rounded-2xl px-4 py-3 text-xs studio-text-body",
@@ -28836,7 +30078,7 @@ html.dark .bs-seg-btn {
 												className: "flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-current/20 font-[var(--font-mono)] text-xs tabular-nums",
 												children: idx + 1
 											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												className: "font-[var(--font-jp)] text-base leading-snug break-words",
+												className: `${currentQuestion.optionsAreEnglish ? "font-[var(--font-sans)] text-sm font-medium" : "font-[var(--font-jp)] text-base"} leading-snug break-words`,
 												children: opt
 											})]
 										}),

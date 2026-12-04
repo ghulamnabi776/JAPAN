@@ -2,7 +2,7 @@ import { ArrowRight, SkipForward, Volume2, VolumeX } from "lucide-react";
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
 import type { BunpoView } from "../types/studio";
 import { getPS5AudioEngine } from "../utils/audioEngine";
-import { StudioCreationCanvas } from "./intro/StudioCreationCanvas";
+import { type IntroMilestone, StudioCreationCanvas } from "./intro/StudioCreationCanvas";
 
 interface IntroCurtainProps {
   isDark?: boolean;
@@ -69,9 +69,6 @@ const CAPTION_BEATS: CaptionBeat[] = [
 ];
 
 const NIHONGO_LETTERS = ["N", "I", "H", "O", "N", "G", "O"];
-const FINALE_START_SEC = 15.35;
-const ENTER_REVEAL_SEC = FINALE_START_SEC + 0.9;
-const GLITCH_START_SEC = FINALE_START_SEC + 2.8;
 
 function NihongoLetterCell({
   char,
@@ -215,7 +212,11 @@ export function IntroCurtain({
   onStartEnter,
   onComplete,
 }: IntroCurtainProps) {
-  const [elapsedSec, setElapsedSec] = useState(reducedMotion ? 19.5 : 0);
+  const [milestone, setMilestone] = useState<IntroMilestone>(() =>
+    reducedMotion
+      ? { captionIdx: -1, isFinale: true, showEnter: true, glitchActive: false }
+      : { captionIdx: -1, isFinale: false, showEnter: false, glitchActive: false }
+  );
   const [exiting, setExiting] = useState(false);
   const [audioMuted, setAudioMuted] = useState(() => {
     const eng = getPS5AudioEngine();
@@ -224,16 +225,13 @@ export function IntroCurtain({
 
   const exitingRef = useRef(false);
   const exitTimerRef = useRef(0);
-  const elapsedRef = useRef(elapsedSec);
-  elapsedRef.current = elapsedSec;
+  const startedAtRef = useRef(performance.now());
   const onStartEnterRef = useRef(onStartEnter);
   const onCompleteRef = useRef(onComplete);
   onStartEnterRef.current = onStartEnter;
   onCompleteRef.current = onComplete;
 
-  const isFinale = reducedMotion || elapsedSec >= FINALE_START_SEC;
-  const showEnter = reducedMotion || elapsedSec >= ENTER_REVEAL_SEC;
-  const glitchActive = !reducedMotion && elapsedSec >= GLITCH_START_SEC;
+  const { captionIdx, isFinale, showEnter, glitchActive } = milestone;
 
   const handleEnter = useCallback(() => {
     if (exitingRef.current) return;
@@ -254,6 +252,7 @@ export function IntroCurtain({
   }, [reducedMotion]);
 
   useEffect(() => {
+    startedAtRef.current = performance.now();
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
@@ -266,7 +265,8 @@ export function IntroCurtain({
     const unlockAudio = () => {
       if (exitingRef.current || reducedMotion || !eng || eng.isMuted()) return;
       if (eng.getState() !== "running") {
-        eng.startIntro(elapsedRef.current).catch(() => {});
+        const elapsed = (performance.now() - startedAtRef.current) / 1000;
+        eng.startIntro(elapsed).catch(() => {});
       }
     };
 
@@ -306,12 +306,11 @@ export function IntroCurtain({
     if (!eng) return;
     const nextMuted = !audioMuted;
     setAudioMuted(nextMuted);
-    eng.setMuted(nextMuted, true, elapsedRef.current);
+    const elapsed = (performance.now() - startedAtRef.current) / 1000;
+    eng.setMuted(nextMuted, true, elapsed);
   }, [audioMuted]);
 
-  const activeCaption = CAPTION_BEATS.find(
-    (b) => elapsedSec >= b.start && elapsedSec <= b.end
-  );
+  const activeCaption = captionIdx >= 0 ? CAPTION_BEATS[captionIdx] : undefined;
 
   const renderCaptionBlock = (beat: CaptionBeat, mirrored: boolean) => (
     <div className="inline-block leading-tight">
@@ -365,7 +364,7 @@ export function IntroCurtain({
           exiting={exiting}
           isDarkTarget={isDark}
           reducedMotion={reducedMotion}
-          onPhaseChange={setElapsedSec}
+          onMilestoneChange={setMilestone}
         />
       </div>
 
@@ -380,7 +379,7 @@ export function IntroCurtain({
           data-audio-toggle="true"
           onClick={toggleAudio}
           aria-label={audioMuted ? "Unmute sound" : "Mute sound"}
-          className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#F5D6B3]/25 bg-[#1B0C05]/70 px-3.5 font-mono text-[11px] font-semibold tracking-wider text-[#FFF4E6] uppercase backdrop-blur-md transition-colors hover:border-[#F5D6B3]/60 hover:bg-[#2C1408]"
+          className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#F5D6B3]/25 bg-[#1B0C05]/85 px-3.5 font-mono text-[11px] font-semibold tracking-wider text-[#FFF4E6] uppercase transition-colors hover:border-[#F5D6B3]/60 hover:bg-[#2C1408]"
         >
           {audioMuted ? (
             <VolumeX className="h-3.5 w-3.5" />
@@ -459,7 +458,7 @@ export function IntroCurtain({
             type="button"
             onClick={handleEnter}
             aria-label="Skip intro animation"
-            className="group inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#F5D6B3]/30 bg-[#1B0C05]/70 px-4 py-2 text-[11px] font-semibold tracking-[0.2em] text-[#FFF4E6]/90 uppercase backdrop-blur-md transition-all duration-200 hover:border-[#FFF5E8]/70 hover:bg-[#FFF5E8]/18 hover:text-white"
+            className="group inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#F5D6B3]/30 bg-[#1B0C05]/85 px-4 py-2 text-[11px] font-semibold tracking-[0.2em] text-[#FFF4E6]/90 uppercase transition-all duration-200 hover:border-[#FFF5E8]/70 hover:bg-[#2C1408] hover:text-white"
           >
             <span>Skip</span>
             <SkipForward className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -477,7 +476,7 @@ export function IntroCurtain({
           <button
             type="button"
             onClick={handleEnter}
-            className="group inline-flex cursor-pointer items-center gap-2.5 rounded-full border border-[#FFF5E8]/75 bg-[#FFF5E8]/14 px-6 py-3 text-xs font-semibold tracking-[0.22em] text-white uppercase shadow-[0_0_28px_rgba(246,198,146,0.38)] backdrop-blur-md transition-all duration-300 hover:scale-[1.04] hover:bg-white hover:text-[#1C0B04] hover:shadow-[0_0_38px_rgba(255,245,232,0.65)] active:scale-[0.98] sm:px-7 sm:py-3.5 sm:text-sm"
+            className="group inline-flex cursor-pointer items-center gap-2.5 rounded-full border border-[#FFF5E8]/75 bg-[#2A1308]/88 px-6 py-3 text-xs font-semibold tracking-[0.22em] text-white uppercase shadow-[0_0_28px_rgba(246,198,146,0.38)] transition-all duration-300 hover:scale-[1.04] hover:bg-white hover:text-[#1C0B04] hover:shadow-[0_0_38px_rgba(255,245,232,0.65)] active:scale-[0.98] sm:px-7 sm:py-3.5 sm:text-sm"
           >
             <span>Enter</span>
             <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
