@@ -160,7 +160,7 @@ export function SettingsModal({
       onClick={onClose}
     >
       <div
-        className="animate-modal-pop flex max-h-[90vh] w-full max-w-[660px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white/95 shadow-2xl backdrop-blur-xl dark:border-[#34176E] dark:bg-[#10002B]/95"
+        className="animate-modal-pop flex max-h-[90vh] w-full max-w-[660px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-[#34176E] dark:bg-[#10002B]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4 sm:px-6 dark:border-[#34176E]">

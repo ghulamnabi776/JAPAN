@@ -169,11 +169,11 @@ export function DownloadModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="download-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs dark:bg-[#090018]/75"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 dark:bg-[#090018]/80"
       onClick={onClose}
     >
       <div
-        className="animate-modal-pop max-h-[90vh] w-full max-w-[620px] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-[#34176E] dark:bg-[#1A0640]"
+        className="animate-modal-pop max-h-[90vh] w-full max-w-[620px] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-[#34176E] dark:bg-[#1A0640]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 bg-slate-50 px-6 py-4 dark:border-[#34176E] dark:bg-[#150436]">

@@ -193,8 +193,7 @@ export function DokkaiWordPopover({
     <div
       className="fixed inset-0 z-[80] flex items-center justify-center p-4"
       style={{
-        background: "rgba(6, 8, 18, 0.56)",
-        backdropFilter: "blur(5px)",
+        background: "rgba(6, 8, 18, 0.68)",
       }}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -204,13 +203,12 @@ export function DokkaiWordPopover({
         role="dialog"
         aria-modal="true"
         aria-label={`Word details for ${entry.word}`}
-        className="w-full max-w-md max-h-[86vh] overflow-y-auto rounded-2xl border p-5 shadow-2xl space-y-3.5"
+        className="w-full max-w-md max-h-[86vh] overflow-y-auto rounded-2xl border p-5 shadow-xl space-y-3.5"
         style={{
           borderColor: "var(--lj-border)",
           background: "var(--lj-surface)",
           color: "var(--lj-text)",
-          boxShadow: "0 24px 60px rgba(0, 0, 0, 0.35)",
-          animation: "modalPop 0.16s ease-out both",
+          animation: "modalPop 0.12s ease-out both",
         }}
       >
         {/* Top Row: Word + Reading + Close */}

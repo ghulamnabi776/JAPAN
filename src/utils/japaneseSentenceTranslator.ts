@@ -1935,15 +1935,41 @@ function translateSingleClause(
     predUrFinal = `${urStem ? urStem + "تے ہیں" : predUrRaw}`;
   } else if (predAnalysis.mood === "should_better") {
     predUrFinal = `${isCompoundCarryGo ? "ساتھ لے جانا" : predUrRaw} بہتر ہوگا`;
+  } else if (predAnalysis.mood === "must") {
+    predUrFinal = `${urStem ? urStem + "نا ضروری ہے" : predUrRaw}`;
+  } else if (predAnalysis.mood === "not_need_to") {
+    predUrFinal = `${urStem ? urStem + "نے کی ضرورت نہیں" : predUrRaw}`;
+  } else if (predAnalysis.mood === "permission") {
+    predUrFinal = `${urStem || predUrRaw} سکتے ہیں`;
+  } else if (predAnalysis.mood === "prohibition") {
+    predUrFinal = `${urStem || predUrRaw} منع ہے`;
+  } else if (predAnalysis.mood === "offer_question") {
+    predUrFinal = `کیا میں ${urStem || predUrRaw}وں`;
+  } else if (predAnalysis.mood === "desire_present") {
+    const nounInfUr = predUrRaw.endsWith("نا") ? predUrRaw : `${urStem}نا`;
+    predUrFinal = `${nounInfUr} چاہتا ہوں`;
+  } else if (predAnalysis.mood === "desire_past") {
+    const nounInfUr = predUrRaw.endsWith("نا") ? predUrRaw : `${urStem}نا`;
+    predUrFinal = `${nounInfUr} چاہتا تھا`;
+  } else if (predAnalysis.mood === "desire_neg") {
+    const nounInfUr = predUrRaw.endsWith("نا") ? predUrRaw : `${urStem}نا`;
+    predUrFinal = `${nounInfUr} نہیں چاہتا`;
   } else if (predAnalysis.mood === "prog_present") {
     const auxUr = subjEn === "I" ? "رہا ہوں" : "رہا ہے";
     predUrFinal = `${urStem} ${auxUr}`;
   } else if (predAnalysis.mood === "prog_past") {
     predUrFinal = `${urStem} رہا تھا`;
+  } else if (predAnalysis.mood === "prog_neg") {
+    const auxUr = subjEn === "I" ? "نہیں رہا ہوں" : "نہیں رہا ہے";
+    predUrFinal = `${urStem} ${auxUr}`;
+  } else if (predAnalysis.mood === "past_neg") {
+    predUrFinal = isCopulaAdj ? `${predUrRaw} نہیں تھا` : `نہیں ${urPast}`;
   } else if (predAnalysis.mood === "past") {
     predUrFinal = isCopulaAdj ? `${predUrRaw} تھا` : urPast;
   } else if (predAnalysis.mood === "neg") {
-    predUrFinal = `نہیں ${urStem}تا`;
+    predUrFinal = isCopulaAdj ? `${predUrRaw} نہیں ہے` : `نہیں ${urStem}تا`;
+  } else if (predAnalysis.mood === "maybe") {
+    predUrFinal = isCopulaAdj ? `شاید ${predUrRaw} ہو` : `شاید ${urStem}ے گا`;
   } else if (isCopulaAdj) {
     predUrFinal = subjEn === "I" ? `${predUrRaw} ہوں` : `${predUrRaw} ہے`;
   } else if (clause.connectorType === "while") {
@@ -2042,15 +2068,41 @@ function translateSingleClause(
     predSdFinal = `${sdStem || predSdRaw}يون`;
   } else if (predAnalysis.mood === "should_better") {
     predSdFinal = `${isCompoundCarryGo ? "گڏ کڻي وڃڻ" : predSdRaw} بهتر رهندو`;
+  } else if (predAnalysis.mood === "must") {
+    predSdFinal = `${sdStem ? sdStem + "ڻ ضروري آهي" : predSdRaw}`;
+  } else if (predAnalysis.mood === "not_need_to") {
+    predSdFinal = `${sdStem ? sdStem + "ڻ جي ضرورت ناهي" : predSdRaw}`;
+  } else if (predAnalysis.mood === "permission") {
+    predSdFinal = `${sdStem || predSdRaw} سگهو ٿا`;
+  } else if (predAnalysis.mood === "prohibition") {
+    predSdFinal = `${sdStem || predSdRaw} منع آهي`;
+  } else if (predAnalysis.mood === "offer_question") {
+    predSdFinal = `ڇا مان ${sdStem || predSdRaw}ان`;
+  } else if (predAnalysis.mood === "desire_present") {
+    const nounInfSd = predSdRaw.endsWith("ڻ") ? predSdRaw : `${sdStem}ڻ`;
+    predSdFinal = `${nounInfSd} چاهيان ٿو`;
+  } else if (predAnalysis.mood === "desire_past") {
+    const nounInfSd = predSdRaw.endsWith("ڻ") ? predSdRaw : `${sdStem}ڻ`;
+    predSdFinal = `${nounInfSd} پئي چاهيو`;
+  } else if (predAnalysis.mood === "desire_neg") {
+    const nounInfSd = predSdRaw.endsWith("ڻ") ? predSdRaw : `${sdStem}ڻ`;
+    predSdFinal = `${nounInfSd} نٿو چاهيان`;
   } else if (predAnalysis.mood === "prog_present") {
     const auxSd = subjEn === "I" ? "رهيو آهيان" : "رهيو آهي";
     predSdFinal = `${sdStem} ${auxSd}`;
   } else if (predAnalysis.mood === "prog_past") {
     predSdFinal = `${sdStem} رهيو هو`;
+  } else if (predAnalysis.mood === "prog_neg") {
+    const auxSd = subjEn === "I" ? "نٿو رهيو آهيان" : "نٿو رهي";
+    predSdFinal = `${sdStem} ${auxSd}`;
+  } else if (predAnalysis.mood === "past_neg") {
+    predSdFinal = isCopulaAdj ? `${predSdRaw} نه هو` : `نه ${sdPast}`;
   } else if (predAnalysis.mood === "past") {
     predSdFinal = isCopulaAdj ? `${predSdRaw} هو` : sdPast;
   } else if (predAnalysis.mood === "neg") {
-    predSdFinal = `نٿو ${sdStem || predSdRaw}`;
+    predSdFinal = isCopulaAdj ? `${predSdRaw} ناهي` : `نٿو ${sdStem || predSdRaw}`;
+  } else if (predAnalysis.mood === "maybe") {
+    predSdFinal = isCopulaAdj ? `شايد ${predSdRaw} هجي` : `شايد ${sdStem}ندو`;
   } else if (isCopulaAdj) {
     predSdFinal = subjEn === "I" ? `${predSdRaw} آهيان` : `${predSdRaw} آهي`;
   } else if (clause.connectorType === "while") {
@@ -2121,11 +2173,11 @@ function translateSingleSentence(
   const corpus = getCorpusMap();
   const corpusKey = stripRubyAndPunct(cleanJp);
   const corpusHit = corpus.get(corpusKey);
-  if (corpusHit) {
+  if (corpusHit && corpusHit.en && corpusHit.ur && corpusHit.sd) {
     return {
       en: corpusHit.en,
-      ur: corpusHit.ur || "",
-      sd: corpusHit.sd || "",
+      ur: corpusHit.ur,
+      sd: corpusHit.sd,
     };
   }
 
@@ -2198,18 +2250,18 @@ function translateSingleSentence(
   }
 
   return {
-    en: capitalizeAndPunctuateEn(
+    en: corpusHit?.en || capitalizeAndPunctuateEn(
       enParts.join(" "),
       isFinalQuestion,
       isFinalExclamation
     ),
-    ur: finalizeRtlSentence(
+    ur: corpusHit?.ur || finalizeRtlSentence(
       urParts.join(" "),
       isFinalQuestion,
       isFinalExclamation,
       true
     ),
-    sd: finalizeRtlSentence(
+    sd: corpusHit?.sd || finalizeRtlSentence(
       sdParts.join(" "),
       isFinalQuestion,
       isFinalExclamation,
@@ -2254,7 +2306,7 @@ export function translateFullJapaneseSubtitle(
   const corpus = getCorpusMap();
   const fullKey = stripRubyAndPunct(cleanFull);
   const exactHit = corpus.get(fullKey);
-  if (exactHit) {
+  if (exactHit && (embeddedEn || exactHit.en) && (embeddedUr || exactHit.ur) && (embeddedSd || exactHit.sd)) {
     return {
       en: embeddedEn || exactHit.en,
       ur: embeddedUr || exactHit.ur || undefined,
@@ -2264,16 +2316,20 @@ export function translateFullJapaneseSubtitle(
   }
 
   const splitSentences = cleanFull
-    .split(/(?<=[。！？!?])\s*/)
+    .replace(/([。！？!?])\s*/g, "$1\n")
+    .split("\n")
     .map((s) => s.trim())
     .filter(Boolean);
 
   if (splitSentences.length <= 1) {
     const res = translateSingleSentence(cleanFull, preTokens);
+    const enOut = embeddedEn || exactHit?.en || res.en || cleanFull;
+    const urOut = embeddedUr || exactHit?.ur || res.ur || enOut;
+    const sdOut = embeddedSd || exactHit?.sd || res.sd || enOut;
     return {
-      en: embeddedEn || res.en || cleanFull,
-      ur: embeddedUr || res.ur || undefined,
-      sd: embeddedSd || res.sd || undefined,
+      en: enOut,
+      ur: urOut,
+      sd: sdOut,
       isEmbedded: hasAnyEmbedded,
     };
   }
@@ -2289,10 +2345,14 @@ export function translateFullJapaneseSubtitle(
     if (res.sd) sdSentences.push(res.sd);
   }
 
+  const enJoined = embeddedEn || exactHit?.en || enSentences.join(" ") || cleanFull;
+  const urJoined = embeddedUr || exactHit?.ur || (urSentences.length ? urSentences.join(" ") : enJoined);
+  const sdJoined = embeddedSd || exactHit?.sd || (sdSentences.length ? sdSentences.join(" ") : enJoined);
+
   return {
-    en: embeddedEn || enSentences.join(" ") || cleanFull,
-    ur: embeddedUr || (urSentences.length ? urSentences.join(" ") : undefined),
-    sd: embeddedSd || (sdSentences.length ? sdSentences.join(" ") : undefined),
+    en: enJoined,
+    ur: urJoined,
+    sd: sdJoined,
     isEmbedded: hasAnyEmbedded,
   };
 }

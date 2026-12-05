@@ -5,9 +5,24 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
+function resolveBuildBase(): string {
+  const raw = (process.env.VITE_BASE_PATH || '').trim();
+  if (
+    raw &&
+    !/^(true|false|1|0|yes|no)$/i.test(raw) &&
+    (raw.startsWith('/') ||
+      raw.startsWith('./') ||
+      raw.startsWith('../') ||
+      /^https?:\/\//i.test(raw))
+  ) {
+    return raw.endsWith('/') ? raw : `${raw}/`;
+  }
+  return './';
+}
+
 export default defineConfig(({command}) => {
   return {
-    base: command === 'serve' ? '/' : (process.env.VITE_BASE_PATH || './'),
+    base: command === 'serve' ? '/' : resolveBuildBase(),
     plugins: [
       react(),
       tailwindcss(),

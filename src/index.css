@@ -1703,22 +1703,50 @@ select option {
   display: block;
   background: #0B0F15;
 }
-/* Fast GPU-only interactive polish (zero box-shadow paint lag) */
-button:not(:disabled),
+/* Fast GPU-only interactive polish (zero box-shadow paint lag, zero 300ms touch delay) */
+button:not(:disabled):not(.lj-word-chip),
 [role="button"]:not([aria-disabled="true"]),
+a,
 .lj-pillar-card,
 .lj-thumb-card,
 .lj-icon-btn,
 .lj-tab-btn,
 .kyoto-enter-cta {
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, background-color 180ms ease, color 180ms ease, opacity 180ms ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 95ms cubic-bezier(0.22, 1, 0.36, 1), border-color 95ms ease, background-color 95ms ease, color 95ms ease, opacity 95ms ease;
+}
+button:not(:disabled):not(.lj-word-chip):not([data-fast-btn="true"]):active,
+[role="button"]:not([aria-disabled="true"]):active {
+  transform: scale3d(0.975, 0.975, 1);
+}
+.lj-word-chip {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 70ms ease-out, color 70ms ease-out;
+}
+.lj-word-chip.lj-word-active {
+  background-color: #FACC15 !important;
+  color: #111827 !important;
+  box-shadow: 0 0 0 1px rgba(234, 179, 8, 0.78);
+}
+.lj-word-chip.lj-word-active rt {
+  color: #78350F !important;
+}
+.lj-cv-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 260px;
+}
+.lj-cv-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 120px;
 }
 @keyframes kyotoBtnBloomPersist {
-  0% { transform: scale3d(0.975, 0.975, 1); }
+  0% { transform: scale3d(0.98, 0.98, 1); }
   100% { transform: scale3d(1, 1, 1); }
 }
 .kyoto-btn-bloom {
-  animation: kyotoBtnBloomPersist 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: kyotoBtnBloomPersist 110ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .kyoto-app-mist {
   pointer-events: none;
@@ -1771,7 +1799,7 @@ button:not(:disabled),
 }
 
 html[data-motion="on"] {
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
 }
 
 .lj-app-shell {
@@ -2040,18 +2068,18 @@ html.dark .lj-enter-reveal-veil::after {
   background: var(--neu-surface-grad);
   box-shadow: var(--neu-raised-sm);
   color: var(--lj-text, #ffffff);
-  transition: transform 180ms ease, box-shadow 180ms ease, color 180ms ease;
+  transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1), color 110ms ease;
   flex-shrink: 0;
 }
 
 .lj-icon-btn:hover {
-  transform: translateY(-1px);
+  transform: translate3d(0, -1px, 0);
   color: var(--lj-accent, #8B5CF6);
 }
 
 .lj-icon-btn:active {
   box-shadow: var(--neu-inset-sm);
-  transform: scale(0.96);
+  transform: scale3d(0.96, 0.96, 1);
 }
 
 /* Soft Matte Neumorphic Primitives */
@@ -2075,7 +2103,7 @@ html.dark .lj-enter-reveal-veil::after {
   background: var(--neu-surface-grad);
   box-shadow: var(--neu-raised-sm);
   border: 1px solid var(--neu-rim);
-  transition: transform 180ms ease, box-shadow 180ms ease;
+  transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .lj-neu-btn:hover {
@@ -2195,7 +2223,7 @@ html.dark .lj-enter-reveal-veil::after {
   background: var(--neu-surface-grad);
   box-shadow: var(--neu-raised-sm);
   border: 1px solid var(--neu-rim);
-  transition: transform 180ms ease, box-shadow 180ms ease;
+  transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .lj-neu-tile-btn:hover {
@@ -2288,29 +2316,23 @@ html.dark .lj-enter-reveal-veil::after {
   box-shadow: var(--neu-inset);
   border: 1px solid var(--neu-well-rim);
   color: var(--lj-text);
-  transition: transform 180ms ease, box-shadow 180ms ease;
+  transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .lj-neu-capsule-disc:hover {
-  transform: translateY(-2px);
+  transform: translate3d(0, -2px, 0);
   background: var(--neu-surface-grad);
   box-shadow: var(--neu-circle-sm);
 }
 
 .lj-neu-capsule-disc:active {
   box-shadow: var(--neu-inset-sm);
-  transform: scale(0.95);
+  transform: scale3d(0.95, 0.95, 1);
 }
 
 .lj-neu-mono-img {
-  filter: grayscale(88%) contrast(1.06) brightness(0.99);
-  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.lj-pillar-card:hover .lj-neu-mono-img,
-.lj-neu-orb-frame:hover .lj-neu-mono-img,
-.lj-neu-dial-ring:hover .lj-neu-mono-img {
-  filter: grayscale(18%) contrast(1.03);
+  filter: grayscale(65%) contrast(1.04);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .lj-neu-orb-frame {
@@ -2424,7 +2446,7 @@ html.dark .lj-enter-reveal-veil::after {
   box-shadow: var(--neu-raised);
   border: 1px solid var(--neu-rim);
   text-align: left;
-  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .lj-pillar-card:active {
@@ -2589,11 +2611,11 @@ html.dark .lj-enter-reveal-veil::after {
   background: var(--neu-surface-grad);
   box-shadow: var(--neu-raised-sm);
   border: 1px solid var(--neu-rim);
-  transition: transform 180ms ease, box-shadow 180ms ease;
+  transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .lj-neu-list-row:hover {
-  transform: translateX(4px);
+  transform: translate3d(4px, 0, 0);
 }
 
 .lj-neu-list-row:active {
@@ -2624,7 +2646,7 @@ html.dark .lj-enter-reveal-veil::after {
   box-shadow: var(--neu-raised-sm);
   border: 1px solid var(--neu-rim);
   color: var(--lj-text);
-  transition: transform 180ms ease, box-shadow 180ms ease;
+  transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1), color 110ms ease;
 }
 
 .lj-neu-transport-btn:hover {
@@ -2856,7 +2878,7 @@ html.dark .lj-enter-reveal-veil::after {
   box-shadow: var(--neu-circle-sm);
   border: 1px solid var(--neu-rim);
   color: var(--lj-text);
-  transition: transform 180ms ease, box-shadow 180ms ease, color 180ms ease;
+  transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1), color 110ms ease;
 }
 
 .lj-inspire-play:hover .lj-inspire-play-circle {
@@ -3234,14 +3256,14 @@ html.dark .lj-drawer-panel::after {
   box-shadow: var(--neu-raised-sm);
   border: 1px solid var(--neu-rim);
   color: var(--lj-text);
-  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease, border-color 200ms ease, background 200ms ease;
+  transition: transform 115ms cubic-bezier(0.22, 1, 0.36, 1), border-color 115ms ease, background-color 115ms ease;
 }
 .lj-drawer-card:hover {
-  transform: translateY(-1px);
+  transform: translate3d(0, -1px, 0);
   border-color: var(--lj-accent);
 }
 .lj-drawer-card:active {
-  transform: scale(0.99);
+  transform: scale3d(0.99, 0.99, 1);
 }
 .lj-drawer-card--active {
   box-shadow: var(--neu-inset-sm);
@@ -3252,7 +3274,7 @@ html.dark .lj-drawer-panel::after {
   border: 1px solid transparent;
   color: var(--lj-muted);
   font-weight: 600;
-  transition: transform 140ms ease, box-shadow 160ms ease, color 160ms ease, background 160ms ease;
+  transition: transform 100ms ease, color 100ms ease, background-color 100ms ease;
 }
 .lj-seg-btn:hover {
   color: var(--lj-text);
@@ -3353,6 +3375,7 @@ html.dark .lj-drawer-panel::after {
   --lj-border: rgba(167, 139, 250, 0.22);
   --lj-accent: #8B5CF6;
   --lj-accent-soft: #C4B5FD;
+  --lj-grammar-hl: #FBBF24;
   --lj-accent-grad: linear-gradient(135deg, #A78BFA 0%, #7C3AED 58%, #5B21B6 100%);
   --lj-glow-grad: linear-gradient(135deg, #525B6B 0%, #373E4A 58%, #262A33 100%);
   --lj-glow-ring: rgba(71, 85, 105, 0.45);
@@ -3382,6 +3405,7 @@ html:not(.dark) {
   --lj-border: rgba(154, 160, 170, 0.45);
   --lj-accent: #475569;
   --lj-accent-soft: #334155;
+  --lj-grammar-hl: #BE123C;
   --lj-accent-grad: linear-gradient(135deg, #525B6B 0%, #373E4A 58%, #262A33 100%);
   --lj-washi-dot: rgba(36, 39, 45, 0.03);
   --neu-surface-grad: linear-gradient(145deg, #ECEEF1 0%, #D5D7DC 100%);
@@ -3704,31 +3728,18 @@ html[data-mono="off"] .lj-neu-mono-img {
   pointer-events: none;
   z-index: 35;
   transform: translate3d(0, 0, 0);
+  will-change: transform;
   contain: strict;
   background-image:
-    radial-gradient(ellipse 40% 26% at 10% 14%, rgba(16, 20, 28, 0.20), transparent 74%),
-    radial-gradient(ellipse 32% 22% at 28% 8%, rgba(16, 20, 28, 0.13), transparent 76%),
-    radial-gradient(ellipse 44% 28% at 88% 22%, rgba(16, 20, 28, 0.18), transparent 76%),
-    radial-gradient(ellipse 34% 24% at 68% 34%, rgba(16, 20, 28, 0.11), transparent 78%),
-    radial-gradient(ellipse 46% 28% at 14% 56%, rgba(16, 20, 28, 0.17), transparent 76%),
-    radial-gradient(ellipse 40% 24% at 86% 68%, rgba(16, 20, 28, 0.16), transparent 74%),
-    radial-gradient(ellipse 44% 26% at 26% 88%, rgba(16, 20, 28, 0.18), transparent 76%),
-    radial-gradient(ellipse 38% 22% at 74% 92%, rgba(16, 20, 28, 0.15), transparent 76%),
-    linear-gradient(124deg,
-      rgba(16, 20, 28, 0.13) 0%,
-      rgba(255, 255, 255, 0.06) 26%,
-      rgba(16, 20, 28, 0.11) 48%,
-      rgba(255, 255, 255, 0.05) 68%,
-      rgba(16, 20, 28, 0.15) 100%
-    );
+    radial-gradient(ellipse 46% 30% at 14% 16%, rgba(16, 20, 28, 0.16), transparent 74%),
+    radial-gradient(ellipse 46% 30% at 86% 24%, rgba(16, 20, 28, 0.14), transparent 76%),
+    linear-gradient(124deg, rgba(16, 20, 28, 0.10) 0%, rgba(255, 255, 255, 0.04) 45%, rgba(16, 20, 28, 0.12) 100%);
 }
 html.dark .lj-sunlight-shadow {
   background-image:
-    radial-gradient(ellipse 42% 28% at 12% 16%, rgba(2, 0, 8, 0.32), transparent 74%),
-    radial-gradient(ellipse 46% 28% at 86% 24%, rgba(2, 0, 8, 0.30), transparent 76%),
-    radial-gradient(ellipse 48% 28% at 18% 62%, rgba(2, 0, 8, 0.26), transparent 76%),
-    radial-gradient(ellipse 44% 28% at 82% 84%, rgba(2, 0, 8, 0.30), transparent 76%),
-    linear-gradient(124deg, rgba(167, 139, 250, 0.04) 0%, transparent 45%, rgba(0, 0, 0, 0.20) 100%);
+    radial-gradient(ellipse 46% 30% at 14% 16%, rgba(2, 0, 8, 0.28), transparent 74%),
+    radial-gradient(ellipse 46% 30% at 86% 24%, rgba(2, 0, 8, 0.26), transparent 76%),
+    linear-gradient(124deg, rgba(167, 139, 250, 0.03) 0%, transparent 45%, rgba(0, 0, 0, 0.18) 100%);
 }
 html:not(.dark) .lj-brand-btn,
 html:not(.dark) .lj-nav-link:hover,
@@ -3776,6 +3787,9 @@ html[data-washi="on"] .lj-theme-shell::before {
   inset: 0;
   pointer-events: none;
   z-index: 1;
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+  contain: strict;
   background-image:
     radial-gradient(var(--lj-washi-dot) 1px, transparent 1px),
     radial-gradient(var(--lj-washi-dot) 1px, transparent 1px);
@@ -3864,7 +3878,7 @@ html:not(.dark) {
   justify-content: center;
   flex-shrink: 0;
   cursor: pointer;
-  transition: transform 0.14s ease, box-shadow 0.15s ease, color 0.15s ease;
+  transition: transform 95ms ease, color 95ms ease;
   border: 1px solid var(--neu-rim);
   background: var(--neu-surface-grad);
   box-shadow: var(--neu-circle-sm);
@@ -3877,7 +3891,7 @@ html:not(.dark) {
 
 .ns-tick-btn:active {
   box-shadow: var(--neu-inset-sm);
-  transform: scale(0.92);
+  transform: scale3d(0.92, 0.92, 1);
 }
 
 .ns-tick-btn.checked {
@@ -3904,7 +3918,7 @@ html:not(.dark) {
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: transform 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  transition: transform 95ms ease, color 95ms ease;
 }
 
 .ns-mini-btn:hover {
@@ -3953,7 +3967,8 @@ html:not(.dark) {
   border-radius: 22px;
   padding: 16px;
   color: var(--lj-text);
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+  contain: layout style paint;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .ns-story-card {

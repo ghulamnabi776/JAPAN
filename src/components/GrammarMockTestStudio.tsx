@@ -162,6 +162,7 @@ const MOCK_SPECIAL_PROMPTS: Record<
 
 const MOCK_HARD_SLOT_DEFS: Array<{
   regex: RegExp;
+  captureIndex?: number;
   priority: number;
   kind: string;
   needsContext: boolean;
@@ -170,7 +171,8 @@ const MOCK_HARD_SLOT_DEFS: Array<{
 }> = [
   {
     regex:
-      /(?<=て|で)(?:はいけません|もいいですか|もいいです|みてもいいですか|みてください|みます|みました|おきます|おきました|しまいます|しまいました|あります|います|いました|いきます|きました|きます|いただきます|いただけませんか|くれました|もらいました|あげました|ください)/,
+      /([てで])(はいけません|もいいですか|もいいです|みてもいいですか|みてください|みます|みました|おきます|おきました|しまいます|しまいました|あります|います|いました|いきます|きました|きます|いただきます|いただけませんか|くれました|もらいました|あげました|ください)/,
+    captureIndex: 2,
     priority: 10,
     kind: "te-aux",
     needsContext: true,
@@ -377,8 +379,10 @@ function extractMockRuleSlots(
   for (const def of MOCK_HARD_SLOT_DEFS) {
     const m = jpWithRuby.match(def.regex);
     if (m && m.index !== undefined) {
-      const tok = m[0];
-      const s = m.index;
+      const ci = def.captureIndex;
+      const tok = ci ? m[ci] : m[0];
+      if (!tok) continue;
+      const s = ci ? m.index + (m[1]?.length || 0) : m.index;
       const e = s + tok.length;
       if (!overlaps(s, e) && !slots.some((x) => x.answer === tok)) {
         usedRanges.push([s, e]);

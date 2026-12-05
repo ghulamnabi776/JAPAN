@@ -212,7 +212,7 @@ export function DokkaiAddWordModal({
   return createPortal(
     <div
       className="fixed inset-0 z-[80] flex items-center justify-center p-4"
-      style={{ background: "rgba(6, 8, 18, 0.62)", backdropFilter: "blur(6px)" }}
+      style={{ background: "rgba(6, 8, 18, 0.72)" }}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

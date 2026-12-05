@@ -72,6 +72,9 @@ export interface CueGrammarPattern {
   pattern: string;
   level: "N5" | "N4" | "N3";
   matchedText: string;
+  purpose: string;
+  purposeUr?: string;
+  purposeSd?: string;
 }
 
 export interface AnalyzedSubtitleSession {
@@ -305,9 +308,27 @@ type GrammarMatcherTier = "rich" | "core" | "particle";
 interface GrammarPatternMatcher {
   ruleId: string;
   patterns: RegExp[];
+  excludeMatch?: (matchText: string, before: string) => boolean;
   tier?: GrammarMatcherTier;
   customPattern?: string;
   customLevel?: "N5" | "N4" | "N3";
+  customPurpose?: string;
+  customPurposeUr?: string;
+  customPurposeSd?: string;
+}
+
+export function summarizeBriefPurpose(raw?: string): string {
+  const clean = String(raw || "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!clean) return "";
+  if (clean.length <= 155) return clean;
+  const sentences = clean
+    .replace(/([.!?؟۔])\s+/g, "$1\n")
+    .split("\n");
+  const first = sentences[0] || clean;
+  if (first.length <= 165) return first;
+  return `${first.slice(0, 152).trimEnd()}…`;
 }
 
 function formatCompactGrammarPattern(rule: EnrichedGrammarRule): string {
@@ -333,7 +354,8 @@ const GRAMMAR_MATCHERS: GrammarPatternMatcher[] = [
   {
     ruleId: "n5-27",
     tier: "rich",
-    patterns: [/(?<!ない)[てで]ください/, /(?<!ない)[てで]下さい/],
+    patterns: [/[てで]ください/, /[てで]下さい/],
+    excludeMatch: (_, before) => /ない$/.test(before),
   },
   {
     ruleId: "n5-28",
@@ -449,7 +471,9 @@ const GRAMMAR_MATCHERS: GrammarPatternMatcher[] = [
   {
     ruleId: "n5-40",
     tier: "rich",
-    patterns: [/(?<!ように)(?<!ことに)(?:く|に)な(?:ります|りました|る|った|って)/],
+    patterns: [/(?:く|に)な(?:ります|りました|る|った|って)/],
+    excludeMatch: (m, before) =>
+      m.startsWith("に") && /(?:よう|こと)$/.test(before),
   },
   {
     ruleId: "n5-54",
@@ -504,17 +528,21 @@ const GRAMMAR_MATCHERS: GrammarPatternMatcher[] = [
   {
     ruleId: "n5-19",
     tier: "rich",
-    patterns: [/(?<![てで])(?:あります|います)/],
+    patterns: [/(?:あります|います)/],
+    excludeMatch: (_, before) => /[てで]$/.test(before),
   },
   {
     ruleId: "n5-20",
     tier: "rich",
-    patterns: [/(?<![てで])(?:ありません|いません)/],
+    patterns: [/(?:ありません|いません)/],
+    excludeMatch: (_, before) => /[てで]$/.test(before),
   },
   {
     ruleId: "n5-46",
     tier: "rich",
-    patterns: [/(?<![てで])から(?:[。！？、\s]|$)|だから/],
+    patterns: [/から(?:[。！？、\s]|$)/, /だから/],
+    excludeMatch: (m, before) =>
+      m.startsWith("から") && /[てで]$/.test(before),
   },
 
   // N4 Core & Conversational Patterns
@@ -586,7 +614,8 @@ const GRAMMAR_MATCHERS: GrammarPatternMatcher[] = [
   {
     ruleId: "n4-04",
     tier: "rich",
-    patterns: [/(?<!なけ)(?<!なけれ)[えけせせてねへめれげぜでべ]ば(?:[、。\s]|$)/],
+    patterns: [/[えけせせてねへめれげぜでべ]ば(?:[、。\s]|$)/],
+    excludeMatch: (_, before) => /(?:なけ|なけれ)$/.test(before),
   },
   {
     ruleId: "n4-05",
@@ -711,7 +740,10 @@ const GRAMMAR_MATCHERS: GrammarPatternMatcher[] = [
   {
     ruleId: "n4-35",
     tier: "rich",
-    patterns: [/(?<!思[いっ])(?:[いきぎしじちにちびにみり])(?:だす|だします|だした|出す|出します|出した)/],
+    patterns: [
+      /[いきぎしじちにちびにみり](?:だす|だします|だした|出す|出します|出した)/,
+    ],
+    excludeMatch: (_, before) => /思[いっ]?$/.test(before),
   },
   {
     ruleId: "n4-41",
@@ -741,7 +773,8 @@ const GRAMMAR_MATCHERS: GrammarPatternMatcher[] = [
   {
     ruleId: "n4-55",
     tier: "rich",
-    patterns: [/(?<![ただ])ばかり(?:[、。\s]|$)/],
+    patterns: [/ばかり(?:[、。\s]|$)/],
+    excludeMatch: (_, before) => /[ただ]$/.test(before),
   },
   {
     ruleId: "n4-40",
@@ -823,6 +856,9 @@ const GRAMMAR_MATCHERS: GrammarPatternMatcher[] = [
     tier: "rich",
     customPattern: "～けど / ～けれど",
     customLevel: "N5",
+    customPurpose: "Connects two clauses with 'but / although' or softens a statement politely at the end of a sentence.",
+    customPurposeUr: "دو جملوں کو 'لیکن / حالانکہ' سے جوڑنے یا بات کو نرمی سے ختم کرنے کے لیے استعمال ہوتا ہے۔",
+    customPurposeSd: "ٻن جملن کي 'پر / جيتوڻيڪ' سان ڳنڍڻ يا ڳالھ کي نرميءَ سان پوري ڪرڻ لاءِ استعمال ٿئي ٿو.",
     patterns: [/けれど(?:も)?(?:[。！？、\s]|$)|けど(?:[。！？、\s]|$)/],
   },
   {
@@ -830,6 +866,9 @@ const GRAMMAR_MATCHERS: GrammarPatternMatcher[] = [
     tier: "rich",
     customPattern: "～かな",
     customLevel: "N5",
+    customPurpose: "Expresses wondering or thinking aloud to oneself, like 'I wonder if...' or 'maybe?'.",
+    customPurposeUr: "خود سے سوچنے یا اندازہ لگانے ('شاید / پتا نہیں...') کے اظہار کے لیے جملے کے آخر میں آتا ہے۔",
+    customPurposeSd: "پاڻ سان سوچڻ يا اندازو لڳائڻ ('شايد / خبر ناهي...') جي اظهار لاءِ جملي جي آخر ۾ اچي ٿو.",
     patterns: [/かな(?:[。！？\s]|$)/],
   },
   {
@@ -837,6 +876,9 @@ const GRAMMAR_MATCHERS: GrammarPatternMatcher[] = [
     tier: "rich",
     customPattern: "～だけ",
     customLevel: "N4",
+    customPurpose: "Limits something to 'only / just' the stated item, amount, or action.",
+    customPurposeUr: "کسی چیز، مقدار یا کام کو 'صرف / بس' تک محدود کرنے کے لیے استعمال ہوتا ہے۔",
+    customPurposeSd: "ڪنهن شيءِ، مقدار يا ڪم کي 'صرف / رڳو' تائين محدود ڪرڻ لاءِ استعمال ٿئي ٿو.",
     patterns: [/だけ(?:で|に|の|が|を|は|だ|です|[。！？、\s]|$)/],
   },
   {
@@ -844,6 +886,9 @@ const GRAMMAR_MATCHERS: GrammarPatternMatcher[] = [
     tier: "rich",
     customPattern: "～など",
     customLevel: "N4",
+    customPurpose: "Gives non-exhaustive examples meaning 'etc., and things like that'.",
+    customPurposeUr: "چند مثالیں دے کر 'وغیرہ / اس طرح کی چیزیں' ظاہر کرنے کے لیے استعمال ہوتا ہے۔",
+    customPurposeSd: "ڪجهه مثالون ڏيئي 'وغيره / اهڙيون شيون' ظاهر ڪرڻ لاءِ استعمال ٿئي ٿو.",
     patterns: [/など(?:[、。\s]|$)/],
   },
   {
@@ -851,6 +896,9 @@ const GRAMMAR_MATCHERS: GrammarPatternMatcher[] = [
     tier: "rich",
     customPattern: "～わけ",
     customLevel: "N3",
+    customPurpose: "Explains a logical conclusion, reason, or 'that means / it is not the case that'.",
+    customPurposeUr: "منطقی نتیجہ، وجہ یا 'اس کا مطلب یہ ہے / ایسا نہیں ہے کہ' بیان کرنے کے لیے آتا ہے۔",
+    customPurposeSd: "منطقي نتيجو، سبب يا 'ان جو مطلب اهو آهي / ائين ناهي ته' بيان ڪرڻ لاءِ اچي ٿو.",
     patterns: [/わけ(?:だ|です|ではない|じゃない|がない|にはいかない)/],
   },
   {
@@ -858,6 +906,9 @@ const GRAMMAR_MATCHERS: GrammarPatternMatcher[] = [
     tier: "rich",
     customPattern: "～べき",
     customLevel: "N3",
+    customPurpose: "States what one should or ought to do based on duty or common sense.",
+    customPurposeUr: "فرض یا اخلاقی طور پر بتانے کے لیے کہ کوئی کام 'کرنا چاہیے'۔",
+    customPurposeSd: "فرض يا اصول طور ٻڌائڻ لاءِ ته ڪو ڪم 'ڪرڻ گهرجي'.",
     patterns: [/べき(?:だ|です|ではない|じゃない|[。！？\s]|$)/],
   },
 
@@ -874,8 +925,12 @@ const GRAMMAR_MATCHERS: GrammarPatternMatcher[] = [
     ruleId: "n5-r53",
     tier: "core",
     patterns: [
-      /(?<!では)(?<!じゃ)(?<!かもしれ)(?<!しか[^\s。]{1,8})[あかさたなはまやらわがざだばわ]ない(?!で|といけ|と|ければ|くて)/,
+      /[あかさたなはまやらわがざだばわ]ない(?!で|といけ|と|ければ|くて)/,
     ],
+    excludeMatch: (m, before) =>
+      /(?:では|じゃ|かもしれ)$/.test(before) ||
+      (m.startsWith("れ") && /かもし$/.test(before)) ||
+      /しか[^\s。]{1,8}$/.test(before),
   },
   {
     ruleId: "n5-21",
@@ -929,6 +984,33 @@ const GRAMMAR_MATCHERS: GrammarPatternMatcher[] = [
 const RULES_BY_ID = new Map<string, EnrichedGrammarRule>(
   ALL_GRAMMAR_RULES.map((rule) => [rule.id, rule])
 );
+
+function findGrammarSnippet(
+  cleanText: string,
+  matcher: GrammarPatternMatcher
+): string | null {
+  for (const re of matcher.patterns) {
+    if (!matcher.excludeMatch) {
+      const m = cleanText.match(re);
+      if (m && m[0]) return m[0].trim();
+      continue;
+    }
+    const flags = re.flags.includes("g") ? re.flags : `${re.flags}g`;
+    const globalRe = new RegExp(re.source, flags);
+    let m: RegExpExecArray | null;
+    while ((m = globalRe.exec(cleanText)) !== null) {
+      if (!m[0]) {
+        globalRe.lastIndex += 1;
+        continue;
+      }
+      const before = cleanText.slice(0, m.index);
+      if (!matcher.excludeMatch(m[0], before)) {
+        return m[0].trim();
+      }
+    }
+  }
+  return null;
+}
 
 export function analyzeSubtitleSession(
   cues: SubtitleCueInput[],
@@ -1035,14 +1117,7 @@ export function analyzeSubtitleSession(
         : matcher.customPattern || "";
       if (!patternLabel) continue;
 
-      let matchedSnippet: string | null = null;
-      for (const re of matcher.patterns) {
-        const m = cleanText.match(re);
-        if (m && m[0]) {
-          matchedSnippet = m[0].trim();
-          break;
-        }
-      }
+      const matchedSnippet = findGrammarSnippet(cleanText, matcher);
 
       if (matchedSnippet) {
         const tier = matcher.tier || "rich";
@@ -1062,11 +1137,29 @@ export function analyzeSubtitleSession(
 
         if (!seenPatternLabels.has(patternLabel)) {
           seenPatternLabels.add(patternLabel);
+          const rawPurpose =
+            matcher.customPurpose ||
+            rule?.explanation ||
+            rule?.meaning ||
+            patternLabel;
+          const rawPurposeUr =
+            matcher.customPurposeUr ||
+            rule?.explanationUr ||
+            rule?.meaningUr ||
+            undefined;
+          const rawPurposeSd =
+            matcher.customPurposeSd ||
+            rule?.explanationSd ||
+            rule?.meaningSd ||
+            undefined;
           const cueItem: CueGrammarPattern = {
             ruleId: matcher.ruleId,
             pattern: patternLabel,
             level: rule?.level || matcher.customLevel || "N5",
             matchedText: matchedSnippet,
+            purpose: summarizeBriefPurpose(rawPurpose),
+            purposeUr: rawPurposeUr ? summarizeBriefPurpose(rawPurposeUr) : undefined,
+            purposeSd: rawPurposeSd ? summarizeBriefPurpose(rawPurposeSd) : undefined,
           };
           if (tier === "rich") {
             cueRichMatches.push(cueItem);

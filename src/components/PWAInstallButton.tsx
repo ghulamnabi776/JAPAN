@@ -62,11 +62,11 @@ export function PWAInstallButton({ compact = false }: PWAInstallButtonProps) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="ios-install-title"
-            className="fixed inset-0 z-[80] flex items-center justify-center bg-[#090018]/65 p-4 backdrop-blur-xs"
+            className="fixed inset-0 z-[80] flex items-center justify-center bg-[#090018]/75 p-4"
             onClick={() => setShowIOSGuide(false)}
           >
             <div
-              className="w-full max-w-sm rounded-2xl border border-[#E2E8F0] bg-white p-6 text-[#0F172A] shadow-2xl dark:border-[#34176E] dark:bg-[#1A0640] dark:text-[#F5F3FF]"
+              className="w-full max-w-sm rounded-2xl border border-[#E2E8F0] bg-white p-6 text-[#0F172A] shadow-xl dark:border-[#34176E] dark:bg-[#1A0640] dark:text-[#F5F3FF]"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-start justify-between gap-3">

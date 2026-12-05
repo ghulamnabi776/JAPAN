@@ -3020,7 +3020,7 @@ export function DokkaiStudio({
               return (
                 <article
                   key={story.id}
-                  className={`ns-story-card ${isRead ? "memorized" : ""}`}
+                  className={`ns-story-card lj-cv-card ${isRead ? "memorized" : ""}`}
                   style={
                     isRead
                       ? {
@@ -3092,16 +3092,16 @@ export function DokkaiStudio({
                       />
                       <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
                         <span
-                          className="rounded-md px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-xs"
+                          className="rounded-md px-2 py-0.5 text-[10px] font-bold text-white"
                           style={{
                             background: isRead
-                              ? "rgba(5, 150, 105, 0.9)"
-                              : "rgba(0, 0, 0, 0.55)",
+                              ? "rgba(5, 150, 105, 0.92)"
+                              : "rgba(0, 0, 0, 0.72)",
                           }}
                         >
                           {isRead ? "✓ Understood" : "JFT 読解"}
                         </span>
-                        <span className="rounded-md bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white/90 backdrop-blur-xs tabular-nums">
+                        <span className="rounded-md bg-black/72 px-2 py-0.5 text-[10px] font-semibold text-white/90 tabular-nums">
                           Passage · {mcqCount} MCQs
                         </span>
                       </div>

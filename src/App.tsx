@@ -38,7 +38,7 @@ import type {
   StudioSectionId,
   TangoSubAppId,
 } from "./types/studio";
-import { getPS5AudioEngine, spawnButtonBloom } from "./utils/audioEngine";
+import { getPS5AudioEngine } from "./utils/audioEngine";
 import {
   applySettingsToDocument,
   DEFAULT_MAIN_CORE,
@@ -349,7 +349,7 @@ export default function App() {
       const origin = getClickOrigin(ev);
       const isEmbedTarget =
         sectionId === "bunpo" || sectionId === "jft";
-      const closeMs = sectionId === null ? 210 : 270;
+      const closeMs = sectionId === null ? 130 : 155;
 
       setCardTransition({
         phase: "in",
@@ -366,13 +366,13 @@ export default function App() {
         applyTarget();
         if (isEmbedTarget) {
           portalIframePendingRef.current = true;
-          const tCap = window.setTimeout(() => releasePortalOut(), 360);
+          const tCap = window.setTimeout(() => releasePortalOut(), 240);
           transitionTimersRef.current.push(tCap);
         } else {
           setCardTransition((prev) =>
             prev ? { ...prev, phase: "out" } : null
           );
-          const t2 = window.setTimeout(() => setCardTransition(null), 340);
+          const t2 = window.setTimeout(() => setCardTransition(null), 200);
           transitionTimersRef.current.push(t2);
         }
       }, closeMs);
@@ -420,9 +420,9 @@ export default function App() {
       const t1 = window.setTimeout(() => {
         applySub();
         portalIframePendingRef.current = true;
-        const tCap = window.setTimeout(() => releasePortalOut(), 360);
+        const tCap = window.setTimeout(() => releasePortalOut(), 240);
         transitionTimersRef.current.push(tCap);
-      }, 265);
+      }, 155);
 
       transitionTimersRef.current = [t1];
     },
@@ -477,6 +477,7 @@ export default function App() {
     const eng = getPS5AudioEngine();
 
     const onGlobalPointer = (ev: PointerEvent) => {
+      if (introState !== "done" || !eng || eng.isMuted()) return;
       const target = ev.target as Element | null;
       const tgt =
         target && typeof target.closest === "function"
@@ -485,37 +486,30 @@ export default function App() {
             )
           : null;
       if (!tgt) return;
-      spawnButtonBloom(tgt);
       if (
-        introState === "done" &&
-        eng &&
-        (tgt as HTMLElement).dataset.audioToggle !== "true"
+        (tgt as HTMLElement).dataset.fastBtn === "true" ||
+        (tgt as HTMLElement).dataset.audioToggle === "true"
       ) {
-        const isPrimary =
-          tgt.classList.contains("lj-pillar-card") ||
-          tgt.classList.contains("lj-thumb-card") ||
-          tgt.classList.contains("lj-hero-cta") ||
-          tgt.classList.contains("kyoto-enter-cta");
-        eng.playUiTap(isPrimary);
+        return;
       }
+      const isPrimary =
+        tgt.classList.contains("lj-pillar-card") ||
+        tgt.classList.contains("lj-thumb-card") ||
+        tgt.classList.contains("lj-hero-cta") ||
+        tgt.classList.contains("kyoto-enter-cta");
+      eng.playUiTap(isPrimary);
     };
 
     const onGlobalKey = (ev: KeyboardEvent) => {
+      if (introState !== "done" || !eng || eng.isMuted()) return;
       if (ev.key === "Enter" || ev.key === " ") {
         const target = ev.target as Element | null;
         const tgt =
           target && typeof target.closest === "function"
             ? target.closest("button, a, [role='button']")
             : null;
-        if (tgt) {
-          spawnButtonBloom(tgt);
-          if (
-            introState === "done" &&
-            eng &&
-            (tgt as HTMLElement).dataset.audioToggle !== "true"
-          ) {
-            eng.playUiTap(false);
-          }
+        if (tgt && (tgt as HTMLElement).dataset.audioToggle !== "true") {
+          eng.playUiTap(false);
         }
       }
     };

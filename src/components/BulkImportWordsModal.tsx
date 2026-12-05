@@ -150,8 +150,7 @@ export function BulkImportWordsModal({
     <div
       className="fixed inset-0 z-[85] flex items-center justify-center p-4"
       style={{
-        background: "rgba(6, 8, 18, 0.62)",
-        backdropFilter: "blur(6px)",
+        background: "rgba(6, 8, 18, 0.72)",
       }}
       onClick={(e) => {
         if (e.target === e.currentTarget && !importing) onClose();
