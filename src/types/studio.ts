@@ -95,10 +95,12 @@ export interface DokkaiPassage {
 
 export interface ChoukaiTrack {
   id: string;
-  level: "N5" | "N4";
+  level: "N5" | "N4" | "N3";
+  category?: string;
   title: string;
   jpLabel: string;
   transcriptJp: string;
+  romaji?: string;
   en: string;
   ur: string;
   sd: string;

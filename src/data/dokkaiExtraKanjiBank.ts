@@ -238,4 +238,8 @@ export const DOKKAI_EXTRA_KANJI_BANK: Record<string, DokkaiKanjiInfo> = {
   "漆": { kanji: "漆", jlpt: "N2+", onyomi: "シツ", kunyomi: "うるし", englishMeaning: "lacquer, varnish", urduMeaning: "روغن، لاک", sindhiMeaning: "روغن، لاک", wordCount: 0 },
   "創": { kanji: "創", jlpt: "N2+", onyomi: "ソウ", kunyomi: "つく(る)", englishMeaning: "create, originate, found", urduMeaning: "تخلیق کرنا، بنیاد رکھنا", sindhiMeaning: "تخليق ڪرڻ، بنياد رکڻ", wordCount: 0 },
   "桶": { kanji: "桶", jlpt: "N2+", onyomi: "トウ, ヨウ", kunyomi: "おけ", englishMeaning: "wooden tub, bucket, pail", urduMeaning: "لکڑی کی بالٹی، ٹب", sindhiMeaning: "ڪاٺ جي بالٽي، ٽب", wordCount: 0 },
+  "捨": { kanji: "捨", jlpt: "N3", onyomi: "シャ", kunyomi: "す(てる)", englishMeaning: "throw away, discard", urduMeaning: "پھینکنا، ترک کرنا", sindhiMeaning: "اڇلائڻ، ڦٽو ڪرڻ", wordCount: 0 },
+  "普": { kanji: "普", jlpt: "N3", onyomi: "フ", kunyomi: "あまね(く)", englishMeaning: "normal, universal, regular", urduMeaning: "عام، معمول کا", sindhiMeaning: "عام، معمولي", wordCount: 0 },
+  "申": { kanji: "申", jlpt: "N4", onyomi: "シン", kunyomi: "もう(す)", englishMeaning: "say humbly, apply, report", urduMeaning: "درخواست دینا، عرض کرنا", sindhiMeaning: "عرض ڪرڻ، درخواست ڏيڻ", wordCount: 0 },
+  "請": { kanji: "請", jlpt: "N3", onyomi: "セイ, シン", kunyomi: "こ(う), う(ける)", englishMeaning: "request, solicit, apply", urduMeaning: "درخواست کرنا، مانگنا", sindhiMeaning: "درخواست ڪرڻ، گهرڻ", wordCount: 0 },
 };

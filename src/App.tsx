@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { BunpoStudio } from "./components/BunpoStudio";
 import { CardPortalOverlay } from "./components/CardPortalOverlay";
+import { ChoukaiStudio } from "./components/ChoukaiStudio";
 import { DokkaiStudio } from "./components/DokkaiStudio";
 import { DownloadModal } from "./components/DownloadModal";
 import { EmbeddedSubAppView } from "./components/EmbeddedSubAppView";
@@ -21,7 +22,6 @@ import { ALL_GRAMMAR_RULES } from "./data/allGrammar";
 import { SECTION_MEDIA } from "./data/scenes";
 import {
   BUNPO_SUBAPP,
-  CHOUKAI_SUBAPP,
   CHOUKAI_TRACKS,
   DOKKAI_PASSAGES,
   JFT_EXAM_SUBAPP,
@@ -151,9 +151,16 @@ export default function App() {
 
   const [cardTransition, setCardTransition] =
     useState<CardPortalTransition | null>(null);
+  const [choukaiFullscreen, setChoukaiFullscreen] = useState(false);
   const transitionTimersRef = useRef<number[]>([]);
   const portalIframePendingRef = useRef(false);
   const heroRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (activeSection !== "choukai") {
+      setChoukaiFullscreen(false);
+    }
+  }, [activeSection]);
 
   const refreshStudyData = useCallback(() => {
     setProgress(loadProgress());
@@ -341,7 +348,7 @@ export default function App() {
       };
       const origin = getClickOrigin(ev);
       const isEmbedTarget =
-        sectionId === "choukai" || sectionId === "bunpo" || sectionId === "jft";
+        sectionId === "bunpo" || sectionId === "jft";
       const closeMs = sectionId === null ? 210 : 270;
 
       setCardTransition({
@@ -631,13 +638,6 @@ export default function App() {
         title: BUNPO_SUBAPP.badgeLabel,
       };
     }
-    if (activeSection === "choukai") {
-      return {
-        key: `${CHOUKAI_SUBAPP.id}-${isDark ? "dark" : "light"}`,
-        src: `${CHOUKAI_SUBAPP.url}?theme=${isDark ? "dark" : "light"}`,
-        title: CHOUKAI_SUBAPP.badgeLabel,
-      };
-    }
     if (activeSection === "jft") {
       return {
         key: JFT_EXAM_SUBAPP.id,
@@ -655,7 +655,7 @@ export default function App() {
       };
     }
     return null;
-  }, [activeSection, bunpoSubMode, tangoSubApp, bunpoTargetRuleId, isDark]);
+  }, [activeSection, bunpoSubMode, tangoSubApp, bunpoTargetRuleId]);
 
   return (
     <>
@@ -672,9 +672,11 @@ export default function App() {
             onFrameReady={releasePortalOut}
           />
         </div>
-      ) : activeSection !== null && activeSection !== "choukai" && activeSection !== "jft" ? (
+      ) : activeSection !== null && activeSection !== "jft" ? (
         <div
-          className={`min-h-screen flex flex-col lj-studio-reveal lj-theme-shell ${shellClass}`}
+          className={`min-h-screen flex flex-col ${
+            choukaiFullscreen ? "" : "lj-studio-reveal"
+          } lj-theme-shell ${shellClass}`}
           aria-hidden={introState === "visible"}
         >
           <div className="lj-sunlight-shadow" aria-hidden="true" />
@@ -720,6 +722,15 @@ export default function App() {
                 onToggleFurigana={() => setShowFurigana((v) => !v)}
                 initialStoryId={dokkaiTargetStoryId}
                 onClearInitialStory={() => setDokkaiTargetStoryId(null)}
+              />
+            )}
+            {activeSection === "choukai" && (
+              <ChoukaiStudio
+                showFurigana={showFurigana}
+                showRomaji={settings.showRomaji}
+                explanationLang={explanationLang}
+                onToggleFurigana={() => setShowFurigana((v) => !v)}
+                onFullscreenChange={setChoukaiFullscreen}
               />
             )}
             {activeSection === "mocktest" && (

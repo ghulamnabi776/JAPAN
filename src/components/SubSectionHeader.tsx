@@ -2,7 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import type { StudioSectionId } from "../types/studio";
 
 interface SubSectionHeaderProps {
-  section: Exclude<StudioSectionId, "choukai" | "jft">;
+  section: Exclude<StudioSectionId, "jft">;
   onBackToBunpo?: () => void;
 }
 
@@ -28,6 +28,19 @@ export function SubSectionHeader({
           一歩ずつ、単語を極める · Choose Your Study Studio
         </p>
         <h1 className="lj-section-title">TANGO · 単語</h1>
+      </div>
+    );
+  }
+
+  if (section === "choukai") {
+    return (
+      <div className="lj-container" style={{ marginBottom: "1.5rem" }}>
+        <div>
+          <div className="lj-section-eyebrow">
+            聴解 · Listening Tracks, Subtitles &amp; Video Studio
+          </div>
+          <h1 className="lj-section-title mt-1">CHOUKAI · 聴解</h1>
+        </div>
       </div>
     );
   }

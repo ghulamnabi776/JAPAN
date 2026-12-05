@@ -37,6 +37,9 @@ interface DokkaiDictionaryViewProps {
   onOpenWordDetail: (entry: PersonalDictWord) => void;
   onOpenSourceStory: (storyId: string) => void;
   onQuickAddBuiltIn: (entry: PassageDictEntry) => void;
+  dictionaryTitle?: string;
+  emptyTitle?: string;
+  emptyDescription?: string;
 }
 
 export function DokkaiDictionaryView({
@@ -51,6 +54,9 @@ export function DokkaiDictionaryView({
   onOpenWordDetail,
   onOpenSourceStory,
   onQuickAddBuiltIn,
+  dictionaryTitle = "My Dokkai Dictionary · マイ単語帳",
+  emptyTitle = "Your Dokkai Dictionary is empty",
+  emptyDescription = "Save words from any passage or add your own custom words to review and remember anytime.",
 }: DokkaiDictionaryViewProps) {
   const [filterMode, setFilterMode] = useState<DictFilterMode>("ALL");
   const [sortMode, setSortMode] = useState<DictSortMode>("NEWEST");
@@ -136,13 +142,13 @@ export function DokkaiDictionaryView({
               className="text-xs font-bold uppercase tracking-wider"
               style={{ color: "var(--lj-accent)" }}
             >
-              My Dokkai Dictionary · マイ単語帳
+              {dictionaryTitle}
             </div>
             <h2 className="mt-0.5 text-lg font-bold sm:text-xl">
               Saved & Custom Words ({stats.total})
             </h2>
             <p className="mt-0.5 text-xs" style={{ color: "var(--lj-muted)" }}>
-              Save words from any passage or add your own custom words to review and remember anytime.
+              {emptyDescription}
             </p>
           </div>
 
@@ -335,10 +341,9 @@ export function DokkaiDictionaryView({
             <BookMarked className="h-6 w-6" />
           </div>
           <div className="space-y-1">
-            <h3 className="text-base font-bold">Your Dokkai Dictionary is empty</h3>
+            <h3 className="text-base font-bold">{emptyTitle}</h3>
             <p className="mx-auto max-w-md text-xs leading-relaxed" style={{ color: "var(--lj-muted)" }}>
-              Add any Japanese word manually, search from 2,000+ Core words, or click the{" "}
-              <strong>+ Save</strong> button on any word inside a reading passage to build your personal study list.
+              {emptyDescription}
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">

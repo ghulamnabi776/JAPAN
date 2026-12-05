@@ -33,6 +33,7 @@ interface DokkaiWordPopoverProps {
   onOpenAddCustom: (word: string, reading: string) => void;
   onOpenFullWord: (entry: PassageDictEntry) => void;
   onOpenKanji: (kanjiChar: string) => void;
+  portalContainer?: HTMLElement | null;
 }
 
 export function DokkaiWordPopover({
@@ -47,6 +48,7 @@ export function DokkaiWordPopover({
   onOpenAddCustom,
   onOpenFullWord,
   onOpenKanji,
+  portalContainer,
 }: DokkaiWordPopoverProps) {
   useEffect(() => {
     if (!token) return;
@@ -387,6 +389,6 @@ export function DokkaiWordPopover({
         </div>
       </div>
     </div>,
-    document.body
+    portalContainer || document.body
   );
 }

@@ -1,6 +1,7 @@
 export const DOKKAI_COMPLETED_KEY = "nihongo_dokkai_completed_v1";
 export const DOKKAI_SAVED_KEY = "nihongo_dokkai_saved_v1";
 export const DOKKAI_PERSONAL_DICT_KEY = "nihongo_dokkai_personal_dict_v1";
+export const CHOUKAI_PERSONAL_DICT_KEY = "nihongo_choukai_personal_dict_v1";
 
 export interface PersonalDictWord {
   id: string;
@@ -39,9 +40,11 @@ export function saveDokkaiIdList(storageKey: string, ids: string[]): void {
   }
 }
 
-export function loadPersonalDict(): PersonalDictWord[] {
+export function loadPersonalDict(
+  storageKey: string = DOKKAI_PERSONAL_DICT_KEY
+): PersonalDictWord[] {
   try {
-    const raw = localStorage.getItem(DOKKAI_PERSONAL_DICT_KEY);
+    const raw = localStorage.getItem(storageKey);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -58,9 +61,12 @@ export function loadPersonalDict(): PersonalDictWord[] {
   }
 }
 
-export function savePersonalDict(words: PersonalDictWord[]): void {
+export function savePersonalDict(
+  words: PersonalDictWord[],
+  storageKey: string = DOKKAI_PERSONAL_DICT_KEY
+): void {
   try {
-    localStorage.setItem(DOKKAI_PERSONAL_DICT_KEY, JSON.stringify(words));
+    localStorage.setItem(storageKey, JSON.stringify(words));
   } catch {
     // Ignore storage quota or private browsing errors
   }
