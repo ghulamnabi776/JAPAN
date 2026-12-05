@@ -1,5 +1,5 @@
-import { Plus, Search, Sparkles, X } from "lucide-react";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Globe, Loader2, Plus, Search, Sparkles, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import {
   kanaToRomaji,
@@ -8,6 +8,7 @@ import {
   type PassageDictEntry,
 } from "../data/dokkaiDictionary";
 import type { PersonalDictWord } from "../utils/dokkaiStorage";
+import { lookupWordOnline } from "../utils/onlineDictionaryLookup";
 import { speakJapanese, stripFuriganaBrackets } from "../utils/speech";
 import { SpeakerGlyph } from "./SpeakerGlyph";
 
@@ -55,7 +56,10 @@ export function DokkaiAddWordModal({
   const [sindhiMeaning, setSindhiMeaning] = useState("");
   const [note, setNote] = useState("");
   const [showMoreFields, setShowMoreFields] = useState(false);
+  const [onlineLoading, setOnlineLoading] = useState(false);
   const [error, setError] = useState("");
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
@@ -110,11 +114,11 @@ export function DokkaiAddWordModal({
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") onCloseRef.current();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
+  }, [open]);
 
   const suggestions = useMemo(() => {
     if (editingEntry) return [];
@@ -138,6 +142,31 @@ export function DokkaiAddWordModal({
     setSindhiMeaning(entry.sindhiMeaning || "");
     setError("");
     if (entry.urduMeaning || entry.sindhiMeaning || entry.meaningUrRo) {
+      setShowMoreFields(true);
+    }
+  };
+
+  const handleOnlineAutoFill = async () => {
+    const clean = stripFuriganaBrackets(word).trim();
+    if (!clean || onlineLoading) return;
+    setOnlineLoading(true);
+    setError("");
+    const res = await lookupWordOnline(clean, {
+      includeUrdu: true,
+      includeSindhi: true,
+      forceRetry: true,
+    });
+    setOnlineLoading(false);
+    if (!res) {
+      setError("Could not find that word online. You can enter your own meaning below.");
+      return;
+    }
+    setReading(res.entry.reading || reading);
+    setRomaji(res.entry.romaji || romaji);
+    setMeaning(res.entry.meaning || meaning);
+    if (res.entry.urduMeaning) setUrduMeaning(res.entry.urduMeaning);
+    if (res.entry.sindhiMeaning) setSindhiMeaning(res.entry.sindhiMeaning);
+    if (res.entry.urduMeaning || res.entry.sindhiMeaning) {
       setShowMoreFields(true);
     }
   };
@@ -240,21 +269,43 @@ export function DokkaiAddWordModal({
               >
                 Japanese Word (単語) *
               </label>
-              {cleanWordTrimmed && (
-                <button
-                  type="button"
-                  onClick={() => speakJapanese(cleanWordTrimmed)}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-semibold"
-                  style={{
-                    background: "var(--lj-inset)",
-                    color: "var(--lj-accent)",
-                    border: "1px solid var(--lj-border)",
-                  }}
-                >
-                  <SpeakerGlyph className="h-3 w-3" />
-                  <span>Listen</span>
-                </button>
-              )}
+              <div className="flex items-center gap-1.5">
+                {cleanWordTrimmed && (
+                  <button
+                    type="button"
+                    disabled={onlineLoading}
+                    onClick={handleOnlineAutoFill}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-semibold disabled:opacity-60"
+                    style={{
+                      background: "var(--lj-inset)",
+                      color: "var(--lj-accent)",
+                      border: "1px solid var(--lj-border)",
+                    }}
+                  >
+                    {onlineLoading ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <Globe className="h-3 w-3" />
+                    )}
+                    <span>{onlineLoading ? "Fetching..." : "Auto-Fill Online"}</span>
+                  </button>
+                )}
+                {cleanWordTrimmed && (
+                  <button
+                    type="button"
+                    onClick={() => speakJapanese(cleanWordTrimmed)}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-semibold"
+                    style={{
+                      background: "var(--lj-inset)",
+                      color: "var(--lj-accent)",
+                      border: "1px solid var(--lj-border)",
+                    }}
+                  >
+                    <SpeakerGlyph className="h-3 w-3" />
+                    <span>Listen</span>
+                  </button>
+                )}
+              </div>
             </div>
             <div
               className="flex items-center gap-2 rounded-xl border px-3 py-2"

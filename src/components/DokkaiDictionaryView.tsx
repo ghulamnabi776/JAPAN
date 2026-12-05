@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  FileUp,
   Pencil,
   Plus,
   Search,
@@ -37,6 +38,7 @@ interface DokkaiDictionaryViewProps {
   onOpenWordDetail: (entry: PersonalDictWord) => void;
   onOpenSourceStory: (storyId: string) => void;
   onQuickAddBuiltIn: (entry: PassageDictEntry) => void;
+  onOpenImportModal?: () => void;
   dictionaryTitle?: string;
   emptyTitle?: string;
   emptyDescription?: string;
@@ -54,6 +56,7 @@ export function DokkaiDictionaryView({
   onOpenWordDetail,
   onOpenSourceStory,
   onQuickAddBuiltIn,
+  onOpenImportModal,
   dictionaryTitle = "My Dokkai Dictionary · マイ単語帳",
   emptyTitle = "Your Dokkai Dictionary is empty",
   emptyDescription = "Save words from any passage or add your own custom words to review and remember anytime.",
@@ -170,10 +173,22 @@ export function DokkaiDictionaryView({
               <span>{studyMode ? "Study Mode: Hidden" : "Recall Study Mode"}</span>
             </button>
 
+            {onOpenImportModal && (
+              <button
+                type="button"
+                onClick={onOpenImportModal}
+                className="lj-tab-btn whitespace-nowrap"
+                title="Bulk import CSV, TSV, JSON, or word list"
+              >
+                <FileUp className="h-3.5 w-3.5" />
+                <span>Import List</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => onOpenAddModal()}
-              className="lj-cta-btn"
+              className="lj-cta-btn whitespace-nowrap"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Add Any Word</span>

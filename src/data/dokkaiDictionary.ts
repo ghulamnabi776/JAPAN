@@ -8,6 +8,7 @@ import {
 } from "./dokkaiKanjiBank";
 import { DOKKAI_PASSAGE_LEXICON } from "./dokkaiPassageLexicon";
 import { DOKKAI_SINDHI_MEANINGS } from "./dokkaiSindhiMeanings";
+import { readCachedOnlineKanji } from "../utils/onlineWordCache";
 
 export interface PassageDictEntry {
   word: string;
@@ -273,7 +274,8 @@ export function extractKanjiDetails(word: string): DokkaiKanjiInfo[] {
   return chars.map(
     (k) =>
       DOKKAI_KANJI_BANK[k] ||
-      DOKKAI_EXTRA_KANJI_BANK[k] || {
+      DOKKAI_EXTRA_KANJI_BANK[k] ||
+      readCachedOnlineKanji(k) || {
         kanji: k,
         jlpt: "N3",
         onyomi: "—",

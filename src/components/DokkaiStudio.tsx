@@ -20,7 +20,7 @@ import {
   Star,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   buildDictEntryFromCustom,
   extractPassageDictionary,
@@ -53,6 +53,9 @@ import {
   stopJapaneseSpeech,
   stripFuriganaBrackets,
 } from "../utils/speech";
+import type { ParsedBulkWordRow } from "../utils/onlineDictionaryLookup";
+import { readCachedOnlineKanji } from "../utils/onlineWordCache";
+import { BulkImportWordsModal } from "./BulkImportWordsModal";
 import { DokkaiAddWordModal } from "./DokkaiAddWordModal";
 import { DokkaiDictionaryView } from "./DokkaiDictionaryView";
 import {
@@ -157,6 +160,11 @@ export function DokkaiStudio({
     loadPersonalDict()
   );
   const [addWordModalOpen, setAddWordModalOpen] = useState(false);
+  const [bulkImportOpen, setBulkImportOpen] = useState(false);
+  const [onlineDictVersion, setOnlineDictVersion] = useState(0);
+  const handleOnlineWordResolved = useCallback(() => {
+    setOnlineDictVersion((v) => v + 1);
+  }, []);
   const [addWordPrefill, setAddWordPrefill] = useState("");
   const [addWordReadingPrefill, setAddWordReadingPrefill] = useState("");
   const [editingDictWord, setEditingDictWord] =
@@ -421,6 +429,50 @@ export function DokkaiStudio({
       savePersonalDict(next);
       return next;
     });
+  };
+
+  const handleBulkImportWords = (rows: ParsedBulkWordRow[]): number => {
+    if (!rows.length) return 0;
+    let addedCount = 0;
+    setPersonalDict((prev) => {
+      const byWord = new Map(prev.map((w) => [w.word, w]));
+      const now = Date.now();
+      rows.forEach((r, idx) => {
+        const existing = byWord.get(r.word);
+        if (existing) {
+          byWord.set(r.word, {
+            ...existing,
+            reading: r.reading || existing.reading,
+            romaji: r.romaji || existing.romaji,
+            meaning: r.meaning || existing.meaning,
+            urduMeaning: r.urduMeaning || existing.urduMeaning,
+            sindhiMeaning: r.sindhiMeaning || existing.sindhiMeaning,
+            note: r.note || existing.note,
+          });
+        } else {
+          addedCount += 1;
+          byWord.set(r.word, {
+            id: `${r.word}-${now + idx}`,
+            word: r.word,
+            reading: r.reading || r.word,
+            romaji: r.romaji || "",
+            meaning: r.meaning || r.reading || r.word,
+            urduMeaning: r.urduMeaning,
+            sindhiMeaning: r.sindhiMeaning,
+            note: r.note,
+            sourceStoryTitle: "Imported List",
+            remembered: false,
+            addedAt: now + idx,
+          });
+        }
+      });
+      const next = Array.from(byWord.values()).sort(
+        (a, b) => b.addedAt - a.addedAt
+      );
+      savePersonalDict(next);
+      return next;
+    });
+    return addedCount;
   };
 
   const handleToggleRememberedWord = (id: string) => {
@@ -1501,6 +1553,7 @@ export function DokkaiStudio({
     const explicitVocab: DokkaiVocabNote[] = rawPages.flatMap(
       (p) => p.vocabNotes || []
     );
+    void onlineDictVersion;
     const dictEntries = extractPassageDictionary(allSentences, explicitVocab, 12);
     const qDict = dictFilter.trim().toLowerCase();
     const visibleDict = qDict
@@ -1595,6 +1648,7 @@ export function DokkaiStudio({
     const activeKanjiInfo: DokkaiKanjiInfo | null = selectedKanjiChar
       ? DOKKAI_KANJI_BANK[selectedKanjiChar] ||
         DOKKAI_EXTRA_KANJI_BANK[selectedKanjiChar] ||
+        readCachedOnlineKanji(selectedKanjiChar) ||
         activeDictEntry?.kanjiDetails.find(
           (k) => k.kanji === selectedKanjiChar
         ) ||
@@ -2653,11 +2707,20 @@ export function DokkaiStudio({
         explanationLang={explanationLang}
         isSavedInDict={Boolean(
           tappedWordPopup?.token &&
-            personalWordSet.has(tappedWordPopup.token.surface)
+            (personalWordSet.has(tappedWordPopup.token.surface) ||
+              Boolean(
+                tappedWordPopup.token.entry?.word &&
+                  personalWordSet.has(tappedWordPopup.token.entry.word)
+              ))
         )}
         savedNote={
           tappedWordPopup?.token
-            ? personalWordByText.get(tappedWordPopup.token.surface)?.note
+            ? (
+                personalWordByText.get(tappedWordPopup.token.surface) ||
+                (tappedWordPopup.token.entry?.word
+                  ? personalWordByText.get(tappedWordPopup.token.entry.word)
+                  : undefined)
+              )?.note
             : undefined
         }
         onClose={() => setTappedWordPopup(null)}
@@ -2669,10 +2732,12 @@ export function DokkaiStudio({
         }
         onOpenAddCustom={(word, reading) => {
           setTappedWordPopup(null);
-          openAddWordModal(word, null, reading);
+          const existing = personalWordByText.get(word) || null;
+          openAddWordModal(existing ? "" : word, existing, existing ? "" : reading);
         }}
         onOpenFullWord={(entry) => openDictWordPage(entry.word, entry)}
         onOpenKanji={(kanjiChar) => openKanjiDetailPage(kanjiChar)}
+        onOnlineWordResolved={handleOnlineWordResolved}
       />
       {renderAddWordModal({ id: activeStory.id, title: activeStory.titleEn })}
       </>
@@ -2702,6 +2767,7 @@ export function DokkaiStudio({
     const activeKanjiInfo: DokkaiKanjiInfo | null = selectedKanjiChar
       ? DOKKAI_KANJI_BANK[selectedKanjiChar] ||
         DOKKAI_EXTRA_KANJI_BANK[selectedKanjiChar] ||
+        readCachedOnlineKanji(selectedKanjiChar) ||
         activeDictEntry?.kanjiDetails.find(
           (k) => k.kanji === selectedKanjiChar
         ) ||
@@ -2811,6 +2877,7 @@ export function DokkaiStudio({
           onOpenWordDetail={(entry) => openDictWordPage(entry.word)}
           onOpenSourceStory={(storyId) => openStory(storyId)}
           onQuickAddBuiltIn={(entry) => togglePersonalWord(entry)}
+          onOpenImportModal={() => setBulkImportOpen(true)}
         />
       ) : (
       <>
@@ -3131,6 +3198,12 @@ export function DokkaiStudio({
       )}
     </div>
     {renderAddWordModal()}
+    <BulkImportWordsModal
+      open={bulkImportOpen}
+      onClose={() => setBulkImportOpen(false)}
+      onImportWords={handleBulkImportWords}
+      sourceTitle="Dokkai Dictionary"
+    />
     </>
   );
 }

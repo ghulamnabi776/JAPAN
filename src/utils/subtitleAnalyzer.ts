@@ -5,6 +5,7 @@ import {
 } from "../data/dokkaiTokenizer";
 import type { EnrichedGrammarRule } from "../types/grammar";
 import type { PersonalDictWord } from "./dokkaiStorage";
+import { translateFullJapaneseSubtitle } from "./japaneseSentenceTranslator";
 
 export interface SubtitleCueInput {
   id: number;
@@ -66,12 +67,20 @@ export interface DetectedSubtitleGrammar {
   matches: GrammarCueMatch[];
 }
 
+export interface CueGrammarPattern {
+  ruleId: string;
+  pattern: string;
+  level: "N5" | "N4" | "N3";
+  matchedText: string;
+}
+
 export interface AnalyzedSubtitleSession {
   tokenizedByCueId: Map<number, SentenceWordToken[]>;
   timedWordsByCueId: Map<number, TimedSubtitleWord[]>;
   lineTranslationByCueId: Map<number, SubtitleLineTranslation>;
   vocabulary: SubtitleVocabItem[];
   grammarPatterns: DetectedSubtitleGrammar[];
+  grammarByCueId: Map<number, CueGrammarPattern[]>;
 }
 
 const GRAMMAR_POS_SET = new Set([
@@ -280,97 +289,68 @@ function computeWordTimingsForCue(
   });
 }
 
-const SKIP_GLOSS_PARTICLES = new Set(["は", "が", "を", "よ", "ね", "な", "わ"]);
-
-function cleanGlossSense(raw: string | undefined, maxSemicolons = 1): string {
-  if (!raw) return "";
-  const parts = raw
-    .split(/[;]/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-  if (!parts.length) return "";
-  return parts
-    .slice(0, maxSemicolons)
-    .join("; ")
-    .replace(/\s*\([^)]{22,}\)\s*/g, " ")
-    .trim();
-}
-
 function buildLineTranslation(
   cue: SubtitleCueInput,
   tokens: SentenceWordToken[]
 ): SubtitleLineTranslation {
-  if (cue.translation && cue.translation.trim()) {
-    return {
-      en: cue.translation.trim(),
-      ur: cue.translationUr?.trim() || undefined,
-      sd: cue.translationSd?.trim() || undefined,
-      isEmbedded: true,
-    };
-  }
-
-  const enParts: string[] = [];
-  const urParts: string[] = [];
-  const sdParts: string[] = [];
-
-  for (const tok of tokens) {
-    if (tok.isPunctuation) continue;
-    const cleanSurf = stripBrackets(tok.surface).trim();
-    const pos = tok.partOfSpeech || tok.entry?.scriptType || "";
-    const isFillerParticle =
-      SKIP_GLOSS_PARTICLES.has(cleanSurf) &&
-      (pos === "Particle" || pos === "Grammar" || !tok.entry?.meaning);
-    if (isFillerParticle) continue;
-
-    const en = cleanGlossSense(tok.entry?.meaning);
-    if (en) {
-      enParts.push(en);
-    } else if (cleanSurf) {
-      enParts.push(cleanSurf);
-    }
-
-    const ur = cleanGlossSense(tok.entry?.urduMeaning);
-    if (ur) urParts.push(ur);
-
-    const sd = cleanGlossSense(tok.entry?.sindhiMeaning);
-    if (sd) sdParts.push(sd);
-  }
-
-  return {
-    en:
-      enParts.length > 0
-        ? enParts.join(" · ")
-        : "Word-by-word translation unavailable for this line.",
-    ur: urParts.length > 0 ? urParts.join(" · ") : undefined,
-    sd: sdParts.length > 0 ? sdParts.join(" · ") : undefined,
-    isEmbedded: false,
-  };
+  return translateFullJapaneseSubtitle(cue.text, tokens, {
+    en: cue.translation,
+    ur: cue.translationUr,
+    sd: cue.translationSd,
+  });
 }
+
+type GrammarMatcherTier = "rich" | "core" | "particle";
 
 interface GrammarPatternMatcher {
   ruleId: string;
   patterns: RegExp[];
+  tier?: GrammarMatcherTier;
+  customPattern?: string;
+  customLevel?: "N5" | "N4" | "N3";
+}
+
+function formatCompactGrammarPattern(rule: EnrichedGrammarRule): string {
+  if (rule.id === "n5-14") return "～ではありません / ～でした";
+  if (rule.id === "n5-21") return "～ます / ～ました / ～ません";
+  if (rule.id === "n5-25") return "～て form";
+  if (rule.id === "n5-r53") return "～ない form";
+  if (rule.id === "n5-r64") return "～た form";
+  const cleaned = rule.pattern.split(/\s*\((?=[-~A-Za-z])/)[0].trim();
+  if (
+    cleaned === "Potential Form" ||
+    cleaned === "Passive Form" ||
+    cleaned === "Causative Form"
+  ) {
+    const kanaPart = stripBrackets(rule.kana).trim();
+    return kanaPart ? `${cleaned} (${kanaPart})` : cleaned;
+  }
+  return cleaned || stripBrackets(rule.kana).trim() || rule.pattern;
 }
 
 const GRAMMAR_MATCHERS: GrammarPatternMatcher[] = [
-  // Verb & Polite Te-form / Requests / Continuous
+  // Rich N5 & N4 Multi-word / Compound Patterns
   {
     ruleId: "n5-27",
-    patterns: [/[てで]ください/, /[てで]下さい/],
+    tier: "rich",
+    patterns: [/(?<!ない)[てで]ください/, /(?<!ない)[てで]下さい/],
   },
   {
     ruleId: "n5-28",
+    tier: "rich",
     patterns: [/ないでください/, /ないで下さい/],
   },
   {
     ruleId: "n5-29",
+    tier: "rich",
     patterns: [
-      /[てで](?:い|お|き)?(?:ます|ました|ません|ません|いる|いた|いない|なかった)/,
+      /[てで](?:い|お|き)?(?:ます|ました|ません|いる|いた|いない|なかった)/,
       /(?:てる|てた|てない|でる|でた|でない)(?:[。！？、\s]|$)/,
     ],
   },
   {
     ruleId: "n5-30",
+    tier: "rich",
     patterns: [
       /[てで]もいい/,
       /[てで]も(?:構|かま)いません/,
@@ -380,26 +360,31 @@ const GRAMMAR_MATCHERS: GrammarPatternMatcher[] = [
   },
   {
     ruleId: "n5-32",
+    tier: "rich",
     patterns: [
       /なければ(?:ならない|なりません|いけない|いけません)/,
       /ないといけ(?:ない|ません)/,
-      /(?:なくちゃ|なきゃ)(?:いけ)?/,
+      /(?:なくちゃ|なきゃ)/,
     ],
   },
   {
     ruleId: "n5-33",
+    tier: "rich",
     patterns: [/なくても(?:いい|かまいません|大丈夫)/],
   },
   {
     ruleId: "n5-42",
+    tier: "rich",
     patterns: [/[てで]から/],
   },
   {
     ruleId: "n5-45",
+    tier: "rich",
     patterns: [/ながら/],
   },
   {
     ruleId: "n5-34",
+    tier: "rich",
     patterns: [
       /たい(?:です|と|けど|んだ|ので|から|[。！？、\s]|$)/,
       /たく(?:ない|なかった|て)/,
@@ -408,100 +393,139 @@ const GRAMMAR_MATCHERS: GrammarPatternMatcher[] = [
   },
   {
     ruleId: "n5-38",
+    tier: "rich",
     patterns: [/[ただ]こと(?:が|は|も)?(?:ある|あります|ない|ありません)/],
   },
   {
     ruleId: "n5-39",
+    tier: "rich",
     patterns: [/[ただ]り(?:[、,\s]|.)*[ただ]り/],
   },
   {
-    ruleId: "n5-22",
-    patterns: [/ましょう(?![か])/],
-  },
-  {
     ruleId: "n5-65",
+    tier: "rich",
     patterns: [/ましょうか/],
   },
   {
+    ruleId: "n5-22",
+    tier: "rich",
+    patterns: [/ましょう(?![か])/],
+  },
+  {
     ruleId: "n5-r18",
+    tier: "rich",
     patterns: [/ませんか(?:[。！？\s]|$)/],
   },
   {
     ruleId: "n5-55",
+    tier: "rich",
     patterns: [/と思(?:います|う|って|った)/, /とおも(?:います|う|って|った)/],
   },
   {
     ruleId: "n5-57",
+    tier: "rich",
     patterns: [/でしょうか/, /でしょう(?:[。！？、\s]|$)/],
   },
   {
     ruleId: "n5-r67",
+    tier: "rich",
     patterns: [/(?:ほう|方)がいい/],
   },
   {
     ruleId: "n5-44",
+    tier: "rich",
     patterns: [/(?:時|とき)(?:[はに、。\s]|$)/],
   },
   {
     ruleId: "n5-41",
+    tier: "rich",
     patterns: [/(?:前|まえ)に/],
   },
   {
     ruleId: "n5-43",
+    tier: "rich",
     patterns: [/(?:後|あと)で/],
   },
   {
     ruleId: "n5-40",
-    patterns: [/(?:く|に)な(?:ります|りました|る|った|って)/],
+    tier: "rich",
+    patterns: [/(?<!ように)(?<!ことに)(?:く|に)な(?:ります|りました|る|った|って)/],
   },
   {
     ruleId: "n5-54",
+    tier: "rich",
     patterns: [/のが(?:好き|すき|上手|じょうず|下手|へた|苦手|にがて)/],
   },
   {
     ruleId: "n5-37",
+    tier: "rich",
     patterns: [/でき(?:ます|ました|ません|る|ない|た)/, /出来(?:ます|る|ない)/],
   },
   {
     ruleId: "n5-36",
-    patterns: [/に(?:行|い|来|き|帰|かえ)(?:きます|く|きたい|こう|きました)/],
+    tier: "rich",
+    patterns: [/(?:[いきぎしじちにちびにみり]|買[い]|遊[び])に(?:行|い|来|き|帰|かえ)(?:きます|く|きたい|こう|きました)/],
   },
   {
     ruleId: "n5-62",
+    tier: "rich",
     patterns: [/もう[^\s。]+(?:ました|た)/, /まだ[^\s。]+(?:ていません|てない)/],
   },
   {
     ruleId: "n5-48",
+    tier: "rich",
     patterns: [/より[^\s。]+(?:です|だ|い|な)/],
   },
   {
     ruleId: "n5-72",
+    tier: "rich",
     patterns: [/の(?:ほう|方)が/],
   },
   {
+    ruleId: "n5-49",
+    tier: "rich",
+    patterns: [/(?:いちばん|一番)/],
+  },
+  {
+    ruleId: "n5-64",
+    tier: "rich",
+    patterns: [/[いきぎしじちにちびにみり](?:方|かた)(?:[がをはにで、。\s]|$)/],
+  },
+  {
+    ruleId: "n5-79",
+    tier: "rich",
+    patterns: [/ないで(?!ください|下さい)/],
+  },
+  {
     ruleId: "n5-14",
+    tier: "rich",
     patterns: [/ではありません/, /じゃありません/, /ではない/, /じゃない/],
   },
   {
     ruleId: "n5-19",
+    tier: "rich",
     patterns: [/(?<![てで])(?:あります|います)/],
   },
   {
     ruleId: "n5-20",
+    tier: "rich",
     patterns: [/(?<![てで])(?:ありません|いません)/],
   },
   {
     ruleId: "n5-46",
-    patterns: [/から(?:[。！？、\s]|$)|だから/],
+    tier: "rich",
+    patterns: [/(?<![てで])から(?:[。！？、\s]|$)|だから/],
   },
 
   // N4 Core & Conversational Patterns
   {
     ruleId: "n4-r05",
+    tier: "rich",
     patterns: [/[てで]み(?:ます|る|た|て|よう|たい)/],
   },
   {
     ruleId: "n4-57",
+    tier: "rich",
     patterns: [
       /[てで]しま(?:う|います|った|いました|って)/,
       /(?:ちゃう|ちゃった|じゃう|じゃった)/,
@@ -509,234 +533,396 @@ const GRAMMAR_MATCHERS: GrammarPatternMatcher[] = [
   },
   {
     ruleId: "n4-56",
+    tier: "rich",
     patterns: [/[てで]お(?:く|きます|いた|いて)/, /(?:とく|といた|といて)/],
   },
   {
     ruleId: "n4-69",
+    tier: "rich",
     patterns: [/[てで]あ(?:る|ります|った)/],
   },
   {
     ruleId: "n4-103",
+    tier: "rich",
     patterns: [/[てで]い(?:く|きます|った|きました|こう)/],
   },
   {
     ruleId: "n4-104",
+    tier: "rich",
     patterns: [/[てで](?:く|き)(?:る|ます|た|ました|て)/],
   },
   {
     ruleId: "n4-11",
+    tier: "rich",
     patterns: [
       /[てで](?:あげる|あげます|あげた|くれる|くれます|くれた|もらう|もらいます|もらった|もらえます)/,
     ],
   },
   {
     ruleId: "n4-12",
+    tier: "rich",
     patterns: [/[てで]いただけませんか/, /[てで]もらえませんか/],
   },
   {
     ruleId: "n4-r49",
+    tier: "rich",
     patterns: [/(?:させ|せ)てください/],
   },
   {
-    ruleId: "n4-03",
-    patterns: [/たら(?:[、。\s]|$)|だったら/],
-  },
-  {
-    ruleId: "n4-04",
-    patterns: [/(?<!なけ)(?<!なけれ)[えけせせてねへめれげぜでべ]ば(?:[、。\s]|$)/],
-  },
-  {
-    ruleId: "n4-05",
-    patterns: [/なら(?:[、。\s]|$)/],
-  },
-  {
-    ruleId: "n4-06",
-    patterns: [/[てで]も(?:[、。\s]|$)/],
-  },
-  {
     ruleId: "n4-45",
+    tier: "rich",
     patterns: [/たらどうですか/],
   },
   {
     ruleId: "n4-90",
+    tier: "rich",
     patterns: [/(?:たら|ば)いいですか/],
   },
   {
+    ruleId: "n4-03",
+    tier: "rich",
+    patterns: [/たら(?!どう|いい)(?:[、。\s]|$)|だったら/],
+  },
+  {
+    ruleId: "n4-04",
+    tier: "rich",
+    patterns: [/(?<!なけ)(?<!なけれ)[えけせせてねへめれげぜでべ]ば(?:[、。\s]|$)/],
+  },
+  {
+    ruleId: "n4-05",
+    tier: "rich",
+    patterns: [/なら(?:[、。\s]|$)/],
+  },
+  {
+    ruleId: "n4-06",
+    tier: "rich",
+    patterns: [/[てで]も(?:[、。\s]|$)/],
+  },
+  {
     ruleId: "n4-28",
+    tier: "rich",
     patterns: [/かもしれ(?:ない|ません)/],
   },
   {
     ruleId: "n4-26",
+    tier: "rich",
     patterns: [/はず(?:です|だ|がない|はない)/],
   },
   {
     ruleId: "n4-29",
+    tier: "rich",
     patterns: [/(?:んです|のです|んだ|んだね|んですか|のですか)/],
   },
   {
     ruleId: "n4-30",
+    tier: "rich",
     patterns: [/ので(?:[、。\s]|$)/],
   },
   {
     ruleId: "n4-31",
+    tier: "rich",
     patterns: [/のに(?:[、。\s]|$)/],
   },
   {
     ruleId: "n4-20",
+    tier: "rich",
     patterns: [/ために|ため(?:です|に)/],
   },
   {
     ruleId: "n4-19",
+    tier: "rich",
     patterns: [/ように(?:する|します|している|しています)/],
   },
   {
     ruleId: "n4-18",
+    tier: "rich",
     patterns: [/ように(?:なる|なります|なった|なりました)/],
   },
   {
+    ruleId: "n4-21",
+    tier: "rich",
+    patterns: [/ように(?!(?:する|します|なる|なります|なった|なりました))/],
+  },
+  {
     ruleId: "n4-16",
+    tier: "rich",
     patterns: [/ことに(?:する|します|した|しました)/],
   },
   {
     ruleId: "n4-17",
+    tier: "rich",
     patterns: [/ことに(?:なる|なります|なった|なりました)/],
   },
   {
     ruleId: "n4-r08",
+    tier: "rich",
     patterns: [/つもり(?:です|だ|はない)/],
   },
   {
     ruleId: "n4-86",
+    tier: "rich",
     patterns: [/(?:予定|よてい)(?:です|だ)/],
   },
   {
     ruleId: "n4-14",
+    tier: "rich",
     patterns: [/[よこ]うとする|[よこ]うとした|[よこ]うとしています/],
   },
   {
     ruleId: "n4-15",
+    tier: "rich",
     patterns: [/[よこ]うと思って/],
   },
   {
     ruleId: "n4-22",
+    tier: "rich",
     patterns: [/そう(?:です|だ|な)(?:[。！？、\s]|$)/],
   },
   {
     ruleId: "n4-24",
+    tier: "rich",
     patterns: [/よう(?:だ|です)|みたい(?:だ|です)/],
   },
   {
     ruleId: "n4-r44",
+    tier: "rich",
     patterns: [/みたい(?:な|に)/],
   },
   {
     ruleId: "n4-25",
+    tier: "rich",
     patterns: [/らしい(?:です|よ)?(?:[。！？、\s]|$)/],
   },
   {
     ruleId: "n4-34",
+    tier: "rich",
     patterns: [/はじめる|はじめます|始めた|始めます/],
   },
   {
     ruleId: "n4-r11",
+    tier: "rich",
     patterns: [/つづける|続け(?:ます|る|て|た)/],
   },
   {
     ruleId: "n4-r12",
+    tier: "rich",
     patterns: [/おわる|終わ(?:ります|る|った)/],
   },
   {
     ruleId: "n4-35",
-    patterns: [/だす|だした|出(?:す|します|した)/],
+    tier: "rich",
+    patterns: [/(?<!思[いっ])(?:[いきぎしじちにちびにみり])(?:だす|だします|だした|出す|出します|出した)/],
   },
   {
     ruleId: "n4-41",
+    tier: "rich",
     patterns: [/やすい(?:です)?/],
   },
   {
     ruleId: "n4-r02",
+    tier: "rich",
     patterns: [/にくい(?:です)?/],
   },
   {
     ruleId: "n4-66",
+    tier: "rich",
     patterns: [/すぎ(?:る|ます|た|て)/],
   },
   {
     ruleId: "n4-36",
+    tier: "rich",
     patterns: [/ところ(?:です|だ)/],
   },
   {
     ruleId: "n4-37",
+    tier: "rich",
     patterns: [/[ただ]ばかり/],
   },
   {
     ruleId: "n4-55",
-    patterns: [/ばかり(?:[、。\s]|$)/],
+    tier: "rich",
+    patterns: [/(?<![ただ])ばかり(?:[、。\s]|$)/],
   },
   {
     ruleId: "n4-40",
+    tier: "rich",
     patterns: [/まま(?:[、。\s]|$)/],
   },
   {
     ruleId: "n4-r18",
+    tier: "rich",
     patterns: [/(?:間|あいだ)に/],
   },
   {
     ruleId: "n4-38",
-    patterns: [/(?:間|あいだ)(?:[、。\s]|$)/],
+    tier: "rich",
+    patterns: [/(?:間|あいだ)(?!に)(?:[、。\s]|$)/],
   },
   {
     ruleId: "n4-49",
+    tier: "rich",
     patterns: [/かどうか/],
   },
   {
     ruleId: "n4-71",
+    tier: "rich",
     patterns: [/という|っていう/],
   },
   {
     ruleId: "n4-r26",
+    tier: "rich",
     patterns: [/しか[^\s。]+(?:ない|ません)/],
   },
   {
     ruleId: "n4-r63",
+    tier: "rich",
     patterns: [/なかなか[^\s。]+(?:ない|ません)/],
   },
   {
     ruleId: "n4-r72",
+    tier: "rich",
     patterns: [/といい(?:ね|な|です|ですね)/],
   },
   {
     ruleId: "n4-46",
+    tier: "rich",
     patterns: [/なさい(?:[。！？\s]|$)/],
   },
   {
     ruleId: "n4-95",
+    tier: "rich",
     patterns: [/のは[^\s。]+です/],
   },
   {
     ruleId: "n4-61",
+    tier: "rich",
     patterns: [/(?:お|ご)[^\s。]{1,6}します/],
   },
   {
     ruleId: "n4-32",
+    tier: "rich",
     patterns: [/し[、,]/],
   },
-  // Basic N5 catch-all fallback patterns (shown after richer rules)
+  {
+    ruleId: "n4-85",
+    tier: "rich",
+    patterns: [/までに|まで(?:[はも、。\s]|$)/],
+  },
+  {
+    ruleId: "n4-01",
+    tier: "rich",
+    patterns: [
+      /(?:見|食べ|来|起き|寝|覚え|考え|信じ|助け)られ(?:ます|ません|ました|る|ない)/,
+      /(?:行け|話せ|読め|書け|聞け|買え|作れ|使え|飲め|乗れ|泳げ|走れ|持て|待て|歌え|会え|帰れ|入れ)(?:ます|ません|ました|る|ない)/,
+    ],
+  },
+
+  // Supplementary Conversational / Subtitle Grammar Patterns (not in N5/N4 deck)
+  {
+    ruleId: "extra-kedo",
+    tier: "rich",
+    customPattern: "～けど / ～けれど",
+    customLevel: "N5",
+    patterns: [/けれど(?:も)?(?:[。！？、\s]|$)|けど(?:[。！？、\s]|$)/],
+  },
+  {
+    ruleId: "extra-kana",
+    tier: "rich",
+    customPattern: "～かな",
+    customLevel: "N5",
+    patterns: [/かな(?:[。！？\s]|$)/],
+  },
+  {
+    ruleId: "extra-dake",
+    tier: "rich",
+    customPattern: "～だけ",
+    customLevel: "N4",
+    patterns: [/だけ(?:で|に|の|が|を|は|だ|です|[。！？、\s]|$)/],
+  },
+  {
+    ruleId: "extra-nado",
+    tier: "rich",
+    customPattern: "～など",
+    customLevel: "N4",
+    patterns: [/など(?:[、。\s]|$)/],
+  },
+  {
+    ruleId: "extra-wake",
+    tier: "rich",
+    customPattern: "～わけ",
+    customLevel: "N3",
+    patterns: [/わけ(?:だ|です|ではない|じゃない|がない|にはいかない)/],
+  },
+  {
+    ruleId: "extra-beki",
+    tier: "rich",
+    customPattern: "～べき",
+    customLevel: "N3",
+    patterns: [/べき(?:だ|です|ではない|じゃない|[。！？\s]|$)/],
+  },
+
+  // Core Form / Sentence-Structure Patterns
   {
     ruleId: "n5-25",
-    patterns: [/[てで](?:[、,\s]|$)/],
+    tier: "core",
+    patterns: [
+      /[てで](?:[、,\s]|$)/,
+      /(?:して|って|いて|んで|きて)(?!(?:い|お|み|しま|あ|あげ|くれ|もら|から|も|は|くだ|下さ))/,
+    ],
+  },
+  {
+    ruleId: "n5-r53",
+    tier: "core",
+    patterns: [
+      /(?<!では)(?<!じゃ)(?<!かもしれ)(?<!しか[^\s。]{1,8})[あかさたなはまやらわがざだばわ]ない(?!で|といけ|と|ければ|くて)/,
+    ],
   },
   {
     ruleId: "n5-21",
+    tier: "core",
     patterns: [/ました|ません|ませんでした/],
   },
   {
     ruleId: "n5-01",
+    tier: "core",
     patterns: [/は[^\s。]+です/],
   },
   {
     ruleId: "n5-12",
+    tier: "core",
     patterns: [/ですか(?:[。！？\s]|$)|ますか(?:[。！？\s]|$)/],
+  },
+
+  // Basic Particle Fallbacks (shown in per-line box if no richer grammar matched)
+  {
+    ruleId: "n5-08",
+    tier: "particle",
+    patterns: [/[^\s。、]+も[^\s。、]+/],
+  },
+  {
+    ruleId: "n5-03",
+    tier: "particle",
+    patterns: [/[^\s。、]+を[^\s。、]+/],
+  },
+  {
+    ruleId: "n5-04",
+    tier: "particle",
+    patterns: [/[^\s。、]+に[^\s。、]+/],
+  },
+  {
+    ruleId: "n5-05",
+    tier: "particle",
+    patterns: [/[^\s。、]+で[^\s。、]+/],
+  },
+  {
+    ruleId: "n5-09",
+    tier: "particle",
+    patterns: [/[^\s。、]+と[^\s。、]+/],
+  },
+  {
+    ruleId: "n5-07",
+    tier: "particle",
+    patterns: [/[^\s。、]+の[^\s。、]+/],
   },
 ];
 
@@ -753,17 +939,23 @@ export function analyzeSubtitleSession(
   const lineTranslationByCueId = new Map<number, SubtitleLineTranslation>();
   const vocabMap = new Map<string, SubtitleVocabItem>();
   const grammarMatchesByRuleId = new Map<string, GrammarCueMatch[]>();
+  const grammarByCueId = new Map<number, CueGrammarPattern[]>();
 
   for (const cue of cues) {
     const cleanText = stripBrackets(cue.text).trim();
     if (!cleanText) {
       tokenizedByCueId.set(cue.id, []);
       timedWordsByCueId.set(cue.id, []);
+      grammarByCueId.set(cue.id, []);
       lineTranslationByCueId.set(cue.id, {
         en: cue.translation?.trim() || "",
         ur: cue.translationUr?.trim() || undefined,
         sd: cue.translationSd?.trim() || undefined,
-        isEmbedded: Boolean(cue.translation?.trim()),
+        isEmbedded: Boolean(
+          cue.translation?.trim() ||
+            cue.translationUr?.trim() ||
+            cue.translationSd?.trim()
+        ),
       });
       continue;
     }
@@ -831,9 +1023,17 @@ export function analyzeSubtitleSession(
     }
 
     // 2. Match grammar patterns in this subtitle cue
+    const cueRichMatches: CueGrammarPattern[] = [];
+    const cueCoreMatches: CueGrammarPattern[] = [];
+    const cueParticleMatches: CueGrammarPattern[] = [];
+    const seenPatternLabels = new Set<string>();
+
     for (const matcher of GRAMMAR_MATCHERS) {
       const rule = RULES_BY_ID.get(matcher.ruleId);
-      if (!rule) continue;
+      const patternLabel = rule
+        ? formatCompactGrammarPattern(rule)
+        : matcher.customPattern || "";
+      if (!patternLabel) continue;
 
       let matchedSnippet: string | null = null;
       for (const re of matcher.patterns) {
@@ -845,18 +1045,47 @@ export function analyzeSubtitleSession(
       }
 
       if (matchedSnippet) {
-        const list = grammarMatchesByRuleId.get(rule.id) || [];
-        if (!list.some((item) => item.cueId === cue.id)) {
-          list.push({
-            cueId: cue.id,
-            start: cue.start,
-            text: cleanText,
+        const tier = matcher.tier || "rich";
+        // Populate Grammar Patterns tab with non-particle rules that exist in ALL_GRAMMAR_RULES
+        if (rule && tier !== "particle") {
+          const list = grammarMatchesByRuleId.get(rule.id) || [];
+          if (!list.some((item) => item.cueId === cue.id)) {
+            list.push({
+              cueId: cue.id,
+              start: cue.start,
+              text: cleanText,
+              matchedText: matchedSnippet,
+            });
+            grammarMatchesByRuleId.set(rule.id, list);
+          }
+        }
+
+        if (!seenPatternLabels.has(patternLabel)) {
+          seenPatternLabels.add(patternLabel);
+          const cueItem: CueGrammarPattern = {
+            ruleId: matcher.ruleId,
+            pattern: patternLabel,
+            level: rule?.level || matcher.customLevel || "N5",
             matchedText: matchedSnippet,
-          });
-          grammarMatchesByRuleId.set(rule.id, list);
+          };
+          if (tier === "rich") {
+            cueRichMatches.push(cueItem);
+          } else if (tier === "core") {
+            cueCoreMatches.push(cueItem);
+          } else {
+            cueParticleMatches.push(cueItem);
+          }
         }
       }
     }
+
+    const cueCombined =
+      cueRichMatches.length > 0
+        ? [...cueRichMatches, ...cueCoreMatches].slice(0, 4)
+        : cueCoreMatches.length > 0
+        ? [...cueCoreMatches, ...cueParticleMatches].slice(0, 3)
+        : cueParticleMatches.slice(0, 2);
+    grammarByCueId.set(cue.id, cueCombined);
   }
 
   // Prioritize meaningful content vocabulary first, then by frequency/appearance
@@ -883,5 +1112,6 @@ export function analyzeSubtitleSession(
     lineTranslationByCueId,
     vocabulary,
     grammarPatterns,
+    grammarByCueId,
   };
 }

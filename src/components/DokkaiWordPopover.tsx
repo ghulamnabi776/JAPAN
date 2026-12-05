@@ -1,15 +1,21 @@
 import {
   ArrowRight,
-  BookmarkCheck,
-  BookmarkPlus,
+  Check,
+  Globe,
+  Loader2,
   Plus,
+  RefreshCw,
   X,
 } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { PassageDictEntry } from "../data/dokkaiDictionary";
 import type { SentenceWordToken } from "../data/dokkaiTokenizer";
 import type { ExplanationLang } from "../types/grammar";
+import {
+  lookupWordOnline,
+  type OnlineLookupResult,
+} from "../utils/onlineDictionaryLookup";
 import { speakJapanese } from "../utils/speech";
 import { SpeakerGlyph } from "./SpeakerGlyph";
 
@@ -33,8 +39,16 @@ interface DokkaiWordPopoverProps {
   onOpenAddCustom: (word: string, reading: string) => void;
   onOpenFullWord: (entry: PassageDictEntry) => void;
   onOpenKanji: (kanjiChar: string) => void;
+  onOnlineWordResolved?: () => void;
   portalContainer?: HTMLElement | null;
 }
+
+const IDLE_ONLINE_LOOKUP = {
+  word: "",
+  loading: false,
+  failed: false,
+  result: null as OnlineLookupResult | null,
+};
 
 export function DokkaiWordPopover({
   token,
@@ -48,22 +62,104 @@ export function DokkaiWordPopover({
   onOpenAddCustom,
   onOpenFullWord,
   onOpenKanji,
+  onOnlineWordResolved,
   portalContainer,
 }: DokkaiWordPopoverProps) {
+  const [onlineLookup, setOnlineLookup] = useState<{
+    word: string;
+    loading: boolean;
+    failed: boolean;
+    result: OnlineLookupResult | null;
+  }>(IDLE_ONLINE_LOOKUP);
+
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const onOnlineWordResolvedRef = useRef(onOnlineWordResolved);
+  onOnlineWordResolvedRef.current = onOnlineWordResolved;
+
+  const hasToken = Boolean(token);
+  const tokenWord = token?.entry?.word || token?.surface || "";
+  const tokenBuiltInMeaning = (token?.entry?.meaning || "").trim();
+
   useEffect(() => {
-    if (!token) return;
+    if (!hasToken) return undefined;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") onCloseRef.current();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [token, onClose]);
+  }, [hasToken]);
+
+  useEffect(() => {
+    if (!hasToken || !tokenWord || tokenBuiltInMeaning) {
+      setOnlineLookup((prev) =>
+        !prev.word && !prev.loading && !prev.failed && prev.result === null
+          ? prev
+          : IDLE_ONLINE_LOOKUP
+      );
+      return undefined;
+    }
+
+    let cancelled = false;
+    setOnlineLookup({
+      word: tokenWord,
+      loading: true,
+      failed: false,
+      result: null,
+    });
+
+    lookupWordOnline(tokenWord, {
+      includeUrdu: explanationLang === "all" || explanationLang === "ur",
+      includeSindhi: explanationLang === "all" || explanationLang === "sd",
+    }).then((res) => {
+      if (cancelled) return;
+      if (res) {
+        setOnlineLookup({
+          word: tokenWord,
+          loading: false,
+          failed: false,
+          result: res,
+        });
+        if (!res.fromCache) {
+          onOnlineWordResolvedRef.current?.();
+        }
+      } else {
+        setOnlineLookup({
+          word: tokenWord,
+          loading: false,
+          failed: true,
+          result: null,
+        });
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [hasToken, tokenWord, tokenBuiltInMeaning, explanationLang]);
+
+  const handleRetryOnlineLookup = () => {
+    if (!tokenWord) return;
+    setOnlineLookup({ word: tokenWord, loading: true, failed: false, result: null });
+    lookupWordOnline(tokenWord, {
+      includeUrdu: explanationLang === "all" || explanationLang === "ur",
+      includeSindhi: explanationLang === "all" || explanationLang === "sd",
+      forceRetry: true,
+    }).then((res) => {
+      if (res) {
+        setOnlineLookup({ word: tokenWord, loading: false, failed: false, result: res });
+        onOnlineWordResolvedRef.current?.();
+      } else {
+        setOnlineLookup({ word: tokenWord, loading: false, failed: true, result: null });
+      }
+    });
+  };
 
   if (!token || typeof document === "undefined") return null;
 
-  const entry: PassageDictEntry = token.entry || {
+  const baseEntry: PassageDictEntry = token.entry || {
     word: token.surface,
     reading: token.reading,
     romaji: token.romaji,
@@ -72,7 +168,20 @@ export function DokkaiWordPopover({
     kanjiDetails: [],
   };
 
+  const resolvedOnline =
+    onlineLookup.word === tokenWord ? onlineLookup.result : null;
+  const entry: PassageDictEntry =
+    !tokenBuiltInMeaning && resolvedOnline
+      ? resolvedOnline.entry
+      : baseEntry;
+  const displayPos =
+    token.partOfSpeech || resolvedOnline?.pos || undefined;
+  const displayBaseWord =
+    token.matchedBaseWord || resolvedOnline?.baseWord || undefined;
+
   const hasMeaning = Boolean(entry.meaning && entry.meaning.trim().length > 0);
+  const isResolvingOnline =
+    !hasMeaning && onlineLookup.word === tokenWord && onlineLookup.loading;
   const showUrdu =
     (explanationLang === "all" || explanationLang === "ur") &&
     Boolean(entry.urduMeaning);
@@ -108,7 +217,7 @@ export function DokkaiWordPopover({
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5 mb-1">
-              {token.partOfSpeech && (
+              {displayPos && (
                 <span
                   className="rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
                   style={{
@@ -117,7 +226,20 @@ export function DokkaiWordPopover({
                     color: "var(--lj-accent)",
                   }}
                 >
-                  {token.partOfSpeech}
+                  {displayPos}
+                </span>
+              )}
+              {resolvedOnline && (
+                <span
+                  className="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-bold"
+                  style={{
+                    borderColor: "var(--lj-border)",
+                    background: "var(--lj-inset)",
+                    color: "var(--lj-muted)",
+                  }}
+                >
+                  <Globe className="h-2.5 w-2.5" />
+                  Online Dict
                 </span>
               )}
               {isSavedInDict && (
@@ -168,7 +290,7 @@ export function DokkaiWordPopover({
               )}
             </div>
 
-            {token.matchedBaseWord && (
+            {displayBaseWord && (
               <div
                 className="mt-1 text-[11px] font-medium"
                 style={{ color: "var(--lj-muted)" }}
@@ -178,13 +300,46 @@ export function DokkaiWordPopover({
                   className="font-[var(--font-jp)]"
                   style={{ color: "var(--lj-text)" }}
                 >
-                  {token.matchedBaseWord}
+                  {displayBaseWord}
                 </strong>
               </div>
             )}
           </div>
 
           <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={() => onToggleSave(entry)}
+              title={
+                isSavedInDict
+                  ? "Added to My Dictionary (tap to remove)"
+                  : "Add to My Dictionary"
+              }
+              aria-label={
+                isSavedInDict
+                  ? `Added ${entry.word} to My Dictionary`
+                  : `Add ${entry.word} to My Dictionary`
+              }
+              className="ns-mini-btn transition-all"
+              style={
+                isSavedInDict
+                  ? {
+                      borderColor: "#10B981",
+                      background: "rgba(16, 185, 129, 0.18)",
+                      color: "#059669",
+                    }
+                  : {
+                      borderColor: "var(--lj-accent)",
+                      color: "var(--lj-accent)",
+                    }
+              }
+            >
+              {isSavedInDict ? (
+                <Check className="h-3.5 w-3.5 stroke-[2.6]" />
+              ) : (
+                <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
+              )}
+            </button>
             <button
               type="button"
               onClick={() => speakJapanese(entry.word, 0.72)}
@@ -222,7 +377,15 @@ export function DokkaiWordPopover({
             background: "var(--lj-inset)",
           }}
         >
-          {hasMeaning ? (
+          {isResolvingOnline ? (
+            <div
+              className="flex items-center gap-2 text-xs font-medium py-0.5"
+              style={{ color: "var(--lj-muted)" }}
+            >
+              <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" style={{ color: "var(--lj-accent)" }} />
+              <span>Looking up meaning online...</span>
+            </div>
+          ) : hasMeaning ? (
             <>
               <div className="text-sm font-bold leading-snug">
                 {entry.meaning}
@@ -263,8 +426,18 @@ export function DokkaiWordPopover({
               )}
             </>
           ) : (
-            <div className="text-xs" style={{ color: "var(--lj-muted)" }}>
-              No built-in translation for this word yet — check the Kanji breakdown below or add your own meaning to My Dictionary.
+            <div className="space-y-2">
+              <div className="text-xs" style={{ color: "var(--lj-muted)" }}>
+                Meaning not found in built-in or online dictionary — check Kanji below or add your own meaning.
+              </div>
+              <button
+                type="button"
+                onClick={handleRetryOnlineLookup}
+                className="lj-tab-btn text-[11px] px-2.5 py-1 whitespace-nowrap"
+              >
+                <RefreshCw className="h-3 w-3" />
+                <span>Retry Online Lookup</span>
+              </button>
             </div>
           )}
         </div>
@@ -341,11 +514,11 @@ export function DokkaiWordPopover({
           className="flex flex-wrap items-center justify-between gap-2 border-t pt-2.5"
           style={{ borderColor: "var(--lj-border)" }}
         >
-          {hasMeaning ? (
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => onToggleSave(entry)}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-all"
               style={
                 isSavedInDict
                   ? {
@@ -361,27 +534,30 @@ export function DokkaiWordPopover({
               }
             >
               {isSavedInDict ? (
-                <BookmarkCheck className="h-3.5 w-3.5" />
+                <Check className="h-3.5 w-3.5 stroke-[2.6]" />
               ) : (
-                <BookmarkPlus className="h-3.5 w-3.5" />
+                <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
               )}
-              <span>{isSavedInDict ? "Saved ✓" : "Save Word"}</span>
+              <span>
+                {isSavedInDict ? "Added to Dictionary" : "Add to Dictionary"}
+              </span>
             </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onOpenAddCustom(entry.word, entry.reading)}
-              className="lj-cta-btn text-xs"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Add to Dictionary</span>
-            </button>
-          )}
+
+            {(!hasMeaning || isSavedInDict) && (
+              <button
+                type="button"
+                onClick={() => onOpenAddCustom(entry.word, entry.reading)}
+                className="lj-tab-btn text-xs whitespace-nowrap"
+              >
+                <span>Edit Meaning</span>
+              </button>
+            )}
+          </div>
 
           <button
             type="button"
             onClick={() => onOpenFullWord(entry)}
-            className="lj-tab-btn text-xs"
+            className="lj-tab-btn text-xs whitespace-nowrap"
           >
             <span>Full Details</span>
             <ArrowRight className="h-3.5 w-3.5" />

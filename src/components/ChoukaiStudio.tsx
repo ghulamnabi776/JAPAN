@@ -10,9 +10,12 @@ import {
   Eye,
   EyeOff,
   FileText,
+  FileUp,
   Film,
+  Globe,
   Headphones,
   Languages,
+  Loader2,
   Maximize2,
   Minimize2,
   Pause,
@@ -71,6 +74,19 @@ import {
   analyzeSubtitleSession,
   type SubtitleVocabItem,
 } from "../utils/subtitleAnalyzer";
+import {
+  JP_CHAR_RE,
+  mergeTranslationCues,
+  parseSubtitleText,
+  parseTranslationSubtitleText,
+  type ParsedSubtitleCue,
+} from "../utils/subtitleParser";
+import {
+  batchLookupMissingWords,
+  type ParsedBulkWordRow,
+} from "../utils/onlineDictionaryLookup";
+import { readCachedOnlineKanji } from "../utils/onlineWordCache";
+import { BulkImportWordsModal } from "./BulkImportWordsModal";
 import { DokkaiAddWordModal } from "./DokkaiAddWordModal";
 import { DokkaiDictionaryView } from "./DokkaiDictionaryView";
 import { DokkaiWordPopover, type PopoverAnchorRect } from "./DokkaiWordPopover";
@@ -78,16 +94,7 @@ import { SpeakerGlyph } from "./SpeakerGlyph";
 
 const CHOUKAI_COMPLETED_KEY = "nihongo_choukai_completed_v1";
 
-interface SubtitleCue {
-  id: number;
-  start: number;
-  end: number;
-  text: string;
-  rawCueText?: string;
-  translation?: string;
-  translationUr?: string;
-  translationSd?: string;
-}
+type SubtitleCue = ParsedSubtitleCue;
 
 type ChoukaiMainTab = "tracks" | "player" | "dictionary";
 type TrackLevelFilter = "ALL" | "N5" | "N4" | "N3" | "COMPLETED";
@@ -131,114 +138,11 @@ const SAMPLE_CUES: SubtitleCue[] = [
   },
 ];
 
-function parseTimestamp(ts: string): number {
-  const parts = ts.trim().replace(",", ".").split(":");
-  if (parts.length === 3) {
-    return (
-      Number(parts[0]) * 3600 + Number(parts[1]) * 60 + Number(parts[2] || 0)
-    );
-  }
-  if (parts.length === 2) {
-    return Number(parts[0]) * 60 + Number(parts[1] || 0);
-  }
-  return 0;
-}
-
 function formatClock(sec: number): string {
   if (!Number.isFinite(sec) || sec < 0) sec = 0;
   const mins = Math.floor(sec / 60);
   const secs = Math.floor(sec % 60);
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
-}
-
-const JP_CHAR_RE = /[\u3040-\u309f\u30a0-\u30ff\u3400-\u9faf]/;
-
-function stripSubtitleTags(raw: string): string {
-  return raw.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
-}
-
-function splitBilingualCueLines(rawLines: string[]): {
-  rawCueText: string;
-  text: string;
-  translation?: string;
-} {
-  const cleanedPairs = rawLines
-    .map((line) => ({
-      raw: line,
-      clean: stripSubtitleTags(line),
-    }))
-    .filter((item) => Boolean(item.clean));
-
-  const jpItems = cleanedPairs.filter((item) => JP_CHAR_RE.test(item.clean));
-  const nonJpItems = cleanedPairs.filter((item) => !JP_CHAR_RE.test(item.clean));
-
-  if (jpItems.length > 0 && nonJpItems.length > 0) {
-    return {
-      rawCueText: jpItems.map((i) => i.raw).join(" "),
-      text: jpItems.map((i) => i.clean).join(" ").trim(),
-      translation: nonJpItems.map((i) => i.clean).join(" ").trim(),
-    };
-  }
-
-  return {
-    rawCueText: cleanedPairs.map((i) => i.raw).join(" "),
-    text: cleanedPairs.map((i) => i.clean).join(" ").trim(),
-  };
-}
-
-function parseSubtitleText(raw: string): SubtitleCue[] {
-  const normalized = String(raw || "")
-    .replace(/\uFEFF/g, "")
-    .replace(/\r/g, "")
-    .replace(/^WEBVTT[^\n]*\n+/i, "")
-    .trim();
-  if (!normalized) return [];
-
-  const blocks = normalized.split(/\n\n+/);
-  const cues: SubtitleCue[] = [];
-  for (const block of blocks) {
-    const lines = block
-      .split("\n")
-      .map((l) => l.trim())
-      .filter(Boolean);
-    if (!lines.length || /^NOTE\b/i.test(lines[0]) || /^STYLE\b/i.test(lines[0])) {
-      continue;
-    }
-    const arrowIdx = lines.findIndex((l) => l.includes("-->"));
-    if (arrowIdx === -1) continue;
-    const [startRaw, endRaw] = lines[arrowIdx].split("-->");
-    if (!startRaw || !endRaw) continue;
-    const start = parseTimestamp(startRaw);
-    const end = parseTimestamp(endRaw.trim().split(/\s+/)[0] || "0");
-    const split = splitBilingualCueLines(lines.slice(arrowIdx + 1));
-    if (!split.text) continue;
-    cues.push({
-      id: cues.length,
-      start,
-      end: Math.max(start + 0.5, end),
-      text: split.text,
-      rawCueText: split.rawCueText,
-      translation: split.translation,
-    });
-  }
-  if (cues.length === 0 && !normalized.includes("-->")) {
-    const plainLines = normalized
-      .split("\n")
-      .map((l) => stripSubtitleTags(l))
-      .filter(Boolean);
-    plainLines.forEach((line, idx) => {
-      const start = idx * 4.5;
-      cues.push({
-        id: idx,
-        start,
-        end: start + 4.5,
-        text: line,
-        rawCueText: line,
-      });
-    });
-  }
-
-  return cues;
 }
 
 export function ChoukaiStudio({
@@ -255,6 +159,16 @@ export function ChoukaiStudio({
     loadPersonalDict(CHOUKAI_PERSONAL_DICT_KEY)
   );
   const [addWordOpen, setAddWordOpen] = useState(false);
+  const [bulkImportOpen, setBulkImportOpen] = useState(false);
+  const [onlineDictVersion, setOnlineDictVersion] = useState(0);
+  const handleOnlineWordResolved = useCallback(() => {
+    setOnlineDictVersion((v) => v + 1);
+  }, []);
+  const [batchLookupState, setBatchLookupState] = useState<{
+    running: boolean;
+    done: number;
+    total: number;
+  }>({ running: false, done: 0, total: 0 });
   const [addWordPrefill, setAddWordPrefill] = useState("");
   const [addWordReadingPrefill, setAddWordReadingPrefill] = useState("");
   const [editingDictWord, setEditingDictWord] =
@@ -322,6 +236,7 @@ export function ChoukaiStudio({
   const scrubberRef = useRef<HTMLDivElement | null>(null);
   const videoInputRef = useRef<HTMLInputElement | null>(null);
   const subInputRef = useRef<HTMLInputElement | null>(null);
+  const translationSubInputRef = useRef<HTMLInputElement | null>(null);
   const cuesScrollContainerRef = useRef<HTMLDivElement | null>(null);
   const cueRowRefs = useRef<Map<number, HTMLDivElement>>(new Map());
 
@@ -332,6 +247,8 @@ export function ChoukaiStudio({
   const [videoAspect, setVideoAspect] = useState<number | null>(null);
   const [mediaTitle, setMediaTitle] = useState<string>("Sample Dialogue Ready");
   const [cues, setCues] = useState<SubtitleCue[]>(() => SAMPLE_CUES);
+  const cuesRef = useRef<SubtitleCue[]>(cues);
+  cuesRef.current = cues;
   const [activeCueIdx, setActiveCueIdx] = useState<number>(0);
   const [isPlayingMedia, setIsPlayingMedia] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -358,6 +275,10 @@ export function ChoukaiStudio({
   const [revealedCueTranslations, setRevealedCueTranslations] = useState<
     Record<number, boolean>
   >({});
+  const [showActiveLineGrammar, setShowActiveLineGrammar] = useState(false);
+  const [revealedCueGrammars, setRevealedCueGrammars] = useState<
+    Record<number, boolean>
+  >({});
 
   const lastSpokenVirtualCueRef = useRef<number>(-1);
   const wasPlayingBeforeLookupRef = useRef<boolean>(false);
@@ -372,7 +293,7 @@ export function ChoukaiStudio({
     if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
     noticeTimerRef.current = window.setTimeout(() => {
       setStageNotice(null);
-    }, 1100);
+    }, 1800);
   }, []);
 
   const revealControlsTemporarily = useCallback((durationMs = 2800) => {
@@ -433,21 +354,24 @@ export function ChoukaiStudio({
     };
   }, [mediaUrl]);
 
+  const onFullscreenChangeRef = useRef(onFullscreenChange);
+  onFullscreenChangeRef.current = onFullscreenChange;
+
   useEffect(() => {
-    onFullscreenChange?.(isFullscreen);
+    onFullscreenChangeRef.current?.(isFullscreen);
     if (!isFullscreen || typeof document === "undefined") return undefined;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = prevOverflow;
     };
-  }, [isFullscreen, onFullscreenChange]);
+  }, [isFullscreen]);
 
   useEffect(() => {
     return () => {
-      onFullscreenChange?.(false);
+      onFullscreenChangeRef.current?.(false);
     };
-  }, [onFullscreenChange]);
+  }, []);
 
   // Helper to get active HTMLMediaElement when loaded
   const getActiveMediaEl = useCallback((): HTMLMediaElement | null => {
@@ -467,9 +391,9 @@ export function ChoukaiStudio({
               {
                 id: `${entry.word}-${Date.now()}`,
                 word: entry.word,
-                reading: entry.reading,
-                romaji: entry.romaji,
-                meaning: entry.meaning,
+                reading: entry.reading || entry.word,
+                romaji: entry.romaji || "",
+                meaning: entry.meaning?.trim() || entry.reading || entry.word,
                 meaningUrRo: entry.meaningUrRo,
                 urduMeaning: entry.urduMeaning,
                 sindhiMeaning: entry.sindhiMeaning,
@@ -568,7 +492,8 @@ export function ChoukaiStudio({
   const openKanjiDetails = useCallback((char: string) => {
     const info =
       DOKKAI_KANJI_BANK[char] ||
-      DOKKAI_EXTRA_KANJI_BANK[char] || {
+      DOKKAI_EXTRA_KANJI_BANK[char] ||
+      readCachedOnlineKanji(char) || {
         kanji: char,
         jlpt: "N3",
         onyomi: "—",
@@ -716,9 +641,17 @@ export function ChoukaiStudio({
     return 0;
   }, [mediaKind, duration, cues]);
 
-  const subtitleAnalysis = useMemo(
-    () => analyzeSubtitleSession(cues, enrichedPersonalDict),
-    [cues, enrichedPersonalDict]
+  const subtitleAnalysis = useMemo(() => {
+    void onlineDictVersion;
+    return analyzeSubtitleSession(cues, enrichedPersonalDict);
+  }, [cues, enrichedPersonalDict, onlineDictVersion]);
+
+  const missingVocabWords = useMemo(
+    () =>
+      subtitleAnalysis.vocabulary.filter(
+        (item) => !item.meaning?.trim() && !item.isGrammarPart
+      ),
+    [subtitleAnalysis.vocabulary]
   );
 
   const activeCue =
@@ -732,6 +665,11 @@ export function ChoukaiStudio({
   const activeLineTranslation = useMemo(() => {
     if (!activeCue) return null;
     return subtitleAnalysis.lineTranslationByCueId.get(activeCue.id) || null;
+  }, [activeCue, subtitleAnalysis]);
+
+  const activeLineGrammar = useMemo(() => {
+    if (!activeCue) return [];
+    return subtitleAnalysis.grammarByCueId.get(activeCue.id) || [];
   }, [activeCue, subtitleAnalysis]);
 
   const isCueStrictlyActive = Boolean(
@@ -1021,28 +959,75 @@ export function ChoukaiStudio({
   };
 
   const applyParsedSubtitles = (parsed: SubtitleCue[], label: string) => {
+    cuesRef.current = parsed;
     setCues(parsed);
     setActiveCueIdx(parsed.length ? 0 : -1);
     setShowActiveLineTranslation(false);
     setRevealedCueTranslations({});
+    setShowActiveLineGrammar(false);
+    setRevealedCueGrammars({});
     lastSpokenVirtualCueRef.current = -1;
     lastSyncedMediaTimeRef.current = -1;
     if (mediaKind === "none" && parsed.length > 0) {
       setDuration(parsed[parsed.length - 1].end);
       setCurrentTime(0);
     }
+    const withMeaningCount = parsed.filter((c) =>
+      Boolean(c.translation || c.translationUr || c.translationSd)
+    ).length;
     flashNotice(
       parsed.length
-        ? `${parsed.length} Subtitle Lines (${label})`
+        ? withMeaningCount > 0
+          ? `${parsed.length} Lines + ${withMeaningCount} Meanings (${label})`
+          : `${parsed.length} Subtitle Lines (${label})`
         : "No Valid Subtitles Found"
     );
+  };
+
+  const mergeTranslationText = (rawText: string, fileName: string) => {
+    const base = cuesRef.current;
+    if (!base.length) {
+      flashNotice("Load Japanese subtitles first");
+      return;
+    }
+    const transCues = parseTranslationSubtitleText(rawText);
+    if (!transCues.length) {
+      flashNotice(`No translations found in ${fileName}`);
+      return;
+    }
+    const { merged, matchedCount } = mergeTranslationCues(base, transCues);
+    if (matchedCount === 0) {
+      flashNotice(`Timestamps didn't match (${fileName})`);
+      return;
+    }
+    cuesRef.current = merged;
+    setCues(merged);
+    setShowActiveLineTranslation(true);
+    flashNotice(`Merged ${matchedCount}/${base.length} Meanings (${fileName})`);
   };
 
   const loadLocalSubFile = (file: File) => {
     const reader = new FileReader();
     reader.onload = (ev) => {
-      const parsed = parseSubtitleText(String(ev.target?.result || ""));
+      const rawText = String(ev.target?.result || "");
+      const parsed = parseSubtitleText(rawText);
+      const hasAnyJapaneseInFile = parsed.some((c) => JP_CHAR_RE.test(c.text));
+      const hasJapaneseBaseLoaded = cuesRef.current.some((c) =>
+        JP_CHAR_RE.test(c.text)
+      );
+      if (!hasAnyJapaneseInFile && parsed.length > 0 && hasJapaneseBaseLoaded) {
+        mergeTranslationText(rawText, file.name);
+        return;
+      }
       applyParsedSubtitles(parsed, file.name);
+    };
+    reader.readAsText(file);
+  };
+
+  const loadTranslationSubFile = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      mergeTranslationText(String(ev.target?.result || ""), file.name);
     };
     reader.readAsText(file);
   };
@@ -1073,6 +1058,7 @@ export function ChoukaiStudio({
     setMediaKind("none");
     setVideoAspect(null);
     setMediaTitle("Sample Japanese Dialogue");
+    cuesRef.current = SAMPLE_CUES;
     setCues(SAMPLE_CUES);
     setActiveCueIdx(0);
     setShowActiveLineTranslation(false);
@@ -1097,15 +1083,22 @@ export function ChoukaiStudio({
     if (file) loadLocalSubFile(file);
   };
 
+  const handleTranslationSubInput = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (file) loadTranslationSubFile(file);
+  };
+
   const handleStageDrop = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setDragOver(false);
     const files = e.dataTransfer?.files;
     if (!files || !files.length) return;
+    const subFiles: File[] = [];
     for (let i = 0; i < files.length; i += 1) {
       const f = files[i];
       if (/\.(srt|vtt)$/i.test(f.name)) {
-        loadLocalSubFile(f);
+        subFiles.push(f);
       } else if (
         f.type.startsWith("video/") ||
         f.type.startsWith("audio/") ||
@@ -1113,6 +1106,22 @@ export function ChoukaiStudio({
       ) {
         loadLocalMediaFile(f);
       }
+    }
+    if (subFiles.length === 1) {
+      loadLocalSubFile(subFiles[0]);
+    } else if (subFiles.length > 1) {
+      // If multiple .srt/.vtt files are dropped together, process likely base Japanese track first
+      const transHintRe = /(?:^|[._-])(en|eng|english|ur|urdu|sd|sindhi|trans|meaning)(?:[._-]|$)/i;
+      const ordered = [...subFiles].sort(
+        (a, b) => Number(transHintRe.test(a.name)) - Number(transHintRe.test(b.name))
+      );
+      ordered.forEach((f, idx) => {
+        if (idx === 0) {
+          loadLocalSubFile(f);
+        } else {
+          window.setTimeout(() => loadLocalSubFile(f), 60 * idx);
+        }
+      });
     }
   };
 
@@ -1312,6 +1321,75 @@ export function ChoukaiStudio({
       return next;
     });
     flashNotice(`Saved ${valid.length} words to My Dictionary`);
+  };
+
+  const handleBulkImportWords = useCallback(
+    (rows: ParsedBulkWordRow[]): number => {
+      if (!rows.length) return 0;
+      let addedCount = 0;
+      setPersonalDict((prev) => {
+        const byWord = new Map(prev.map((w) => [w.word, w]));
+        const now = Date.now();
+        rows.forEach((r, idx) => {
+          const existing = byWord.get(r.word);
+          if (existing) {
+            byWord.set(r.word, {
+              ...existing,
+              reading: r.reading || existing.reading,
+              romaji: r.romaji || existing.romaji,
+              meaning: r.meaning || existing.meaning,
+              urduMeaning: r.urduMeaning || existing.urduMeaning,
+              sindhiMeaning: r.sindhiMeaning || existing.sindhiMeaning,
+              note: r.note || existing.note,
+            });
+          } else {
+            addedCount += 1;
+            byWord.set(r.word, {
+              id: `${r.word}-${now + idx}`,
+              word: r.word,
+              reading: r.reading || r.word,
+              romaji: r.romaji || "",
+              meaning: r.meaning || r.reading || r.word,
+              urduMeaning: r.urduMeaning,
+              sindhiMeaning: r.sindhiMeaning,
+              note: r.note,
+              sourceStoryTitle: mediaTitle || "Imported List",
+              remembered: false,
+              addedAt: now + idx,
+            });
+          }
+        });
+        const next = Array.from(byWord.values()).sort(
+          (a, b) => b.addedAt - a.addedAt
+        );
+        savePersonalDict(next, CHOUKAI_PERSONAL_DICT_KEY);
+        return next;
+      });
+      setOnlineDictVersion((v) => v + 1);
+      flashNotice(`Imported ${rows.length} words to My Dictionary`);
+      return addedCount;
+    },
+    [mediaTitle, flashNotice]
+  );
+
+  const handleBatchLookupMissing = async () => {
+    if (batchLookupState.running || !missingVocabWords.length) return;
+    const targets = missingVocabWords.map((w) => w.word);
+    setBatchLookupState({ running: true, done: 0, total: targets.length });
+    const { foundCount, total } = await batchLookupMissingWords(targets, {
+      includeUrdu: explanationLang === "all" || explanationLang === "ur",
+      includeSindhi: explanationLang === "all" || explanationLang === "sd",
+      onProgress: (done, t) => {
+        setBatchLookupState({ running: true, done, total: t });
+      },
+    });
+    setBatchLookupState({ running: false, done: 0, total: 0 });
+    setOnlineDictVersion((v) => v + 1);
+    flashNotice(
+      foundCount > 0
+        ? `Found ${foundCount}/${total} missing meanings!`
+        : "No new online meanings found (check connection)"
+    );
   };
 
   const exportSavedWordsJson = () => {
@@ -1994,11 +2072,18 @@ export function ChoukaiStudio({
                   onChange={handleSubInput}
                   className="hidden"
                 />
+                <input
+                  ref={translationSubInputRef}
+                  type="file"
+                  accept=".srt,.vtt,.txt"
+                  onChange={handleTranslationSubInput}
+                  className="hidden"
+                />
 
                 <button
                   type="button"
                   onClick={() => videoInputRef.current?.click()}
-                  className="lj-cta-btn px-3 py-1.5 text-xs"
+                  className="lj-cta-btn px-3 py-1.5 text-xs whitespace-nowrap"
                 >
                   <Upload className="h-3.5 w-3.5" />
                   <span>Load Video / Audio</span>
@@ -2007,7 +2092,7 @@ export function ChoukaiStudio({
                 <button
                   type="button"
                   onClick={() => subInputRef.current?.click()}
-                  className="lj-tab-btn px-3 py-1.5 text-xs"
+                  className="lj-tab-btn px-3 py-1.5 text-xs whitespace-nowrap"
                 >
                   <FileText className="h-3.5 w-3.5" />
                   <span>Subtitles (.srt/.vtt)</span>
@@ -2015,8 +2100,18 @@ export function ChoukaiStudio({
 
                 <button
                   type="button"
+                  onClick={() => translationSubInputRef.current?.click()}
+                  title="Optional: load a separate English / Urdu / Sindhi .srt translation track"
+                  className="lj-tab-btn px-3 py-1.5 text-xs whitespace-nowrap"
+                >
+                  <Languages className="h-3.5 w-3.5" />
+                  <span>Add Translation (.srt)</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => setPasteSubsOpen((v) => !v)}
-                  className={`lj-tab-btn px-3 py-1.5 text-xs ${pasteSubsOpen ? "lj-tab-btn--active" : ""}`}
+                  className={`lj-tab-btn px-3 py-1.5 text-xs whitespace-nowrap ${pasteSubsOpen ? "lj-tab-btn--active" : ""}`}
                 >
                   <ClipboardPaste className="h-3.5 w-3.5" />
                   <span>Paste</span>
@@ -2025,7 +2120,7 @@ export function ChoukaiStudio({
                 <button
                   type="button"
                   onClick={handleLoadSampleSession}
-                  className="lj-tab-btn px-3 py-1.5 text-xs"
+                  className="lj-tab-btn px-3 py-1.5 text-xs whitespace-nowrap"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
                   <span>Sample</span>
@@ -2049,7 +2144,7 @@ export function ChoukaiStudio({
                   rows={4}
                   value={pasteSubsDraft}
                   onChange={(e) => setPasteSubsDraft(e.target.value)}
-                  placeholder="Paste .srt / .vtt subtitle text OR Japanese sentences line by line..."
+                  placeholder="Paste .srt / .vtt (bilingual English, Urdu, or Sindhi meanings inside cues supported) OR Japanese | Meaning line by line..."
                   className="w-full rounded-xl border p-3 font-[var(--font-jp)] text-sm outline-none"
                   style={{
                     borderColor: "var(--lj-border)",
@@ -2615,10 +2710,26 @@ export function ChoukaiStudio({
                               : "Show Translation"}
                           </span>
                         </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setShowActiveLineGrammar((v) => !v)}
+                          aria-pressed={showActiveLineGrammar}
+                          className={`lj-tab-btn px-2.5 py-1 text-xs ${
+                            showActiveLineGrammar ? "lj-tab-btn--active" : ""
+                          }`}
+                        >
+                          <Sparkles className="h-3.5 w-3.5" />
+                          <span>
+                            {showActiveLineGrammar
+                              ? "Hide Grammar Pattern"
+                              : "Show Grammar Pattern"}
+                          </span>
+                        </button>
                       </div>
                     </div>
                   ) : (
-                    <div className="flex items-center justify-end">
+                    <div className="flex flex-wrap items-center justify-end gap-2">
                       <button
                         type="button"
                         onClick={() => setShowActiveLineTranslation((v) => !v)}
@@ -2633,6 +2744,22 @@ export function ChoukaiStudio({
                           {showActiveLineTranslation
                             ? "Hide Translation"
                             : "Show Translation"}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setShowActiveLineGrammar((v) => !v)}
+                        aria-pressed={showActiveLineGrammar}
+                        className={`lj-tab-btn px-3 py-1.5 text-xs ${
+                          showActiveLineGrammar ? "lj-tab-btn--active" : ""
+                        }`}
+                      >
+                        <Sparkles className="h-3.5 w-3.5" />
+                        <span>
+                          {showActiveLineGrammar
+                            ? "Hide Grammar Pattern"
+                            : "Show Grammar Pattern"}
                         </span>
                       </button>
                     </div>
@@ -2716,18 +2843,26 @@ export function ChoukaiStudio({
                         })}
                       </div>
 
-                      {/* On-Demand Line Translation (Hidden by default until Show Translation is clicked) */}
+                      {/* On-Demand Full Sentence Translation (Hidden by default until Show Translation is tapped) */}
                       {showActiveLineTranslation && activeLineTranslation && (
                         <div
-                          className={`mt-2 border-t pt-2 text-center space-y-1 text-xs sm:text-sm ${
-                            isFullscreen ? "" : "max-h-24 overflow-y-auto"
+                          className={`mt-2.5 border-t pt-2.5 text-center space-y-1.5 text-xs sm:text-sm ${
+                            isFullscreen ? "" : "max-h-44 overflow-y-auto"
                           }`}
                           style={{
                             borderColor: "var(--lj-border)",
                           }}
                         >
+                          <div
+                            className="text-[10px] font-bold uppercase tracking-wider"
+                            style={{ color: "var(--lj-muted)" }}
+                          >
+                            Full Sentence Translation
+                          </div>
                           {(explanationLang === "all" ||
-                            explanationLang === "en") &&
+                            explanationLang === "en" ||
+                            (explanationLang === "ur" && !activeLineTranslation.ur) ||
+                            (explanationLang === "sd" && !activeLineTranslation.sd)) &&
                             activeLineTranslation.en && (
                               <div
                                 className="font-semibold leading-relaxed"
@@ -2768,6 +2903,52 @@ export function ChoukaiStudio({
                                 سنڌي: {activeLineTranslation.sd}
                               </div>
                             )}
+                        </div>
+                      )}
+
+                      {/* Separate Grammar Pattern Box (below Translation if Translation is ON) */}
+                      {showActiveLineGrammar && (
+                        <div
+                          className="mt-2.5 rounded-xl border px-3 py-2.5 text-center space-y-1.5"
+                          style={{
+                            borderColor: "var(--lj-border)",
+                            background: isFullscreen
+                              ? "var(--lj-inset)"
+                              : "var(--lj-surface)",
+                          }}
+                        >
+                          <div
+                            className="text-[10px] font-bold uppercase tracking-wider"
+                            style={{ color: "var(--lj-accent)" }}
+                          >
+                            Grammar Pattern
+                          </div>
+                          {activeLineGrammar.length > 0 ? (
+                            <div className="flex flex-wrap items-center justify-center gap-1.5">
+                              {activeLineGrammar.map((gp) => (
+                                <span
+                                  key={gp.ruleId}
+                                  className="inline-flex items-center rounded-lg border px-2.5 py-1 font-[var(--font-jp)] text-xs font-bold"
+                                  style={{
+                                    borderColor: "var(--lj-border)",
+                                    background: isFullscreen
+                                      ? "var(--neu-surface-grad)"
+                                      : "var(--lj-inset)",
+                                    color: "var(--lj-text)",
+                                  }}
+                                >
+                                  {gp.pattern}
+                                </span>
+                              ))}
+                            </div>
+                          ) : (
+                            <div
+                              className="text-xs"
+                              style={{ color: "var(--lj-muted)" }}
+                            >
+                              No grammar pattern detected in this line.
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
@@ -2908,6 +3089,11 @@ export function ChoukaiStudio({
                       const isLineTranslationVisible = Boolean(
                         revealedCueTranslations[cue.id]
                       );
+                      const cueGrammarPatterns =
+                        subtitleAnalysis.grammarByCueId.get(cue.id) || [];
+                      const isLineGrammarVisible = Boolean(
+                        revealedCueGrammars[cue.id]
+                      );
 
                       return (
                         <div
@@ -2976,6 +3162,29 @@ export function ChoukaiStudio({
                                   {isLineTranslationVisible
                                     ? "Hide Translation"
                                     : "Show Translation"}
+                                </span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setRevealedCueGrammars((prev) => ({
+                                    ...prev,
+                                    [cue.id]: !prev[cue.id],
+                                  }))
+                                }
+                                aria-pressed={isLineGrammarVisible}
+                                className={`lj-tab-btn px-2.5 py-1 text-[11px] ${
+                                  isLineGrammarVisible
+                                    ? "lj-tab-btn--active"
+                                    : ""
+                                }`}
+                              >
+                                <Sparkles className="h-3 w-3" />
+                                <span>
+                                  {isLineGrammarVisible
+                                    ? "Hide Grammar Pattern"
+                                    : "Show Grammar Pattern"}
                                 </span>
                               </button>
 
@@ -3062,11 +3271,13 @@ export function ChoukaiStudio({
 
                           {isLineTranslationVisible && lineTranslation && (
                             <div
-                              className="mt-2.5 border-t pt-2.5 space-y-1 text-xs"
+                              className="mt-2.5 border-t pt-2.5 space-y-1.5 text-xs sm:text-sm"
                               style={{ borderColor: "var(--lj-border)" }}
                             >
                               {(explanationLang === "all" ||
-                                explanationLang === "en") &&
+                                explanationLang === "en" ||
+                                (explanationLang === "ur" && !lineTranslation.ur) ||
+                                (explanationLang === "sd" && !lineTranslation.sd)) &&
                                 lineTranslation.en && (
                                   <div
                                     className="font-semibold leading-relaxed"
@@ -3109,6 +3320,47 @@ export function ChoukaiStudio({
                                 )}
                             </div>
                           )}
+
+                          {isLineGrammarVisible && (
+                            <div
+                              className="mt-2.5 rounded-xl border px-3 py-2.5 space-y-1.5"
+                              style={{
+                                borderColor: "var(--lj-border)",
+                                background: "var(--lj-surface)",
+                              }}
+                            >
+                              <div
+                                className="text-[10px] font-bold uppercase tracking-wider"
+                                style={{ color: "var(--lj-accent)" }}
+                              >
+                                Grammar Pattern
+                              </div>
+                              {cueGrammarPatterns.length > 0 ? (
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  {cueGrammarPatterns.map((gp) => (
+                                    <span
+                                      key={gp.ruleId}
+                                      className="inline-flex items-center rounded-lg border px-2.5 py-1 font-[var(--font-jp)] text-xs font-bold"
+                                      style={{
+                                        borderColor: "var(--lj-border)",
+                                        background: "var(--lj-inset)",
+                                        color: "var(--lj-text)",
+                                      }}
+                                    >
+                                      {gp.pattern}
+                                    </span>
+                                  ))}
+                                </div>
+                              ) : (
+                                <div
+                                  className="text-xs"
+                                  style={{ color: "var(--lj-muted)" }}
+                                >
+                                  No grammar pattern detected in this line.
+                                </div>
+                              )}
+                            </div>
+                          )}
                         </div>
                       );
                     })}
@@ -3138,18 +3390,49 @@ export function ChoukaiStudio({
                     </button>
                   </div>
 
-                  {filteredExtractedVocab.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {missingVocabWords.length > 0 && (
+                      <button
+                        type="button"
+                        disabled={batchLookupState.running}
+                        onClick={handleBatchLookupMissing}
+                        className="lj-cta-btn text-xs whitespace-nowrap disabled:opacity-65"
+                      >
+                        {batchLookupState.running ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Globe className="h-3.5 w-3.5" />
+                        )}
+                        <span>
+                          {batchLookupState.running
+                            ? `Looking up ${batchLookupState.done}/${batchLookupState.total}...`
+                            : `Lookup Missing (${missingVocabWords.length})`}
+                        </span>
+                      </button>
+                    )}
+
                     <button
                       type="button"
-                      onClick={() =>
-                        handleSaveAllExtractedVocab(filteredExtractedVocab)
-                      }
-                      className="lj-tab-btn text-xs"
+                      onClick={() => setBulkImportOpen(true)}
+                      className="lj-tab-btn text-xs whitespace-nowrap"
                     >
-                      <Plus className="h-3.5 w-3.5" />
-                      <span>Save All Visible Words</span>
+                      <FileUp className="h-3.5 w-3.5" />
+                      <span>Import List</span>
                     </button>
-                  )}
+
+                    {filteredExtractedVocab.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleSaveAllExtractedVocab(filteredExtractedVocab)
+                        }
+                        className="lj-tab-btn text-xs whitespace-nowrap"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>Save All Visible Words</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {filteredExtractedVocab.length === 0 ? (
@@ -3572,16 +3855,26 @@ export function ChoukaiStudio({
                   >
                     Synced with My Dictionary ({filteredSavedWords.length})
                   </span>
-                  {enrichedPersonalDict.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={exportSavedWordsJson}
-                      className="lj-tab-btn px-2.5 py-1 text-[11px]"
+                      onClick={() => setBulkImportOpen(true)}
+                      className="lj-tab-btn px-2.5 py-1 text-[11px] whitespace-nowrap"
                     >
-                      <Download className="h-3 w-3" />
-                      <span>Export JSON</span>
+                      <FileUp className="h-3 w-3" />
+                      <span>Import List</span>
                     </button>
-                  )}
+                    {enrichedPersonalDict.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={exportSavedWordsJson}
+                        className="lj-tab-btn px-2.5 py-1 text-[11px] whitespace-nowrap"
+                      >
+                        <Download className="h-3 w-3" />
+                        <span>Export JSON</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {filteredSavedWords.length === 0 ? (
@@ -3743,6 +4036,7 @@ export function ChoukaiStudio({
           onQuickAddBuiltIn={(entry) =>
             togglePersonalWord(entry, "Choukai Dictionary")
           }
+          onOpenImportModal={() => setBulkImportOpen(true)}
           dictionaryTitle="My Choukai Dictionary · 聴解単語帳"
           emptyTitle="Your Choukai Dictionary is empty"
           emptyDescription="Save words directly from any video subtitle, vocabulary card, or listening track—stored separately from Dokkai."
@@ -3758,11 +4052,20 @@ export function ChoukaiStudio({
         explanationLang={explanationLang}
         isSavedInDict={Boolean(
           tappedWordPopup?.token &&
-            personalWordSet.has(tappedWordPopup.token.surface)
+            (personalWordSet.has(tappedWordPopup.token.surface) ||
+              Boolean(
+                tappedWordPopup.token.entry?.word &&
+                  personalWordSet.has(tappedWordPopup.token.entry.word)
+              ))
         )}
         savedNote={
           tappedWordPopup?.token
-            ? personalWordByText.get(tappedWordPopup.token.surface)?.note
+            ? (
+                personalWordByText.get(tappedWordPopup.token.surface) ||
+                (tappedWordPopup.token.entry?.word
+                  ? personalWordByText.get(tappedWordPopup.token.entry.word)
+                  : undefined)
+              )?.note
             : undefined
         }
         portalContainer={isFullscreen ? stageRef.current : undefined}
@@ -3788,9 +4091,10 @@ export function ChoukaiStudio({
           }
           setIsPseudoFullscreen(false);
           setTappedWordPopup(null);
-          setEditingDictWord(null);
-          setAddWordPrefill(word);
-          setAddWordReadingPrefill(reading);
+          const existing = personalWordByText.get(word) || null;
+          setEditingDictWord(existing);
+          setAddWordPrefill(existing ? "" : word);
+          setAddWordReadingPrefill(existing ? "" : reading);
           setAddWordOpen(true);
         }}
         onOpenFullWord={(entry) => {
@@ -3815,6 +4119,7 @@ export function ChoukaiStudio({
           setTappedWordPopup(null);
           openKanjiDetails(ch);
         }}
+        onOnlineWordResolved={handleOnlineWordResolved}
       />
 
       {/* Centered Kanji Detail Modal */}
@@ -3976,6 +4281,14 @@ export function ChoukaiStudio({
           activeTrack ? activeTrack.title : "Choukai Listening"
         }
         existingWordsSet={personalWordSet}
+      />
+
+      {/* Bulk Word List Import Modal */}
+      <BulkImportWordsModal
+        open={bulkImportOpen}
+        onClose={() => setBulkImportOpen(false)}
+        onImportWords={handleBulkImportWords}
+        sourceTitle={mediaTitle || "Choukai Listening"}
       />
     </div>
   );

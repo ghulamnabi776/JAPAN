@@ -12,6 +12,7 @@ import { DOKKAI_EXTRA_WORD_MEANINGS } from "./dokkaiExtraMeanings";
 import { DOKKAI_CORE_WORD_INFO } from "./dokkaiKanjiBank";
 import { DOKKAI_PASSAGE_LEXICON } from "./dokkaiPassageLexicon";
 import { DOKKAI_SINDHI_MEANINGS } from "./dokkaiSindhiMeanings";
+import { getAllCachedOnlineWords } from "../utils/onlineWordCache";
 
 export interface SentenceWordToken {
   surface: string;
@@ -100,6 +101,49 @@ const GRAMMAR_AND_COMMON_WORDS: GrammarLexEntry[] = [
   { word: "こんにちは", reading: "こんにちは", meaning: "hello / good afternoon", meaningUrRo: "salam / aadaab", urduMeaning: "سلام", sindhiMeaning: "سلام / آداب", pos: "Expression" },
   { word: "ありがとう", reading: "ありがとう", meaning: "thank you", meaningUrRo: "shukriya", urduMeaning: "شکریہ", sindhiMeaning: "مهرباني / شڪريو", pos: "Expression" },
   { word: "きれい", reading: "きれい", meaning: "pretty / clean", meaningUrRo: "khoobsurat / saaf", urduMeaning: "خوبصورت / صاف", sindhiMeaning: "خوبصورت / صاف", pos: "Na-Adj" },
+  { word: "ちょっと", reading: "ちょっと", meaning: "a little / briefly", meaningUrRo: "thora sa / zara", urduMeaning: "تھوڑا / ذرا", sindhiMeaning: "ٿورو / ذرا", pos: "Adverb" },
+  { word: "もっと", reading: "もっと", meaning: "more", meaningUrRo: "zyada / aur", urduMeaning: "زیادہ / مزید", sindhiMeaning: "وڌيڪ / اڃا", pos: "Adverb" },
+  { word: "ずっと", reading: "ずっと", meaning: "all along / much more", meaningUrRo: "hamesha / lagatar", urduMeaning: "مسلسل / ہمیشہ", sindhiMeaning: "لاڳيتو / هميشه", pos: "Adverb" },
+  { word: "きっと", reading: "きっと", meaning: "surely / certainly", meaningUrRo: "yaqeenan", urduMeaning: "یقیناً", sindhiMeaning: "يقيناً / ضرور", pos: "Adverb" },
+  { word: "やっと", reading: "やっと", meaning: "finally / at last", meaningUrRo: "aakhirkar", urduMeaning: "آخرکار", sindhiMeaning: "آخرڪار", pos: "Adverb" },
+  { word: "ちゃんと", reading: "ちゃんと", meaning: "properly / neatly", meaningUrRo: "theek se", urduMeaning: "ٹھیک طرح سے", sindhiMeaning: "صحيح نموني", pos: "Adverb" },
+  { word: "ちょうど", reading: "ちょうど", meaning: "just / exactly", meaningUrRo: "bilkul / theek", urduMeaning: "بالکل / ٹھیک", sindhiMeaning: "بلڪل / صحيح", pos: "Adverb" },
+  { word: "たぶん", reading: "たぶん", meaning: "probably / maybe", meaningUrRo: "shayad", urduMeaning: "شاید", sindhiMeaning: "شايد", pos: "Adverb" },
+  { word: "ぜひ", reading: "ぜひ", meaning: "by all means / definitely", meaningUrRo: "zaroor", urduMeaning: "ضرور", sindhiMeaning: "ضرور / هر حال ۾", pos: "Adverb" },
+  { word: "もちろん", reading: "もちろん", meaning: "of course", meaningUrRo: "beshak / bilkul", urduMeaning: "بے شک / یقیناً", sindhiMeaning: "بلاشڪ / يقيناً", pos: "Adverb" },
+  { word: "やっぱり", reading: "やっぱり", meaning: "as expected / after all", meaningUrRo: "aakhir / jaisa socha tha", urduMeaning: "بہر حال / واقعی", sindhiMeaning: "بهرحال / واقعي", pos: "Adverb" },
+  { word: "やはり", reading: "やはり", meaning: "as expected / after all", meaningUrRo: "aakhirkar", urduMeaning: "بہر حال", sindhiMeaning: "بهرحال", pos: "Adverb" },
+  { word: "実は", reading: "じつは", meaning: "actually / to tell the truth", meaningUrRo: "asal mein", urduMeaning: "دراصل", sindhiMeaning: "دراصل / حقيقت ۾", pos: "Adverb" },
+  { word: "本当に", reading: "ほんとうに", meaning: "really / truly", meaningUrRo: "sach mein", urduMeaning: "واقعی / سچ میں", sindhiMeaning: "واقعي / سچ پچ", pos: "Adverb" },
+  { word: "もし", reading: "もし", meaning: "if", meaningUrRo: "agar", urduMeaning: "اگر", sindhiMeaning: "جيڪڏهن", pos: "Adverb" },
+  { word: "ほう", reading: "ほう", meaning: "side / way / better option", meaningUrRo: "taraf / behtar", urduMeaning: "طرف / بہتر", sindhiMeaning: "طرف / بهتر", pos: "Noun" },
+  { word: "連絡", reading: "れんらく", meaning: "contact / message", meaningUrRo: "rabta", urduMeaning: "رابطہ", sindhiMeaning: "رابطو", pos: "Noun" },
+  { word: "確認", reading: "かくにん", meaning: "confirmation / check", meaningUrRo: "tasdeeq", urduMeaning: "تصدیق", sindhiMeaning: "تصديق", pos: "Noun" },
+  { word: "準備", reading: "じゅんび", meaning: "preparation", meaningUrRo: "tayyari", urduMeaning: "تیاری", sindhiMeaning: "تياري", pos: "Noun" },
+  { word: "約束", reading: "やくそく", meaning: "promise / appointment", meaningUrRo: "waada / mulaqat", urduMeaning: "وعدہ / ملاقات", sindhiMeaning: "واعدو / ملاقات", pos: "Noun" },
+  { word: "説明", reading: "せつめい", meaning: "explanation", meaningUrRo: "wazahat", urduMeaning: "وضاحت", sindhiMeaning: "وضاحت", pos: "Noun" },
+  { word: "質問", reading: "しつもん", meaning: "question", meaningUrRo: "sawal", urduMeaning: "سوال", sindhiMeaning: "سوال", pos: "Noun" },
+  { word: "案内", reading: "あんない", meaning: "guidance / information", meaningUrRo: "rahnumai", urduMeaning: "رہنمائی", sindhiMeaning: "رهنمائي", pos: "Noun" },
+  { word: "大丈夫", reading: "だいじょうぶ", meaning: "all right / okay", meaningUrRo: "theek hai", urduMeaning: "ٹھیک ہے", sindhiMeaning: "ٺيڪ آهي", pos: "Na-Adj" },
+  { word: "すみません", reading: "すみません", meaning: "excuse me / sorry", meaningUrRo: "maaf kijiye", urduMeaning: "معاف کیجیے", sindhiMeaning: "معاف ڪجو", pos: "Expression" },
+  { word: "ごめんなさい", reading: "ごめんなさい", meaning: "I am sorry", meaningUrRo: "maaf kijiye", urduMeaning: "مجھے معاف کریں", sindhiMeaning: "مون کي معاف ڪريو", pos: "Expression" },
+  { word: "お願いします", reading: "おねがいします", meaning: "please", meaningUrRo: "barah-e-karam", urduMeaning: "براہ کرم", sindhiMeaning: "مهرباني ڪري", pos: "Expression" },
+  { word: "てください", reading: "てください", meaning: "please do", meaningUrRo: "barah-e-karam karein", urduMeaning: "براہ کرم کریں", sindhiMeaning: "مهرباني ڪري ڪريو", pos: "Grammar" },
+  { word: "ていただけませんか", reading: "ていただけませんか", meaning: "could you please", meaningUrRo: "kya aap kar sakte hain", urduMeaning: "کیا آپ براہ کرم کر سکتے ہیں", sindhiMeaning: "ڇا اوهان مهرباني ڪري سگهو ٿا", pos: "Grammar" },
+  { word: "でしょう", reading: "でしょう", meaning: "probably / isn't it", meaningUrRo: "shayad / hoga", urduMeaning: "شاید / ہوگا", sindhiMeaning: "شايد / هوندو", pos: "Auxiliary" },
+  { word: "かもしれません", reading: "かもしれません", meaning: "might / may", meaningUrRo: "ho sakta hai", urduMeaning: "ہو سکتا ہے", sindhiMeaning: "ٿي سگهي ٿو", pos: "Grammar" },
+  { word: "なければなりません", reading: "なければなりません", meaning: "must / have to", meaningUrRo: "lazmi karna hai", urduMeaning: "ضرور کرنا ہے", sindhiMeaning: "ضرور ڪرڻو آهي", pos: "Grammar" },
+  { word: "てもいいです", reading: "てもいいです", meaning: "may / it is okay to", meaningUrRo: "kar sakte hain", urduMeaning: "کر سکتے ہیں", sindhiMeaning: "ڪري سگهو ٿا", pos: "Grammar" },
+  { word: "てはいけません", reading: "てはいけません", meaning: "must not", meaningUrRo: "nahin karna chahiye", urduMeaning: "نہیں کرنا چاہیے", sindhiMeaning: "نه ڪرڻ گهرجي", pos: "Grammar" },
+  { word: "ください", reading: "ください", meaning: "please (give / do)", meaningUrRo: "barah-e-karam", urduMeaning: "براہ کرم", sindhiMeaning: "مهرباني ڪري", pos: "Auxiliary" },
+  { word: "ますか", reading: "ますか", meaning: "do / will (question)", meaningUrRo: "kya ... hain?", urduMeaning: "کیا ... ہیں؟", sindhiMeaning: "ڇا ... آهيو؟", pos: "Auxiliary" },
+  { word: "ませんか", reading: "ませんか", meaning: "won't you / why not", meaningUrRo: "kya aap ... karenge?", urduMeaning: "کیا آپ ... کریں گے؟", sindhiMeaning: "ڇا اوهان ... ڪندا؟", pos: "Auxiliary" },
+  { word: "ましょう", reading: "ましょう", meaning: "let's", meaningUrRo: "aayein ... karein", urduMeaning: "آئیں ... کریں", sindhiMeaning: "اچو ته ... ڪيون", pos: "Auxiliary" },
+  { word: "ましょうか", reading: "ましょうか", meaning: "shall we / shall I", meaningUrRo: "kya hum ... karein?", urduMeaning: "کیا ہم ... کریں؟", sindhiMeaning: "ڇا اسان ... ڪيون؟", pos: "Auxiliary" },
+  { word: "のです", reading: "のです", meaning: "it is that (explanation)", meaningUrRo: "darasal yeh hai", urduMeaning: "دراصل یہ ہے", sindhiMeaning: "دراصل ائين آهي", pos: "Grammar" },
+  { word: "んです", reading: "んです", meaning: "it is that (explanation)", meaningUrRo: "baat yeh hai", urduMeaning: "بات یہ ہے", sindhiMeaning: "ڳالهه اها آهي", pos: "Grammar" },
+  { word: "のですか", reading: "のですか", meaning: "is it that ...?", meaningUrRo: "kya baat yeh hai?", urduMeaning: "کیا یہ بات ہے؟", sindhiMeaning: "ڇا ڳالهه اها آهي؟", pos: "Grammar" },
+  { word: "んですか", reading: "んですか", meaning: "is it that ...?", meaningUrRo: "kya aisa hai?", urduMeaning: "کیا ایسا ہے؟", sindhiMeaning: "ڇا ائين آهي؟", pos: "Grammar" },
 ];
 
 const GRAMMAR_BY_WORD = new Map<string, GrammarLexEntry>(
@@ -591,7 +635,7 @@ function resolveNumericCounterWord(
 }
 
 const CONJUGATION_FOLLOWERS =
-  /^(?:ていませんでした|ていません|ていなかった|ていなくて|ていない|ていました|ています|ていた|ている|ておりました|ております|ており|ていて|てくれました|てくれます|てくれた|てくれて|てくれる|てみました|てみます|てみた|てみて|てみる|てしまいました|てしまいます|てしまった|てしまう|てきました|てきます|てきた|てきて|てくる|ていきました|ていきます|ていった|ていく|ておきました|ておきます|ておいた|ておきたい|ておく|られてきました|られてきます|られてきた|られてきて|られています|られていました|られていた|られている|れてきました|れてきます|れてきた|れてきて|れていました|れています|れていた|れている|なければ|なければならない|なくては|ないでおきたい|ないで|ませんでした|ましょう|ました|ません|ます|ちゃいました|ちゃった|じゃった|ちゃう|られました|られます|られた|られて|られる|れました|れます|れた|れて|れる|させました|させます|させた|させて|させる|せました|せます|せた|せて|せる|たかった|たくない|たかったり|たく|たい|なかった|なくても|なくて|なく|ない|ずに|ず|ながら|かった|ければ|れば|くない|くて|そうに|そうな|そうです|そうだ|そう|て|た|ば|よう|ろう|な)/;
+  /^(?:ていただけませんか|ていただけますか|ていただけないでしょうか|ていただきたい|ていただきました|ていただく|てもらえませんか|てもらえますか|てもらいました|てもらいたい|てもらう|てくれませんか|てくれますか|てください|て下さい|ていませんでした|ていません|ていなかった|ていなくて|ていない|ていました|ています|ていた|ている|ておりました|ております|ており|ていて|てくれました|てくれます|てくれた|てくれて|てくれる|てみました|てみます|てみた|てみて|てみる|てしまいました|てしまいます|てしまった|てしまう|てきました|てきます|てきた|てきて|てくる|ていきました|ていきます|ていった|ていく|ておきました|ておきます|ておいた|ておきたい|ておく|られてきました|られてきます|られてきた|られてきて|られています|られていました|られていた|られている|れてきました|れてきます|れてきた|れてきて|れていました|れています|れていた|れている|なければなりません|なければならない|なければいけない|なければいけません|なければ|なくては|ないでおきたい|ないでください|ないで|ませんでした|ましょうか|ましょう|ませんか|ました|ません|ますか|ます|ちゃいました|ちゃった|じゃった|ちゃう|られました|られます|られた|られて|られる|れました|れます|れた|れて|れる|させました|させます|させた|させて|させる|せました|せます|せた|せて|せる|たかった|たくない|たかったり|たく|たい|なかった|なくても|なくて|なく|ない|ずに|ず|ながら|かった|ければ|れば|くない|くて|そうに|そうな|そうです|そうだ|そう|て|た|ば|よう|ろう|な)/;
 
 const ONE_KANJI_ICHIDAN = new Set([
   "見る",
@@ -620,15 +664,15 @@ function isValidBareStemBoundary(nextChar: string | undefined): boolean {
 }
 
 const TE_CHAIN_TAIL =
-  "(?:ていませんでした|ていません|ていなかった|ていなくて|ていない|ていました|ています|ていた|ている|ておりました|ております|ており|ていて|てくれました|てくれます|てくれた|てくれて|てくれる|てみました|てみます|てみた|てみて|てみる|てしまいました|てしまいます|てしまった|てしまう|てきました|てきます|てきた|てきて|てくる|ていきました|ていきます|ていった|ていく|ておきました|ておきます|ておいた|ておきたい|ておく|ちゃいました|ちゃった|て|た)";
+  "(?:ていただけませんか|ていただけますか|ていただけないでしょうか|ていただきたい|ていただきました|ていただく|てもらえませんか|てもらえますか|てもらいました|てもらいたい|てもらう|てくれませんか|てくれますか|てください|て下さい|ていませんでした|ていません|ていなかった|ていなくて|ていない|ていました|ています|ていた|ている|ておりました|ております|ており|ていて|てくれました|てくれます|てくれた|てくれて|てくれる|てみました|てみます|てみた|てみて|てみる|てしまいました|てしまいます|てしまった|てしまう|てきました|てきます|てきた|てきて|てくる|ていきました|ていきます|ていった|ていく|ておきました|ておきます|ておいた|ておきたい|ておく|ちゃいました|ちゃった|て|た)";
 const DE_CHAIN_TAIL =
-  "(?:でいませんでした|でいません|でいなかった|でいなくて|でいない|でいました|でいます|でいた|でいる|でおりました|でおります|でおり|でいて|でくれました|でくれます|でくれた|でくれて|でくれる|でみました|でみます|でみた|でみて|でみる|でしまいました|でしまいます|でしまった|でしまう|できました|できます|できた|できて|でくる|でいきました|でいきます|でいった|でいく|でおきました|でおきます|でおいた|でおきたい|でおく|じゃいました|じゃった|で|だ)";
+  "(?:でいただけませんか|でいただけますか|でいただきたい|でいただきました|でいただく|でもらえませんか|でもらえますか|でもらいました|でもらいたい|でもらう|でくれませんか|でくれますか|でください|で下さい|でいませんでした|でいません|でいなかった|でいなくて|でいない|でいました|でいます|でいた|でいる|でおりました|でおります|でおり|でいて|でくれました|でくれます|でくれた|でくれて|でくれる|でみました|でみます|でみた|でみて|でみる|でしまいました|でしまいます|でしまった|でしまう|できました|できます|できた|できて|でくる|でいきました|でいきます|でいった|でいく|でおきました|でおきます|でおいた|でおきたい|でおく|じゃいました|じゃった|で|だ)";
 const GODAN_A_SUFFIX =
-  "(?:なければ|なければならない|なくては|ないでおきたい|ないで|なかった|なくても|なくて|なく|ない|ずに|ず|られ(?:ました|ます|ませんでした|ません|ていました|ています|ていた|ている|てきた|てくる|た|て|る|ない)|れ(?:ました|ます|ませんでした|ません|ていました|ています|ていた|ている|てきた|てくる|た|て|る|ない)|され(?:ました|ます|ませんでした|ません|た|て|る|ない)|させ(?:ました|ます|た|て|る|られる|ない)|せ(?:ました|ます|てみた|てみる|てくれた|てね|た|て|る|ない)|ん)";
+  "(?:なければなりません|なければならない|なければいけない|なければいけません|なければ|なくては|ないでおきたい|ないでください|ないで|なかった|なくても|なくて|なく|ない|ずに|ず|られ(?:ました|ます|ませんでした|ません|ていました|ています|ていた|ている|てきた|てくる|た|て|る|ない)|れ(?:ました|ます|ませんでした|ません|ていました|ています|ていた|ている|てきた|てくる|た|て|る|ない)|され(?:ました|ます|ませんでした|ません|た|て|る|ない)|させ(?:ました|ます|た|て|る|られる|ない)|せ(?:ました|ます|てみた|てみる|てくれた|てね|た|て|る|ない)|ん)";
 const GODAN_I_SUFFIX =
-  "(?:ました|ません|ませんでした|ましょう|ます|たかった|たくない|たかったり|たく|たい|ながら|そうな|そうに|そうです|そうだ|そう|方)?";
+  "(?:ました|ません|ませんでした|ましょうか|ましょう|ませんか|ますか|ます|たかった|たくない|たかったり|たく|たい|ながら|そうな|そうに|そうです|そうだ|そう|方)?";
 const GODAN_E_SUFFIX =
-  "(?:ば|る|ています|ていた|ている|ました|ません|ませんでした|ます|ない|なかった|なくて|なく|て|た|そうな|そうに|そうです|そうだ|そう)";
+  "(?:ば|る|ています|ていた|ている|ました|ません|ませんでした|ます|ない|なかった|なくても|なくて|なく|て|た|そうな|そうに|そうです|そうだ|そう)";
 
 function matchInflectedVerbOrAdj(
   plainChars: string[],
@@ -808,6 +852,20 @@ export function tokenizeSentenceWithFurigana(
   const { knownMap, stemMap } = buildGlobalDictionaries();
 
   const localMap = new Map<string, { entry: PassageDictEntry; pos?: string }>();
+  for (const cached of getAllCachedOnlineWords()) {
+    if (!cached.word || !cached.meaning) continue;
+    localMap.set(cached.word, {
+      entry: buildDictEntryFromCustom({
+        word: cached.word,
+        reading: cached.reading,
+        romaji: cached.romaji,
+        meaning: cached.meaning,
+        urduMeaning: cached.urduMeaning,
+        sindhiMeaning: cached.sindhiMeaning,
+      }),
+      pos: cached.pos || "Online Lookup",
+    });
+  }
   for (const v of explicitVocab) {
     const cleanWord = v.word.replace(/\[[^\]]+\]/g, "").trim();
     if (!cleanWord) continue;
