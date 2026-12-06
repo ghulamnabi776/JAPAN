@@ -21,13 +21,15 @@ for (const [w, v] of Object.entries(DOKKAI_CORE_WORD_INFO)) {
   const sd = (DOKKAI_SINDHI_MEANINGS as any)[w] || (v as any).sindhiMeaning || "";
   add(w, v.reading, v.meaning, v.urduMeaning || "", sd, "Word");
 }
-for (const [w, v] of Object.entries(DOKKAI_PASSAGE_LEXICON)) {
-  const sd = (DOKKAI_SINDHI_MEANINGS as any)[w] || (v as any).sindhiMeaning || "";
+for (const [w, rawV] of Object.entries(DOKKAI_PASSAGE_LEXICON)) {
+  const v = rawV as any;
+  const sd = (DOKKAI_SINDHI_MEANINGS as any)[w] || v.sindhiMeaning || "";
   add(w, v.reading, v.meaning, v.urduMeaning || "", sd, v.partOfSpeech || "Word");
 }
-for (const [w, v] of Object.entries(DOKKAI_EXTRA_WORD_MEANINGS)) {
-  const sd = (DOKKAI_SINDHI_MEANINGS as any)[w] || (v as any).sindhiMeaning || "";
-  add(w, v.reading, v.meaning, v.urduMeaning || "", sd, (v as any).partOfSpeech || "Word");
+for (const [w, rawV] of Object.entries(DOKKAI_EXTRA_WORD_MEANINGS)) {
+  const v = rawV as any;
+  const sd = (DOKKAI_SINDHI_MEANINGS as any)[w] || v.sindhiMeaning || "";
+  add(w, v.reading, v.meaning, v.urduMeaning || "", sd, v.partOfSpeech || "Word");
 }
 
 // Add core particles, demonstratives, auxiliaries, and grammar suffixes
@@ -871,7 +873,7 @@ const EXTRA_N4_WORDS: Array<[string, string, string, string, string, string]> = 
   ["変わることが", "かわることが", "sometimes changes", "بدلنا", "بدلجڻ", "Verb"],
   ["パン", "ぱん", "bread", "روٹی / بریڈ", "بريڊ / ماني", "Katakana"],
   ["ごはん", "ごはん", "rice / meal", "چاول / کھانا", "چانور / ماني", "Noun"],
-  ["食べますが", "たべます", "eat, but...", "کھاتا ہوں لیکن", "کائيندو آهيان پر", "Verb"],
+  ["食べますが", "たべますが", "eat, but...", "کھاتا ہوں لیکن", "کائيندو آهيان پر", "Verb"],
   ["食べる", "たべる", "to eat", "کھانا", "کائڻ", "Verb"],
   ["出かける", "でかける", "to go out", "باہر جانا", "ٻاهر وڃڻ", "Verb"],
   ["疲れている", "つかれている", "is tired", "تھکا ہوا ہے", "ٿڪل آهي", "Verb"],
@@ -976,6 +978,143 @@ const EXTRA_N4_WORDS: Array<[string, string, string, string, string, string]> = 
   ["迎えに来てくれました", "むかえにきてくれました", "came to pick me up", "لینے آیا", "وٺڻ آيو", "Verb"],
   ["な", "な", "linking na / don't", "کا / نہ", "جو / نه", "Particle"],
   ["て", "て", "te-form connector", "اور / کر کے", "۽ / ڪري", "Particle"],
+  ["みてください", "みてください", "please try doing", "براہ کرم کر کے دیکھیں", "مهرباني ڪري ڪري ڏسو", "Verb"],
+  ["みた", "みた", "tried doing", "کر کے دیکھا", "ڪري ڏٺو", "Verb"],
+  ["しまい", "しまい", "end up / finish", "ختم کر دینا", "ختم ڪري ڇڏڻ", "Verb"],
+  ["しまいました", "しまいました", "ended up doing", "ہو گیا / کر دیا", "ٿي ويو / ڪري ڇڏيو", "Verb"],
+  ["使いおわったあと", "つかいおわったあと", "after finishing using", "استعمال ختم کرنے کے بعد", "استعمال پوري ڪرڻ کان پوءِ", "Grammar"],
+  ["ください", "ください", "please", "براہ کرم", "مهرباني ڪري", "Grammar"],
+  ["している間", "しているあいだ", "while doing", "کرنے کے دوران", "ڪرڻ دوران", "Grammar"],
+  ["ことがあります", "ことがあります", "sometimes happens / have experienced", "کبھی کبھار ہوتا ہے", "ڪڏهن ڪڏهن ٿيندو آهي", "Grammar"],
+  ["こともあります", "こともあります", "also sometimes happens", "کبھی ایسا بھی ہوتا ہے", "ڪڏهن ائين به ٿئي ٿو", "Grammar"],
+  ["遠くまで", "とおくまで", "far / a long distance", "دور تک", "پري تائين", "Adverb"],
+  ["泳げます", "およげます", "can swim", "تیر سکتا ہے", "تري سگهي ٿو", "Verb"],
+  ["読めます", "よめます", "can read", "پڑھ سکتا ہے", "پڙهي سگهي ٿو", "Verb"],
+  ["運転できます", "うんてんできます", "can drive", "گاڑی چلا سکتا ہے", "گاڏي هلائي سگهي ٿو", "Verb"],
+  ["寝られませんでした", "ねられませんでした", "could not sleep", "نہیں سو سکا", "سمهي نه سگهيو", "Verb"],
+  ["かどうかわからない", "かどうかわからない", "don't know whether or not", "معلوم نہیں کہ آیا", "خبر ناهي ته ڇا", "Grammar"],
+  ["かどうか", "かどうか", "whether or not", "کہ آیا ... یا نہیں", "ته ڇا ... يا نه", "Grammar"],
+  ["開いている", "あいている", "is open", "کھلا ہے", "کليل آهي", "Verb"],
+  ["調べます", "しらべます", "will check / look up", "چیک کروں گا", "چيڪ ڪندس", "Verb"],
+  ["新宿", "しんじゅく", "Shinjuku", "شنجوکو", "شنجوڪو", "Noun"],
+  ["止まる", "とまる", "stops at", "رکتی ہے", "بيهي ٿي", "Verb"],
+  ["降る", "ふる", "falls (rain/snow)", "برسنا", "وسڻ", "Verb"],
+  ["知っていますか", "しっていますか", "do you know?", "کیا آپ جانتے ہیں؟", "ڇا اوهان ڄاڻو ٿا؟", "Verb"],
+  ["1月", "いちがつ", "January", "جنوری", "جنوري", "Noun"],
+  ["3日", "みっか", "3 days / 3rd day", "تین دن", "ٽي ڏينهن", "Noun"],
+  ["降らなかったら", "ふらなかったら", "if it doesn't rain", "اگر بارش نہ ہو تو", "جيڪڏهن برسات نه پوي ته", "Verb"],
+  ["忙しかったら", "いそがしかったら", "if busy", "اگر مصروف ہوں تو", "جيڪڏهن مصروف هجي ته", "I-Adj"],
+  ["帰れません", "かえれません", "cannot go home", "گھر نہیں جا سکتا", "گهر نٿو وڃي سگهجي", "Verb"],
+  ["行きましょう", "いきましょう", "let's go", "آئیں چلیں", "اچو ته هلون", "Verb"],
+  ["暇だったら", "ひまだったら", "if free", "اگر فارغ ہوں تو", "جيڪڏهن واندو هجان ته", "Na-Adj"],
+  ["12時", "じゅうにじ", "12 o'clock", "بارہ بجے", "ٻارهن وڳي", "Noun"],
+  ["来ます", "きます", "comes", "آتا ہے", "اچي ٿو", "Verb"],
+  ["出かけます", "でかけます", "go out", "باہر جاتا ہوں", "ٻاهر وڃان ٿو", "Verb"],
+  ["食べ終わったら", "たべおわったら", "after finishing eating", "کھانے کے بعد", "کائڻ پوري ڪرڻ بعد", "Verb"],
+  ["飲みます", "のみます", "drink", "پیتا ہوں", "پيان ٿو", "Verb"],
+  ["感じがする", "かんじがする", "gives a feeling / feels like", "محسوس ہوتا ہے", "محسوس ٿئي ٿو", "Grammar"],
+  ["においがします", "においがします", "smells like", "خوشبو آ رہی ہے", "خوشبو اچي رهي آهي", "Verb"],
+  ["男の人", "おとこのひと", "man", "آدمی / مرد", "ماڻهو / مرد", "Noun"],
+  ["忙しそうです", "いそがしそうです", "looks busy", "مصروف لگتا ہے", "مصروف لڳي ٿو", "I-Adj"],
+  ["咲きそうです", "さきそうです", "looks about to bloom", "کھلنے والے لگتے ہیں", "ٽڙڻ وارا لڳن ٿا", "Verb"],
+  ["降りそうです", "ふりそうです", "looks like it will rain", "بارش ہونے والی لگتی ہے", "برسات پوڻ واري لڳي ٿي", "Verb"],
+  ["おいしそうです", "おいしそうです", "looks delicious", "مزیدار لگتا ہے", "مزيدار لڳي ٿو", "I-Adj"],
+  ["閉めておきます", "しめておきます", "close in advance", "پہلے سے بند کر رکھتا ہوں", "اڳواٽ بند ڪري رکان ٿو", "Verb"],
+  ["つけておきます", "つけておきます", "turn on / leave on", "چلا کر رکھتا ہوں", "چالو ڪري رکان ٿو", "Verb"],
+  ["資料", "しりょう", "materials / documents", "دستاویزات / مواد", "دستاويز / مواد", "Noun"],
+  ["置いておきます", "おいておきます", "put / leave in advance", "پہلے سے رکھ دیتا ہوں", "اڳواٽ رکي ڇڏيان ٿو", "Verb"],
+  ["予約しておきました", "よやくしておきました", "reserved in advance", "پہلے سے بک کر لیا", "اڳواٽ بڪ ڪري رکيو", "Verb"],
+  ["飾ってあります", "かざってあります", "is displayed / hung", "سجایا ہوا ہے", "سجايل آهي", "Verb"],
+  ["食べなさい", "たべなさい", "eat! (command)", "کھاؤ", "کاءُ", "Verb"],
+  ["勉強しなさい", "べんきょうしなさい", "study! (command)", "پڑھائی کرو", "پڙهائي ڪر", "Verb"],
+  ["難しくない", "むずかしくない", "not difficult", "مشکل نہیں", "مشڪل ناهي", "I-Adj"],
+  ["速くない", "はやくない", "not fast", "تیز نہیں", "تيز ناهي", "I-Adj"],
+  ["暑くない", "あつくない", "not hot", "گرم نہیں", "گرم ناهي", "I-Adj"],
+  ["あなたの部屋", "あなたのへや", "your room", "آپ کا کمرہ", "توهان جو ڪمرو", "Noun"],
+  ["広くない", "ひろくない", "not spacious / wide", "کشادہ نہیں", "ويڪرو ناهي", "I-Adj"],
+  ["朝7時に", "あさしちじに", "at 7 AM", "صبح 7 بجے", "صبح 7 وڳي", "Noun"],
+  ["少し待っていただけませんか", "すこしまっていただけませんか", "could you please wait a moment?", "کیا آپ تھوڑا انتظار کر سکتے ہیں؟", "ڇا اوهان ٿورو انتظار ڪري سگهو ٿا؟", "Verb"],
+  ["降っているのに", "ふっているのに", "even though it is raining", "بارش ہونے کے باوجود", "برسات پوڻ جي باوجود", "Verb"],
+  ["あるみたいです", "あるみたいです", "seems to have", "لگتا ہے کہ ہے", "لڳي ٿو ته آهي", "Grammar"],
+  ["説明させてください", "せつめいさせてください", "please let me explain", "مجھے وضاحت کرنے دیں", "مون کي وضاحت ڪرڻ ڏيو", "Verb"],
+  ["聞いたらどうですか", "きいたらどうですか", "how about asking?", "پوچھ کر دیکھیں تو کیسا رہے گا؟", "پڇي ڏسو ته ڪيئن؟", "Verb"],
+  ["なくしてしまったんです", "なくしてしまったんです", "ended up losing (it)", "کھو دیا ہے", "وڃائي ويٺو آهيان", "Verb"],
+  ["作っているところです", "つくっているところです", "is right in the middle of making", "ابھی بنا رہی ہیں", "هن وقت ٺاهي رهي آهي", "Verb"],
+  ["ご案内します", "ごあんないします", "I will guide / show you", "میں رہنمائی کروں گا", "آئون رهنمائي ڪندس", "Verb"],
+  ["おわり", "おわり", "end", "اختتام", "آخر", "Noun"],
+  ["こと", "こと", "thing / matter", "بات / چیز", "ڳالهه / شيءِ", "Noun"],
+  ["こわして", "こわして", "breaking", "توڑ کر", "ڀڃي", "Verb"],
+  ["います", "います", "is / exists", "ہے", "آهي", "Verb"],
+  ["あります", "あります", "exists / happens", "ہوتا ہے / ہے", "ٿئي ٿو / آهي", "Verb"],
+  ["料理している間", "りょうりしているあいだ", "while cooking", "کھانا بناتے وقت", "کاڌو پچائڻ دوران", "Verb"],
+  ["お店", "おみせ", "shop / store", "دکان", "دڪان", "Noun"],
+  ["ありません", "ありません", "there is not / do not have", "نہیں ہے", "ناهي", "Verb"],
+  ["1週間", "いっしゅうかん", "one week", "ایک ہفتہ", "هڪ هفتو", "Noun"],
+  ["わからない", "わからない", "do not know / understand", "نہیں جانتا / سمجھ نہیں آتا", "نٿو ڄاڻان / سمجهه ۾ نٿو اچي", "Verb"],
+  ["暇そうです", "ひまそうです", "looks free", "فارغ لگتے ہیں", "واندا لڳن ٿا", "Na-Adj"],
+  ["おいてください", "おいてください", "please do in advance", "پہلے سے کر رکھیں", "اڳواٽ ڪري رکو", "Grammar"],
+  ["閉めてあります", "しめてあります", "is closed (state)", "بند کیا ہوا ہے", "بند ڪيل آهي", "Verb"],
+  ["説明していただけませんか", "せつめいしていただけませんか", "could you please explain?", "کیا آپ وضاحت کر سکتے ہیں؟", "ڇا اوهان وضاحت ڪري سگهو ٿا؟", "Verb"],
+  ["来なかった", "こなかった", "did not come", "نہیں آیا", "نه آيو", "Verb"],
+  ["みかさん", "みかさん", "Mika", "میکا", "ميڪا", "Noun"],
+  ["発表させてください", "はっぴょうさせてください", "please let me present", "مجھے پیش کرنے دیں", "مون کي پيش ڪرڻ ڏيو", "Verb"],
+  ["留学しよう", "りゅうがくしよう", "intend to study abroad", "بیرون ملک تعلیم کا ارادہ", "ٻاهر پڙهڻ جو ارادو", "Verb"],
+  ["出ようとしたとき", "でようとしたとき", "when about to leave", "نکلنے ہی والا تھا کہ", "نڪرڻ وارو هو ته", "Verb"],
+  ["分かってきました", "わかってきました", "have come to understand", "سمجھ آنے لگی ہے", "سمجهه ۾ اچڻ لڳي آهي", "Verb"],
+  ["降ってきました", "ふってきました", "started raining toward us", "بارش شروع ہو گئی ہے", "برسات شروع ٿي وئي آهي", "Verb"],
+  ["食べないでください", "たべないでください", "please don't eat", "مت کھائیں", "نه کائو", "Verb"],
+  ["午後3時", "ごごさんじ", "3 PM", "دوپہر 3 بجے", "منجهند 3 وڳي", "Noun"],
+  ["ご説明します", "ごせつめいします", "I will explain (polite)", "میں وضاحت کروں گا", "آئون وضاحت ڪندس", "Verb"],
+  ["10年間", "じゅうねんかん", "for 10 years", "10 سال تک", "10 سالن تائين", "Noun"],
+  ["2週間", "にしゅうかん", "for 2 weeks", "2 ہفتوں تک", "2 هفتن تائين", "Noun"],
+  ["1時間", "いちじかん", "1 hour", "1 گھنٹہ", "1 ڪلاڪ", "Noun"],
+  ["7時半", "しちじはん", "7:30", "ساڑھے 7 بجے", "ساڍا 7 وڳي", "Noun"],
+  ["3がつまつ", "さんがつまつ", "end of March", "مارچ کے آخر میں", "مارچ جي آخر ۾", "Noun"],
+  ["9じ", "くじ", "9 o'clock", "9 بجے", "9 وڳي", "Noun"],
+  ["30分", "さんじゅっぷん", "30 minutes", "30 منٹ", "30 منٽ", "Noun"],
+  ["20ページ", "にじゅっぺーじ", "page 20", "صفحہ 20", "صفحو 20", "Noun"],
+  ["3回", "さんかい", "3 times", "3 بار", "3 دفعا", "Noun"],
+  ["7杯", "ななはい", "7 glasses/cups", "7 گلاس", "7 گلاس", "Noun"],
+  ["10冊", "じゅっさつ", "10 books", "10 کتابیں", "10 ڪتاب", "Noun"],
+  ["5冊", "ごさつ", "5 books", "5 کتابیں", "5 ڪتاب", "Noun"],
+  ["50人", "ごじゅうにん", "50 people", "50 لوگ", "50 ماڻهو", "Noun"],
+  ["7時", "しちじ", "7 o'clock", "7 بجے", "7 وڳي", "Noun"],
+  ["1時", "いちじ", "1 o'clock", "1 بجے", "1 وڳي", "Noun"],
+  ["いる間", "いるあいだ", "while (doing)", "دوران", "دوران", "Grammar"],
+  ["料理して", "りょうりして", "cooking", "کھانا بناتے", "کاڌو پچائيندي", "Verb"],
+  ["おもてなし", "おもてなし", "hospitality", "مہمان نوازی", "مهمان نوازي", "Noun"],
+  ["あったら", "あったら", "if there is", "اگر ہو تو", "جيڪڏهن هجي ته", "Verb"],
+  ["暇なら", "ひまなら", "if free", "اگر فارغ ہوں", "جيڪڏهن واندو هجي", "Na-Adj"],
+  ["ありました", "ありました", "occurred / happened", "ہوا / آیا", "ٿيو / آيو", "Verb"],
+  ["訳していただけませんか", "やくしていただけませんか", "could you translate?", "کیا آپ ترجمہ کر سکتے ہیں؟", "ڇا اوهان ترجمو ڪري سگهو ٿا؟", "Verb"],
+  ["勉強しよう", "べんきょうしよう", "intend to study", "پڑھنے کا ارادہ", "پڙهڻ جو ارادو", "Verb"],
+  ["浴びようとしたとき", "あびようとしたとき", "when about to take (a shower)", "نہانے ہی والا تھا کہ", "وهنجڻ وارو هو ته", "Verb"],
+  ["取れば", "とれば", "if get/take", "اگر لیں تو", "جيڪڏهن وٺجي ته", "Verb"],
+  ["食べないまま", "たべないまま", "without eating", "کھائے بغیر", "کائڻ بنا", "Verb"],
+  ["降っていたので", "ふっていたので", "because it was raining", "بارش ہونے کی وجہ سے", "برسات پوڻ سبب", "Verb"],
+  ["いました", "いました", "was doing", "رہا تھا", "رهيو هو", "Verb"],
+  ["なったら", "なったら", "when/if becomes", "ہو جائے تو", "ٿي وڃي ته", "Verb"],
+  ["いただけませんか", "いただけませんか", "could you please...?", "کیا آپ کر سکتے ہیں؟", "ڇا اوهان ڪري سگهو ٿا؟", "Verb"],
+  ["お客さん", "おきゃくさん", "customer / guest", "گاہک / مہمان", "گراهڪ / مهمان", "Noun"],
+  ["しました", "しました", "did / tried", "کیا", "ڪيو", "Verb"],
+  ["とき", "とき", "when / time", "جب / وقت", "جڏهن / وقت", "Grammar"],
+  ["仕事で", "しごとで", "at work / in work", "کام میں", "ڪم ۾", "Noun"],
+  ["もっと", "もっと", "more", "زیادہ", "وڌيڪ", "Adverb"],
+  ["あいだ", "あいだ", "while / during", "دوران", "دوران", "Grammar"],
+  ["帰ったら", "かえったら", "when return home", "واپس آئیں تو", "واپس اچي ته", "Verb"],
+  ["だし", "だし", "and (listing reasons)", "اور / اس لیے بھی", "۽ / ڇاڪاڻ ته", "Grammar"],
+  ["したい", "したい", "want to do", "کرنا چاہتا ہوں", "ڪرڻ چاهيان ٿو", "Verb"],
+  ["彼ら", "かれら", "they", "وہ لوگ", "اهي", "Pronoun"],
+  ["し", "し", "and / besides (listing reasons)", "اور / اس کے علاوہ", "۽ / ان کان علاوه", "Grammar"],
+  ["食べたい", "たべたい", "want to eat", "کھانا چاہتا ہوں", "کائڻ چاهيان ٿو", "Verb"],
+  ["行ったら", "いったら", "if/when go", "جائیں تو", "وڃجي ته", "Verb"],
+  ["したら", "したら", "if do", "کریں تو", "ڪجي ته", "Verb"],
+  ["彼らしい", "かれらしい", "like him / typical of him", "اس جیسا / اس کے شایانِ شان", "هن جهڙو", "Grammar"],
+  ["日", "ひ", "day", "دن", "ڏينهن", "Noun"],
+  ["いけないんです", "いけないんです", "must (explanatory)", "ضروری ہے / کرنا ہی ہوگا", "ضروري آهي / ڪرڻو ئي پوندو", "Grammar"],
+  ["急いで", "いそいで", "hurrying", "جلدی کر رہے", "تڪڙ ڪري رهيا", "Verb"],
+  ["はい、", "はい", "yes", "جی ہاں", "جي ها", "Expression"],
+  ["いえ", "いえ", "home / house", "گھر", "گهر", "Noun"],
 ];
 for (const [w, r, en, ur, sd, pos] of EXTRA_N4_WORDS) forceAdd(w, r, en, ur, sd, pos);
 
@@ -995,6 +1134,10 @@ const KANJI_READING_FIXES: Record<string, string> = {
 };
 for (const [k, r] of Object.entries(KANJI_READING_FIXES)) {
   if (LEX[k]) LEX[k].r = r;
+}
+
+function kataToHiraStr(s: string): string {
+  return String(s || "").replace(/[\u30A1-\u30F6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 }
 
 const keysSorted = Object.keys(LEX).sort((a, b) => b.length - a.length);
@@ -1019,7 +1162,6 @@ function tokenize(raw: string) {
       out.push({ w: matchedKey, ...entry });
       i += matchedKey.length;
     } else {
-      // Collect unknown run until next punctuation or known match
       let j = i + 1;
       while (j < clean.length && !PUNCT.has(clean[j])) {
         if (keysSorted.some(k => clean.startsWith(k, j))) break;
@@ -1044,13 +1186,15 @@ for (const r of N4_GRAMMAR_RULES) {
       if (!t.en || !t.ur || !t.sd) {
         if (!unknowns.has(t.w)) unknowns.set(t.w, ex.jp);
       } else {
-        if (/[\u4e00-\u9faf]/.test(t.r)) nonHiraReading.add(`${t.w}=>${t.r}`);
-        usedBank[t.w] = [t.r, kanaToRomaji(t.r), t.en, t.ur, t.sd, t.pos];
+        const cleanR = kataToHiraStr(t.r || t.w);
+        if (/[\u4e00-\u9faf]/.test(cleanR)) nonHiraReading.add(`${t.w}=>${cleanR}`);
+        usedBank[t.w] = [cleanR, kanaToRomaji(cleanR), t.en, t.ur, t.sd, t.pos];
       }
     }
   }
 }
 
+fs.writeFileSync("/tmp/ex_word_bank.json", JSON.stringify(usedBank));
 console.log("Total unique words in usedBank:", Object.keys(usedBank).length);
 console.log("Unknown tokens remaining:", unknowns.size);
 for (const [k, s] of unknowns.entries()) console.log("UNK:", k, "IN:", s);

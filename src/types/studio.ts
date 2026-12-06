@@ -1,4 +1,4 @@
-export type StudioSectionId = "bunpo" | "tango" | "dokkai" | "choukai" | "mocktest" | "jft";
+export type StudioSectionId = "bunpo" | "tango" | "dokkai" | "books" | "choukai" | "mocktest" | "jft";
 export type TangoSubAppId = "kanjikaku" | "core2000";
 export type BunpoSubMode = "studio" | "mocktest";
 export type BunpoView = "directory" | "practice" | "mock-test" | "flashcards" | "progress";
@@ -50,11 +50,18 @@ export interface DokkaiVocabNote {
   meaning: string;
 }
 
+export interface DokkaiStructuredTable {
+  title?: string;
+  headers?: string[];
+  rows: string[][];
+}
+
 export interface DokkaiPage {
   pageNumber: number;
   heading?: string;
   sentences: DokkaiSentence[];
   vocabNotes?: DokkaiVocabNote[];
+  structuredTable?: DokkaiStructuredTable;
 }
 
 export type AnimeSceneKey =
@@ -76,6 +83,15 @@ export interface DokkaiMcq {
   explanationEn?: string;
 }
 
+export type SkmUnitKey =
+  | "UNIT1_SKILLS"
+  | "UNIT2_STRATEGY"
+  | "UNIT3_SHORT"
+  | "UNIT3_MEDIUM"
+  | "UNIT3_INFO"
+  | "MOCK_EXAM"
+  | "GRAMMAR_REF";
+
 export interface DokkaiPassage {
   id: string;
   level: "N5" | "N4" | "N3";
@@ -91,6 +107,15 @@ export interface DokkaiPassage {
   options: string[];
   answerIndex: number;
   mcqs?: DokkaiMcq[];
+  sourceBook?: "JFT" | "SKM_N4";
+  skmUnit?: SkmUnitKey;
+  skmUnitLabel?: string;
+  skmSectionNumber?: string;
+  strategyTip?: {
+    jp?: string;
+    en: string;
+    urRo?: string;
+  };
 }
 
 export interface ChoukaiTrack {

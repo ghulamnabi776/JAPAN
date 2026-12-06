@@ -175,9 +175,10 @@ const NAV_LIST: Array<{
   { id: "bunpo", num: "02", label: "Bunpo", jp: "文法", badge: "Grammar" },
   { id: "tango", num: "03", label: "Tango", jp: "単語", badge: "Kanji & Words" },
   { id: "dokkai", num: "04", label: "Dokkai", jp: "読解", badge: "300 Stories" },
-  { id: "choukai", num: "05", label: "Choukai", jp: "聴解", badge: "Video & Subs" },
-  { id: "mocktest", num: "06", label: "Mock Test", jp: "模擬試験", badge: "4 Quiz Modes" },
-  { id: "jft", num: "07", label: "JFT Exam", jp: "基礎試験", badge: "50-Q CBT Mock" },
+  { id: "books", num: "05", label: "Books", jp: "書籍", badge: "Shin Kanzen N4" },
+  { id: "choukai", num: "06", label: "Choukai", jp: "聴解", badge: "Video & Subs" },
+  { id: "mocktest", num: "07", label: "Mock Test", jp: "模擬試験", badge: "4 Quiz Modes" },
+  { id: "jft", num: "08", label: "JFT Exam", jp: "基礎試験", badge: "50-Q CBT Mock" },
 ];
 
 const PALETTE_ITEMS: Array<{

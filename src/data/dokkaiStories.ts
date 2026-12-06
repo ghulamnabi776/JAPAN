@@ -4,6 +4,9 @@ import { N4_EXTRA_STORIES } from "./dokkaiStoriesN4";
 import { N5_EXTRA_STORIES } from "./dokkaiStoriesN5";
 import { createStory, DOKKAI_GENRES } from "./dokkaiStoryBuilder";
 import { ANIME_SCENES } from "./scenes";
+import { SKM_N4_UNIT1_UNIT2_GRAMMAR } from "./skmN4Unit1And2";
+import { SKM_N4_UNIT3_MED_INFO_MOCK } from "./skmN4Unit3MedInfoMock";
+import { SKM_N4_UNIT3_SHORT } from "./skmN4Unit3Short";
 
 export { DOKKAI_GENRES };
 
@@ -2360,5 +2363,10 @@ export const DOKKAI_PASSAGES: DokkaiPassage[] = [
   ...N5_EXTRA_STORIES.slice(0, 94),
   ...N4_EXTRA_STORIES.slice(0, 94),
   ...N3_EXTRA_STORIES.slice(0, 94),
+
+  // Complete 『新完全マスター 読解 日本語能力試験 N4』 book content (58 modules)
+  ...SKM_N4_UNIT1_UNIT2_GRAMMAR,
+  ...SKM_N4_UNIT3_SHORT,
+  ...SKM_N4_UNIT3_MED_INFO_MOCK,
 ];
 

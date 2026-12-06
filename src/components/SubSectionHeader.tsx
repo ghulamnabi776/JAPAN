@@ -72,6 +72,19 @@ export function SubSectionHeader({
     );
   }
 
+  if (section === "books") {
+    return (
+      <div className="lj-container" style={{ marginBottom: "1.5rem" }}>
+        <div>
+          <div className="lj-section-eyebrow">
+            書籍 · Shin Kanzen Master N4 Textbook Reader
+          </div>
+          <h1 className="lj-section-title mt-1">BOOK READING · 書籍読解</h1>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="lj-container" style={{ marginBottom: "1.5rem" }}>
       <div>

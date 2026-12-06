@@ -305,7 +305,9 @@ export default function App() {
         setTangoSubApp(null);
         setBunpoSubMode(sectionId === "bunpo" ? "studio" : null);
         setBunpoTargetRuleId(sectionId === "bunpo" ? ruleId || null : null);
-        setDokkaiTargetStoryId(sectionId === "dokkai" ? storyId || null : null);
+        setDokkaiTargetStoryId(
+          sectionId === "dokkai" || sectionId === "books" ? storyId || null : null
+        );
         setActiveSection(sectionId);
         if (sectionId === null) {
           refreshStudyData();
@@ -341,6 +343,7 @@ export default function App() {
         bunpo: "文法 · GRAMMAR",
         tango: "単語 · LEXICON",
         dokkai: "読解 · READING",
+        books: "書籍 · TEXTBOOK",
         choukai: "聴解 · WORKBENCH",
         jft: "基礎試験 · JFT EXAM",
         mocktest: "模擬試験 · MOCK TEST",
@@ -592,6 +595,12 @@ export default function App() {
         onClick: () => openSection("dokkai"),
       },
       {
+        id: "books",
+        label: "BOOKS",
+        isActive: activeSection === "books",
+        onClick: () => openSection("books"),
+      },
+      {
         id: "choukai",
         label: "CHOUKAI",
         isActive: activeSection === "choukai",
@@ -710,12 +719,30 @@ export default function App() {
             )}
             {activeSection === "dokkai" && (
               <DokkaiStudio
+                scope="dokkai"
                 showFurigana={showFurigana}
                 showRomaji={settings.showRomaji}
                 explanationLang={explanationLang}
                 onToggleFurigana={() => setShowFurigana((v) => !v)}
                 initialStoryId={dokkaiTargetStoryId}
                 onClearInitialStory={() => setDokkaiTargetStoryId(null)}
+                onSwitchScope={(nextScope, targetStoryId) =>
+                  openSection(nextScope, undefined, undefined, null, targetStoryId)
+                }
+              />
+            )}
+            {activeSection === "books" && (
+              <DokkaiStudio
+                scope="books"
+                showFurigana={showFurigana}
+                showRomaji={settings.showRomaji}
+                explanationLang={explanationLang}
+                onToggleFurigana={() => setShowFurigana((v) => !v)}
+                initialStoryId={dokkaiTargetStoryId}
+                onClearInitialStory={() => setDokkaiTargetStoryId(null)}
+                onSwitchScope={(nextScope, targetStoryId) =>
+                  openSection(nextScope, undefined, undefined, null, targetStoryId)
+                }
               />
             )}
             {activeSection === "choukai" && (

@@ -371,8 +371,15 @@ export const PILLAR_CARDS: PillarCardMeta[] = [
     id: "dokkai",
     title: "DOKKAI",
     jp: "読解 · どっかい",
-    subtitle: "300 N5–N3 anime stories · Shinobi reader",
+    subtitle: "300 N5–N3 graded stories · Personal dictionary",
     image: SECTION_MEDIA.dokkaiReading,
+  },
+  {
+    id: "books",
+    title: "BOOKS",
+    jp: "書籍 · 読解本",
+    subtitle: "Shin Kanzen Master N4 · 58 Chapters",
+    image: SECTION_MEDIA.kyotoCanopy,
   },
   {
     id: "choukai",
