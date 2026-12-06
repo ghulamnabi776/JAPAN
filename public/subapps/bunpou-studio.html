@@ -21,10 +21,22 @@
     <script>
       (function () {
         try {
-          var t = localStorage.getItem('bunpou_studio_theme_v1');
-          if (t !== 'light') {
+          var mainT = localStorage.getItem('nihongo_studio_theme_v2');
+          var localT = localStorage.getItem('bunpou_studio_theme_v1');
+          var t = (mainT === 'dark' || mainT === 'light') ? mainT : localT;
+          if (t === 'dark') {
             document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
           }
+          var pal = "amethyst";
+          try {
+            var bs = JSON.parse(localStorage.getItem('bunpou_core_settings_v1') || "{}");
+            var mc = JSON.parse(localStorage.getItem('nihongo_main_core_settings_v1') || "{}");
+            if (bs && bs.palette && bs.palette !== "default") pal = bs.palette;
+            else if (mc && mc.palette) pal = mc.palette;
+          } catch (e2) {}
+          document.documentElement.setAttribute('data-palette', pal);
         } catch (e) {}
       })();
     </script>
@@ -2948,25 +2960,37 @@
   --st-error: #C93025;
 }
 html.dark {
-  --st-text: #F2FAFC;
-  --st-text-body: #D5EAEF;
-  --st-muted: #A4CAD3;
-  --st-subtle: #78A6B2;
-  --st-border: rgba(114, 212, 230, 0.16);
-  --st-divider: rgba(114, 212, 230, 0.11);
-  --st-n5: #7EDCEB;
+  --st-text: #F5F3FF;
+  --st-text-body: #DDD6FE;
+  --st-muted: #C4B5FD;
+  --st-subtle: #A78BFA;
+  --st-border: rgba(167, 139, 250, 0.22);
+  --st-divider: rgba(167, 139, 250, 0.14);
+  --st-n5: #C4B5FD;
   --st-n4: #F5B489;
-  --st-ur: #7EDCEB;
+  --st-ur: #C4B5FD;
   --st-sd: #F5B489;
-  --st-success: #8CE2F0;
-  --st-error: #FF8C82;
+  --st-success: #34D399;
+  --st-error: #FCA5A5;
+  --st-accent: #8B5CF6;
+  --bs-canvas-bg: radial-gradient(ellipse 90% 55% at 50% 8%, rgba(139, 92, 246, 0.14) 0%, rgba(16, 0, 43, 0) 64%), linear-gradient(180deg, #10002B 0%, #150436 52%, #0B001E 100%);
+  --bs-header-bg: rgba(16, 0, 43, 0.94);
+  --bs-card-bg: linear-gradient(145deg, #1E074A 0%, #130234 100%);
+  --bs-surface-2: rgba(24, 4, 59, 0.92);
+  --bs-inset-bg: #0B001E;
+  --bs-tile-bg: linear-gradient(165deg, rgba(30, 7, 74, 0.92) 0%, rgba(19, 2, 52, 0.96) 100%);
+  --bs-tile-hover: rgba(167, 139, 250, 0.45);
+  --bs-btn-secondary-bg: linear-gradient(180deg, rgba(34, 10, 80, 0.94) 0%, rgba(20, 4, 52, 0.97) 100%);
+  --bs-accent: #8B5CF6;
+  --bs-accent-soft: #C4B5FD;
+  --bs-accent-grad: linear-gradient(135deg, #A78BFA 0%, #7C3AED 58%, #5B21B6 100%);
 }
 
 ruby rt {
   color: #6B6458;
 }
 html.dark ruby rt {
-  color: #88D7E5;
+  color: var(--bs-accent-soft, #C4B5FD);
 }
 
 .studio-canvas {
@@ -2976,10 +3000,7 @@ html.dark ruby rt {
     linear-gradient(180deg, #F8F4EB 0%, #EFE7D7 48%, #F5F0E5 100%);
 }
 html.dark .studio-canvas {
-  background:
-    radial-gradient(ellipse 95% 58% at 50% 10%, rgba(23, 83, 97, 0.92) 0%, rgba(23, 83, 97, 0) 68%),
-    radial-gradient(ellipse 75% 55% at 85% 32%, rgba(33, 114, 133, 0.42) 0%, rgba(33, 114, 133, 0) 62%),
-    linear-gradient(180deg, #175361 0%, #0F3944 34%, #09252C 70%, #06171C 100%);
+  background: var(--bs-canvas-bg) !important;
 }
 
 .studio-orb-1 {
@@ -2993,11 +3014,10 @@ html.dark .studio-canvas {
   border-radius: 46% 54% 50% 50% / 48% 44% 56% 52%;
   background: radial-gradient(circle at 40% 40%, rgba(255, 255, 255, 0.85), rgba(246, 239, 225, 0.32) 70%, transparent 100%);
   box-shadow: 0 36px 84px rgba(58, 46, 28, 0.06);
-  
 }
 html.dark .studio-orb-1 {
-  background: radial-gradient(circle at 40% 35%, rgba(45, 148, 171, 0.34), rgba(23, 83, 97, 0.16) 60%, transparent 100%);
-  box-shadow: 0 40px 100px rgba(3, 13, 17, 0.72);
+  background: radial-gradient(circle at 40% 35%, rgba(139, 92, 246, 0.14), rgba(16, 0, 43, 0.05) 60%, transparent 100%);
+  box-shadow: none;
 }
 
 .studio-orb-2 {
@@ -3010,10 +3030,9 @@ html.dark .studio-orb-1 {
   max-height: 660px;
   border-radius: 54% 46% 48% 52% / 52% 54% 46% 48%;
   background: radial-gradient(circle at 50% 50%, rgba(238, 227, 206, 0.72), rgba(248, 244, 235, 0.18) 70%, transparent 100%);
-  
 }
 html.dark .studio-orb-2 {
-  background: radial-gradient(circle at 45% 45%, rgba(23, 83, 97, 0.32), rgba(10, 38, 45, 0.14) 62%, transparent 100%);
+  background: radial-gradient(circle at 45% 45%, rgba(124, 58, 237, 0.10), rgba(11, 0, 30, 0.04) 62%, transparent 100%);
 }
 
 .studio-accent-bar {
@@ -3022,23 +3041,17 @@ html.dark .studio-orb-2 {
   background: linear-gradient(90deg, #181A20 0%, #2E63F6 55%, #181A20 100%);
 }
 html.dark .studio-accent-bar {
-  background: linear-gradient(90deg, #175361 0%, #44B4C9 50%, #175361 100%);
+  background: var(--bs-accent-grad);
 }
 
-.studio-brand-accent {
-  color: #2E63F6;
-}
-html.dark .studio-brand-accent {
-  color: #7EDCEB;
-}
+.studio-brand-accent { color: #2E63F6; }
+html.dark .studio-brand-accent { color: var(--bs-accent-soft, #C4B5FD); }
 
 .studio-hero-eyebrow {
   color: #2E63F6;
   letter-spacing: 0.12em;
 }
-html.dark .studio-hero-eyebrow {
-  color: #82DCEB;
-}
+html.dark .studio-hero-eyebrow { color: var(--bs-accent-soft, #C4B5FD); }
 
 .studio-hero-accent {
   color: #2E63F6;
@@ -3049,37 +3062,34 @@ html.dark .studio-hero-eyebrow {
   text-underline-offset: 6px;
 }
 html.dark .studio-hero-accent {
-  color: #8BE3F1;
-  text-decoration-color: rgba(58, 171, 192, 0.55);
+  color: var(--bs-accent-soft, #C4B5FD);
+  text-decoration-color: var(--st-border);
 }
 
 .studio-header {
   background: rgba(251, 248, 241, 0.88);
-  
   border-bottom: 1px solid rgba(58, 48, 32, 0.08);
   box-shadow: 0 12px 30px -10px rgba(42, 34, 22, 0.11), 0 4px 12px -4px rgba(42, 34, 22, 0.05);
 }
 html.dark .studio-header {
-  background: rgba(8, 30, 36, 0.86);
-  border-bottom: 1px solid rgba(114, 212, 230, 0.14);
-  box-shadow: 0 16px 38px -10px rgba(2, 10, 14, 0.84), 0 4px 12px -2px rgba(2, 10, 14, 0.58);
+  background: var(--bs-header-bg);
+  border-bottom: 1px solid var(--st-border);
+  box-shadow: 0 10px 26px rgba(3, 0, 10, 0.65);
 }
 
 .studio-footer {
   background: rgba(248, 244, 235, 0.86);
-  
   border-top: 1px solid rgba(58, 48, 32, 0.08);
   box-shadow: 0 -10px 26px -12px rgba(42, 34, 22, 0.08);
 }
 html.dark .studio-footer {
-  background: rgba(7, 25, 30, 0.88);
-  border-top: 1px solid rgba(114, 212, 230, 0.12);
-  box-shadow: 0 -12px 32px -10px rgba(2, 10, 14, 0.78);
+  background: var(--bs-header-bg);
+  border-top: 1px solid var(--st-border);
+  box-shadow: 0 -10px 26px rgba(3, 0, 10, 0.60);
 }
 
 .studio-card {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(252, 249, 243, 0.92) 100%);
-  
   border: 1px solid rgba(255, 255, 255, 0.92);
   box-shadow:
     0 24px 52px -14px rgba(42, 34, 22, 0.15),
@@ -3088,13 +3098,12 @@ html.dark .studio-footer {
     inset 0 1px 0 #ffffff;
 }
 html.dark .studio-card {
-  background: linear-gradient(180deg, rgba(13, 44, 53, 0.86) 0%, rgba(8, 28, 34, 0.92) 100%);
-  
-  border: 1px solid rgba(98, 198, 216, 0.22);
+  background: var(--bs-card-bg);
+  border: 1px solid var(--st-border);
   box-shadow:
-    0 26px 56px -14px rgba(2, 10, 14, 0.90),
-    0 12px 26px -6px rgba(2, 10, 14, 0.70),
-    inset 0 1px 0 rgba(154, 231, 244, 0.12);
+    0 20px 44px -14px rgba(3, 0, 10, 0.84),
+    0 8px 20px -6px rgba(3, 0, 10, 0.64),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .studio-search-shell {
@@ -3106,12 +3115,11 @@ html.dark .studio-card {
     inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 html.dark .studio-search-shell {
-  background: rgba(8, 29, 35, 0.80);
-  border: 1px solid rgba(98, 198, 216, 0.22);
+  background: var(--bs-surface-2);
+  border: 1px solid var(--st-border);
   box-shadow:
-    0 20px 44px -12px rgba(2, 10, 14, 0.88),
-    0 8px 18px -4px rgba(2, 10, 14, 0.65),
-    inset 0 1px 0 rgba(154, 231, 244, 0.10);
+    0 16px 36px -12px rgba(3, 0, 10, 0.82),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 
 .studio-tile {
@@ -3124,12 +3132,11 @@ html.dark .studio-search-shell {
     inset 0 1px 0 #ffffff;
 }
 html.dark .studio-tile {
-  background: linear-gradient(175deg, rgba(16, 54, 64, 0.88) 0%, rgba(10, 35, 42, 0.94) 100%);
-  border: 1px solid rgba(98, 198, 216, 0.18);
+  background: var(--bs-tile-bg);
+  border: 1px solid var(--st-border);
   box-shadow:
-    0 14px 28px -8px rgba(2, 10, 14, 0.76),
-    0 4px 10px -2px rgba(2, 10, 14, 0.56),
-    inset 0 1px 0 rgba(154, 231, 244, 0.09);
+    0 12px 26px -8px rgba(3, 0, 10, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 .studio-tile-interactive:hover {
   border-color: rgba(46, 99, 246, 0.45);
@@ -3139,11 +3146,10 @@ html.dark .studio-tile {
     inset 0 1px 0 #ffffff;
 }
 html.dark .studio-tile-interactive:hover {
-  border-color: rgba(110, 214, 232, 0.55);
+  border-color: var(--bs-accent, #8B5CF6);
   box-shadow:
-    0 16px 32px -8px rgba(2, 10, 14, 0.85),
-    0 6px 18px -4px rgba(23, 83, 97, 0.55),
-    inset 0 1px 0 rgba(154, 231, 244, 0.14);
+    0 14px 30px -8px rgba(3, 0, 10, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.10);
 }
 
 .studio-tile-selected {
@@ -3155,12 +3161,11 @@ html.dark .studio-tile-interactive:hover {
     inset 0 1px 0 #ffffff;
 }
 html.dark .studio-tile-selected {
-  background: linear-gradient(155deg, rgba(23, 83, 97, 0.62) 0%, rgba(16, 56, 66, 0.92) 100%);
-  border: 1.5px solid #48BCD1;
+  background: var(--bs-card-bg);
+  border: 1.5px solid var(--bs-accent, #8B5CF6);
   box-shadow:
-    0 14px 30px -8px rgba(23, 83, 97, 0.72),
-    0 6px 14px -4px rgba(2, 10, 14, 0.68),
-    inset 0 1px 0 rgba(168, 236, 247, 0.18);
+    0 14px 28px -8px rgba(3, 0, 10, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 .studio-subpanel {
@@ -3172,12 +3177,11 @@ html.dark .studio-tile-selected {
     inset 0 1px 0 #ffffff;
 }
 html.dark .studio-subpanel {
-  background: linear-gradient(175deg, rgba(14, 49, 58, 0.84) 0%, rgba(9, 32, 39, 0.92) 100%);
-  border: 1px solid rgba(98, 198, 216, 0.17);
+  background: var(--bs-surface-2);
+  border: 1px solid var(--st-border);
   box-shadow:
-    0 14px 28px -8px rgba(2, 10, 14, 0.72),
-    0 4px 10px -2px rgba(2, 10, 14, 0.52),
-    inset 0 1px 0 rgba(154, 231, 244, 0.08);
+    0 12px 24px -8px rgba(3, 0, 10, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .studio-well {
@@ -3186,9 +3190,9 @@ html.dark .studio-subpanel {
   box-shadow: inset 0 2px 5px rgba(42, 34, 22, 0.08), 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 html.dark .studio-well {
-  background: #071D23;
-  border: 1px solid rgba(98, 198, 216, 0.16);
-  box-shadow: inset 0 2px 6px rgba(2, 10, 14, 0.72), 0 1px 0 rgba(154, 231, 244, 0.06);
+  background: var(--bs-inset-bg);
+  border: 1px solid var(--st-border);
+  box-shadow: inset 0 3px 8px rgba(2, 0, 8, 0.78), 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .studio-pill-active {
@@ -3197,16 +3201,12 @@ html.dark .studio-well {
   box-shadow: 0 6px 16px -4px rgba(42, 34, 22, 0.18), 0 2px 6px rgba(42, 34, 22, 0.08);
 }
 html.dark .studio-pill-active {
-  background: linear-gradient(135deg, #217386 0%, #175361 100%);
+  background: var(--bs-accent-grad);
   color: #FFFFFF;
-  box-shadow: 0 8px 20px -4px rgba(23, 83, 97, 0.85), 0 2px 6px rgba(2, 10, 14, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  box-shadow: 0 6px 16px -4px rgba(3, 0, 10, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
-.studio-pill-idle {
-  color: var(--st-muted);
-}
-.studio-pill-idle:hover {
-  color: var(--st-text);
-}
+.studio-pill-idle { color: var(--st-muted); }
+.studio-pill-idle:hover { color: var(--st-text); }
 
 .studio-callout {
   background: linear-gradient(145deg, #F4F7FF 0%, #FFFFFF 100%);
@@ -3214,14 +3214,14 @@ html.dark .studio-pill-active {
   box-shadow: 0 12px 26px -8px rgba(46, 99, 246, 0.14), 0 4px 10px -2px rgba(42, 34, 22, 0.06), inset 0 1px 0 #ffffff;
 }
 html.dark .studio-callout {
-  background: linear-gradient(145deg, rgba(23, 83, 97, 0.45) 0%, rgba(10, 35, 42, 0.92) 100%);
-  border: 1px solid rgba(92, 200, 220, 0.34);
-  box-shadow: 0 14px 28px -8px rgba(2, 10, 14, 0.75), 0 6px 16px -6px rgba(23, 83, 97, 0.48), inset 0 1px 0 rgba(168, 236, 247, 0.12);
+  background: var(--bs-card-bg);
+  border: 1px solid var(--st-border);
+  box-shadow: 0 14px 28px -8px rgba(3, 0, 10, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.09);
 }
 .studio-callout-title { color: #2E63F6; }
-html.dark .studio-callout-title { color: #8CE2F0; }
+html.dark .studio-callout-title { color: var(--bs-accent-soft, #C4B5FD); }
 .studio-callout-body { color: #232A42; }
-html.dark .studio-callout-body { color: #DDF3F7; }
+html.dark .studio-callout-body { color: var(--st-text-body); }
 
 .studio-btn-primary {
   background: #181A20;
@@ -3233,13 +3233,13 @@ html.dark .studio-callout-body { color: #DDF3F7; }
   box-shadow: 0 14px 28px -6px rgba(24, 26, 32, 0.42), 0 6px 12px -2px rgba(24, 26, 32, 0.22);
 }
 html.dark .studio-btn-primary {
-  background: linear-gradient(145deg, #247D91 0%, #175361 100%);
-  border: 1px solid rgba(114, 214, 232, 0.35);
+  background: var(--bs-accent-grad);
+  border: 1px solid var(--st-border);
   color: #FFFFFF;
-  box-shadow: 0 14px 28px -6px rgba(23, 83, 97, 0.85), 0 6px 14px -4px rgba(2, 10, 14, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  box-shadow: 0 10px 22px -6px rgba(3, 0, 10, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 html.dark .studio-btn-primary:hover:not(:disabled) {
-  background: linear-gradient(145deg, #2B8FA6 0%, #1D6475 100%);
+  filter: brightness(1.08);
 }
 
 .studio-btn-accent {
@@ -3251,13 +3251,13 @@ html.dark .studio-btn-primary:hover:not(:disabled) {
   background: linear-gradient(135deg, #3E71FA 0%, #2758E4 100%);
 }
 html.dark .studio-btn-accent {
-  background: linear-gradient(135deg, #288BA1 0%, #175361 100%);
-  border: 1px solid rgba(124, 220, 236, 0.38);
+  background: var(--bs-accent-grad);
+  border: 1px solid var(--st-border);
   color: #FFFFFF;
-  box-shadow: 0 14px 28px -6px rgba(23, 83, 97, 0.82), 0 6px 14px -4px rgba(2, 10, 14, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  box-shadow: 0 10px 22px -6px rgba(3, 0, 10, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 html.dark .studio-btn-accent:hover:not(:disabled) {
-  background: linear-gradient(135deg, #319BB2 0%, #1D6576 100%);
+  filter: brightness(1.08);
 }
 
 .studio-btn-secondary {
@@ -3272,14 +3272,13 @@ html.dark .studio-btn-accent:hover:not(:disabled) {
   box-shadow: 0 10px 24px -5px rgba(42, 34, 22, 0.17), 0 3px 8px -1px rgba(42, 34, 22, 0.08);
 }
 html.dark .studio-btn-secondary {
-  background: linear-gradient(180deg, rgba(18, 60, 71, 0.90) 0%, rgba(11, 38, 46, 0.95) 100%);
-  border: 1px solid rgba(102, 202, 220, 0.22);
-  color: #EFF9FB;
-  box-shadow: 0 10px 22px -6px rgba(2, 10, 14, 0.78), 0 3px 8px -2px rgba(2, 10, 14, 0.54), inset 0 1px 0 rgba(158, 232, 244, 0.10);
+  background: var(--bs-btn-secondary-bg);
+  border: 1px solid var(--st-border);
+  color: var(--st-text);
+  box-shadow: 0 8px 18px -6px rgba(3, 0, 10, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 html.dark .studio-btn-secondary:hover:not(:disabled) {
-  border-color: rgba(124, 220, 236, 0.50);
-  background: linear-gradient(180deg, rgba(23, 83, 97, 0.95) 0%, rgba(14, 51, 61, 0.98) 100%);
+  border-color: var(--bs-accent, #8B5CF6);
 }
 
 .studio-btn-mastered {
@@ -3289,13 +3288,13 @@ html.dark .studio-btn-secondary:hover:not(:disabled) {
   box-shadow: 0 8px 18px -6px rgba(21, 122, 84, 0.22);
 }
 html.dark .studio-btn-mastered {
-  background: #175361;
-  border: 1px solid #3CA8BD;
+  background: var(--bs-accent-grad);
+  border: 1px solid var(--st-border);
   color: #FFFFFF;
-  box-shadow: 0 10px 24px -6px rgba(23, 83, 97, 0.8), 0 4px 10px -2px rgba(2, 10, 14, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  box-shadow: 0 8px 18px -6px rgba(3, 0, 10, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 html.dark .studio-btn-mastered:hover:not(:disabled) {
-  background: #1F6B7D;
+  filter: brightness(1.08);
 }
 
 .studio-btn-bookmark-active {
@@ -3305,10 +3304,10 @@ html.dark .studio-btn-mastered:hover:not(:disabled) {
   box-shadow: 0 8px 18px -6px rgba(201, 59, 43, 0.2);
 }
 html.dark .studio-btn-bookmark-active {
-  background: rgba(34, 122, 142, 0.28);
-  border: 1px solid #48BCD1;
-  color: #A2ECF7;
-  box-shadow: 0 10px 20px -6px rgba(23, 83, 97, 0.65);
+  background: rgba(139, 92, 246, 0.22);
+  border: 1px solid var(--bs-accent, #8B5CF6);
+  color: var(--bs-accent-soft, #C4B5FD);
+  box-shadow: 0 8px 18px -6px rgba(3, 0, 10, 0.65);
 }
 
 .studio-btn-practice-active {
@@ -3318,10 +3317,10 @@ html.dark .studio-btn-bookmark-active {
   box-shadow: 0 8px 18px -6px rgba(46, 99, 246, 0.2);
 }
 html.dark .studio-btn-practice-active {
-  background: rgba(23, 83, 97, 0.55);
-  border: 1px solid #3CA8BD;
-  color: #9EEAF5;
-  box-shadow: 0 10px 20px -6px rgba(23, 83, 97, 0.68);
+  background: rgba(139, 92, 246, 0.22);
+  border: 1px solid var(--bs-accent, #8B5CF6);
+  color: var(--bs-accent-soft, #C4B5FD);
+  box-shadow: 0 8px 18px -6px rgba(3, 0, 10, 0.65);
 }
 
 .studio-btn-danger {
@@ -3335,10 +3334,10 @@ html.dark .studio-btn-practice-active {
   border-color: rgba(201, 59, 43, 0.45);
 }
 html.dark .studio-btn-danger {
-  background: rgba(16, 46, 54, 0.9);
+  background: var(--bs-inset-bg);
   border: 1px solid rgba(255, 140, 130, 0.38);
   color: #FF9C93;
-  box-shadow: 0 8px 18px -4px rgba(2, 10, 14, 0.65);
+  box-shadow: 0 8px 18px -4px rgba(3, 0, 10, 0.65);
 }
 html.dark .studio-btn-danger:hover {
   background: rgba(255, 120, 110, 0.16);
@@ -3358,16 +3357,16 @@ html.dark .studio-btn-danger:hover {
   box-shadow: 0 10px 22px -6px rgba(46, 99, 246, 0.18), 0 0 0 3px rgba(46, 99, 246, 0.12);
 }
 html.dark .studio-input {
-  background: #082027;
-  border: 1px solid rgba(98, 198, 216, 0.22);
-  color: #F2FAFC;
-  box-shadow: inset 0 2px 6px rgba(2, 10, 14, 0.65), 0 8px 18px -6px rgba(2, 10, 14, 0.68);
+  background: var(--bs-inset-bg);
+  border: 1px solid var(--st-border);
+  color: var(--st-text);
+  box-shadow: inset 0 2px 6px rgba(2, 0, 8, 0.65), 0 8px 18px -6px rgba(2, 0, 8, 0.68);
 }
-html.dark .studio-input::placeholder { color: #72A1AD; }
+html.dark .studio-input::placeholder { color: var(--st-subtle); }
 html.dark .studio-input:focus {
   outline: none;
-  border-color: #48BCD1;
-  box-shadow: 0 10px 22px -6px rgba(23, 83, 97, 0.55), 0 0 0 3px rgba(72, 188, 209, 0.22);
+  border-color: var(--bs-accent, #8B5CF6);
+  box-shadow: 0 10px 22px -6px rgba(3, 0, 10, 0.6), 0 0 0 3px rgba(139, 92, 246, 0.22);
 }
 
 .studio-table-head {
@@ -3376,9 +3375,9 @@ html.dark .studio-input:focus {
   color: #645E54;
 }
 html.dark .studio-table-head {
-  background: #082229;
-  border-bottom: 1px solid rgba(98, 198, 216, 0.15);
-  color: #9BC5CF;
+  background: var(--bs-inset-bg);
+  border-bottom: 1px solid var(--st-border);
+  color: var(--st-muted);
 }
 
 .studio-unit-row {
@@ -3386,26 +3385,20 @@ html.dark .studio-table-head {
   color: #5C554B;
 }
 html.dark .studio-unit-row {
-  background: #0C2F38;
-  color: #BCE2EA;
+  background: var(--bs-surface-2);
+  color: var(--st-muted);
 }
 
-.studio-row {
-  transition: background-color 0.15s ease, box-shadow 0.15s ease;
-}
-.studio-row:hover {
-  background: #F7F3EA;
-}
-html.dark .studio-row:hover {
-  background: rgba(23, 83, 97, 0.28);
-}
+.studio-row { transition: background-color 0.15s ease, box-shadow 0.15s ease; }
+.studio-row:hover { background: #F7F3EA; }
+html.dark .studio-row:hover { background: rgba(139, 92, 246, 0.12); }
 .studio-row-selected {
   background: rgba(46, 99, 246, 0.08);
   box-shadow: inset 3px 0 0 #2E63F6;
 }
 html.dark .studio-row-selected {
-  background: linear-gradient(90deg, rgba(23, 83, 97, 0.55) 0%, rgba(34, 118, 137, 0.16) 100%);
-  box-shadow: inset 3px 0 0 #48BCD1;
+  background: rgba(139, 92, 246, 0.22);
+  box-shadow: inset 3px 0 0 var(--bs-accent, #8B5CF6);
 }
 
 .studio-modal {
@@ -3416,12 +3409,12 @@ html.dark .studio-row-selected {
     0 14px 30px -8px rgba(42, 34, 22, 0.15);
 }
 html.dark .studio-modal {
-  background: linear-gradient(170deg, #103A45 0%, #082128 100%);
-  border: 1px solid rgba(102, 202, 220, 0.25);
+  background: var(--bs-card-bg);
+  border: 1px solid var(--st-border);
   box-shadow:
-    0 36px 80px -16px rgba(2, 10, 14, 0.95),
-    0 14px 32px -8px rgba(2, 10, 14, 0.80),
-    inset 0 1px 0 rgba(158, 232, 244, 0.14);
+    0 36px 80px -16px rgba(3, 0, 10, 0.95),
+    0 14px 32px -8px rgba(3, 0, 10, 0.80),
+    inset 0 1px 0 rgba(255, 255, 255, 0.10);
 }
 
 .studio-modal-band {
@@ -3429,16 +3422,12 @@ html.dark .studio-modal {
   border-color: rgba(58, 48, 32, 0.09);
 }
 html.dark .studio-modal-band {
-  background: #071D23;
-  border-color: rgba(98, 198, 216, 0.16);
+  background: var(--bs-inset-bg);
+  border-color: var(--st-border);
 }
 
-.studio-overlay {
-  background: rgba(30, 25, 18, 0.45);
-}
-html.dark .studio-overlay {
-  background: rgba(3, 12, 15, 0.80);
-}
+.studio-overlay { background: rgba(30, 25, 18, 0.45); }
+html.dark .studio-overlay { background: rgba(3, 0, 10, 0.82); }
 
 .studio-badge-mastered {
   border: 1px solid rgba(21, 122, 84, 0.45);
@@ -3447,10 +3436,10 @@ html.dark .studio-overlay {
   box-shadow: 0 8px 18px -6px rgba(21, 122, 84, 0.18);
 }
 html.dark .studio-badge-mastered {
-  border: 1px solid #48BCD1;
-  background: rgba(23, 83, 97, 0.55);
-  color: #CCF4FA;
-  box-shadow: 0 10px 22px -6px rgba(23, 83, 97, 0.62);
+  border: 1px solid rgba(52, 211, 153, 0.48);
+  background: rgba(6, 78, 59, 0.38);
+  color: #A7F3D0;
+  box-shadow: 0 8px 18px -6px rgba(3, 0, 10, 0.62);
 }
 
 .studio-badge-error {
@@ -3463,7 +3452,7 @@ html.dark .studio-badge-error {
   border: 1px solid rgba(255, 140, 130, 0.65);
   background: rgba(255, 110, 98, 0.16);
   color: #FFC5BE;
-  box-shadow: 0 10px 22px -6px rgba(2, 10, 14, 0.5);
+  box-shadow: 0 8px 18px -6px rgba(3, 0, 10, 0.5);
 }
 
 .studio-badge-muted {
@@ -3472,9 +3461,9 @@ html.dark .studio-badge-error {
   color: #7C756A;
 }
 html.dark .studio-badge-muted {
-  border: 1px solid rgba(98, 198, 216, 0.12);
-  background: rgba(8, 28, 34, 0.75);
-  color: #78A6B2;
+  border: 1px solid var(--st-border);
+  background: var(--bs-inset-bg);
+  color: var(--st-subtle);
 }
 
 .studio-text { color: var(--st-text); }
@@ -3490,9 +3479,9 @@ html.dark .studio-badge-muted {
 .studio-success-text { color: var(--st-success); }
 .studio-error-text { color: var(--st-error); }
 .studio-link { color: #2E63F6; }
-html.dark .studio-link { color: #8CE2F0; }
+html.dark .studio-link { color: var(--bs-accent-soft, #C4B5FD); }
 .studio-icon-eye { color: #2E63F6; }
-html.dark .studio-icon-eye { color: #8CE2F0; }
+html.dark .studio-icon-eye { color: var(--bs-accent-soft, #C4B5FD); }
 
 .studio-seal {
   border: 1px solid rgba(24, 26, 32, 0.16);
@@ -3501,10 +3490,10 @@ html.dark .studio-icon-eye { color: #8CE2F0; }
   box-shadow: 0 6px 14px -4px rgba(24, 26, 32, 0.28);
 }
 html.dark .studio-seal {
-  border: 1px solid rgba(114, 214, 232, 0.45);
-  background: linear-gradient(145deg, #247D91 0%, #175361 100%);
+  border: 1px solid var(--st-border);
+  background: var(--bs-accent-grad);
   color: #FFFFFF;
-  box-shadow: 0 6px 18px -4px rgba(23, 83, 97, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  box-shadow: 0 6px 18px -4px rgba(3, 0, 10, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
 .studio-nav-active {
@@ -3512,30 +3501,25 @@ html.dark .studio-seal {
   color: #181A20;
 }
 html.dark .studio-nav-active {
-  border-color: #48BCD1;
+  border-color: var(--bs-accent, #8B5CF6);
   color: #FFFFFF;
 }
-.studio-nav-idle {
-  border-color: transparent;
-  color: var(--st-muted);
-}
-.studio-nav-idle:hover {
-  color: var(--st-text);
-}
+.studio-nav-idle { border-color: transparent; color: var(--st-muted); }
+.studio-nav-idle:hover { color: var(--st-text); }
 
 .studio-progress-track {
   background: #E6DEC9;
   box-shadow: inset 0 1px 3px rgba(42, 34, 22, 0.11);
 }
 html.dark .studio-progress-track {
-  background: #06191F;
-  border: 1px solid rgba(98, 198, 216, 0.16);
-  box-shadow: inset 0 1px 4px rgba(2, 10, 14, 0.78);
+  background: var(--bs-inset-bg);
+  border: 1px solid var(--st-border);
+  box-shadow: inset 0 1px 4px rgba(2, 0, 8, 0.78);
 }
 .studio-progress-n5 { background: linear-gradient(90deg, #2E63F6, #5A85FF); }
-html.dark .studio-progress-n5 { background: linear-gradient(90deg, #175361, #3DB2C8); }
+html.dark .studio-progress-n5 { background: var(--bs-accent-grad); }
 .studio-progress-n4 { background: linear-gradient(90deg, #181A20, #3A3E4A); }
-html.dark .studio-progress-n4 { background: linear-gradient(90deg, #217386, #7EDCEB); }
+html.dark .studio-progress-n4 { background: var(--bs-accent-grad); }
 
 .studio-checkbox-checked {
   border-color: #181A20;
@@ -3543,8 +3527,8 @@ html.dark .studio-progress-n4 { background: linear-gradient(90deg, #217386, #7ED
   color: #FFFFFF;
 }
 html.dark .studio-checkbox-checked {
-  border-color: #48BCD1;
-  background: #175361;
+  border-color: var(--bs-accent, #8B5CF6);
+  background: var(--bs-accent-grad);
   color: #FFFFFF;
 }
 .studio-checkbox-idle {
@@ -3553,8 +3537,8 @@ html.dark .studio-checkbox-checked {
   color: transparent;
 }
 html.dark .studio-checkbox-idle {
-  border-color: rgba(114, 212, 230, 0.28);
-  background: #082027;
+  border-color: var(--st-border);
+  background: var(--bs-inset-bg);
   color: transparent;
 }
 
@@ -3564,9 +3548,9 @@ html.dark .studio-checkbox-idle {
   box-shadow: 0 10px 24px -8px rgba(46, 99, 246, 0.16), inset 0 1px 0 #ffffff;
 }
 html.dark .studio-dl-featured {
-  border: 1px solid rgba(72, 188, 209, 0.45);
-  background: linear-gradient(145deg, rgba(23, 83, 97, 0.48) 0%, rgba(11, 41, 49, 0.85) 100%);
-  box-shadow: 0 14px 28px -8px rgba(2, 10, 14, 0.72), inset 0 1px 0 rgba(168, 236, 247, 0.14);
+  border: 1px solid var(--st-border);
+  background: var(--bs-card-bg);
+  box-shadow: 0 14px 28px -8px rgba(3, 0, 10, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 .studio-dl-icon-featured {
   border: 1px solid rgba(46, 99, 246, 0.25);
@@ -3574,9 +3558,9 @@ html.dark .studio-dl-featured {
   color: #2E63F6;
 }
 html.dark .studio-dl-icon-featured {
-  border: 1px solid rgba(72, 188, 209, 0.48);
-  background: rgba(23, 83, 97, 0.55);
-  color: #9BEAF6;
+  border: 1px solid var(--st-border);
+  background: var(--bs-inset-bg);
+  color: var(--bs-accent-soft, #C4B5FD);
 }
 .studio-dl-icon-red {
   border: 1px solid rgba(201, 59, 43, 0.22);
@@ -3584,9 +3568,9 @@ html.dark .studio-dl-icon-featured {
   color: #C93025;
 }
 html.dark .studio-dl-icon-red {
-  border: 1px solid rgba(72, 188, 209, 0.38);
-  background: rgba(23, 83, 97, 0.42);
-  color: #8CE2F0;
+  border: 1px solid var(--st-border);
+  background: var(--bs-inset-bg);
+  color: var(--bs-accent-soft, #C4B5FD);
 }
 .studio-dl-icon-blue {
   border: 1px solid rgba(46, 99, 246, 0.22);
@@ -3594,9 +3578,9 @@ html.dark .studio-dl-icon-red {
   color: #2E63F6;
 }
 html.dark .studio-dl-icon-blue {
-  border: 1px solid rgba(114, 212, 230, 0.38);
-  background: rgba(23, 83, 97, 0.42);
-  color: #8CE2F0;
+  border: 1px solid var(--st-border);
+  background: var(--bs-inset-bg);
+  color: var(--bs-accent-soft, #C4B5FD);
 }
 .studio-dl-icon-green {
   border: 1px solid rgba(21, 122, 84, 0.22);
@@ -3604,9 +3588,9 @@ html.dark .studio-dl-icon-blue {
   color: #157A54;
 }
 html.dark .studio-dl-icon-green {
-  border: 1px solid rgba(72, 188, 209, 0.42);
-  background: rgba(23, 83, 97, 0.48);
-  color: #9BEAF6;
+  border: 1px solid var(--st-border);
+  background: var(--bs-inset-bg);
+  color: var(--bs-accent-soft, #C4B5FD);
 }
 .studio-dl-icon-amber {
   border: 1px solid rgba(184, 114, 16, 0.24);
@@ -3614,9 +3598,9 @@ html.dark .studio-dl-icon-green {
   color: #9C5D0A;
 }
 html.dark .studio-dl-icon-amber {
-  border: 1px solid rgba(72, 188, 209, 0.42);
-  background: rgba(23, 83, 97, 0.48);
-  color: #9BEAF6;
+  border: 1px solid var(--st-border);
+  background: var(--bs-inset-bg);
+  color: var(--bs-accent-soft, #C4B5FD);
 }
 
 .sticky { position: sticky; }
@@ -3722,7 +3706,7 @@ html, body {
   color: #181A20;
 }
 html.dark ::selection {
-  background: rgba(23, 83, 97, 0.72);
+  background: rgba(139, 92, 246, 0.45);
   color: #FFFFFF;
 }
 </style>
@@ -3734,79 +3718,183 @@ html.dark ::selection {
   --bs-washi-dot: rgba(120, 84, 62, 0.045);
 }
 html.dark {
-  --bs-accent: #7EDCEB;
-  --bs-accent-grad: linear-gradient(135deg, #48BCD1 0%, #175361 100%);
-  --bs-washi-dot: rgba(255, 232, 218, 0.032);
+  --bs-accent: #8B5CF6;
+  --bs-accent-soft: #C4B5FD;
+  --bs-accent-grad: linear-gradient(135deg, #A78BFA 0%, #7C3AED 58%, #5B21B6 100%);
+  --bs-washi-dot: rgba(196, 181, 253, 0.045);
+}
+html.dark[data-palette="amethyst"] {
+  --bs-canvas-bg: linear-gradient(180deg, #10002B 0%, #150436 52%, #0B001E 100%);
+  --bs-header-bg: rgba(16, 0, 43, 0.94);
+  --bs-card-bg: linear-gradient(145deg, #1E074A 0%, #130234 100%);
+  --bs-surface-2: rgba(24, 4, 59, 0.92);
+  --bs-inset-bg: #0B001E;
+  --bs-tile-bg: linear-gradient(165deg, rgba(30, 7, 74, 0.92) 0%, rgba(19, 2, 52, 0.96) 100%);
+  --bs-btn-secondary-bg: linear-gradient(180deg, rgba(34, 10, 80, 0.94) 0%, rgba(20, 4, 52, 0.97) 100%);
+  --st-text: #F5F3FF; --st-text-body: #DDD6FE; --st-muted: #C4B5FD; --st-subtle: #A78BFA;
+  --st-border: rgba(167, 139, 250, 0.22); --st-divider: rgba(167, 139, 250, 0.14);
+  --st-n5: #C4B5FD; --st-ur: #C4B5FD; --st-accent: #8B5CF6;
+  --bs-accent: #8B5CF6; --bs-accent-soft: #C4B5FD;
+  --bs-accent-grad: linear-gradient(135deg, #A78BFA 0%, #7C3AED 58%, #5B21B6 100%);
+}
+html[data-palette="indigo"] {
+  --bs-canvas-bg: linear-gradient(145deg, #f5f3ee 0%, #eaeef5 54%, #dde4f0 100%);
+  --bs-header-bg: rgba(244, 245, 248, 0.98);
+  --bs-card-bg: linear-gradient(180deg, #ffffff 0%, #f2f5fb 100%);
+  --bs-surface-2: #f4f7fc;
+  --bs-inset-bg: #eef2f8;
+  --st-text: #141b29; --st-text-body: #3f4c65; --st-muted: #657491; --st-border: rgba(59, 89, 152, 0.24);
+  --bs-accent: #3b5998; --bs-accent-grad: linear-gradient(135deg, #5273b8 0%, #3b5998 56%, #2c4478 100%);
+}
+html.dark[data-palette="indigo"] {
+  --bs-canvas-bg: linear-gradient(180deg, #090d18 0%, #0d1322 50%, #070a14 100%);
+  --bs-header-bg: rgba(12, 18, 32, 0.97);
+  --bs-card-bg: linear-gradient(145deg, #19243D 0%, #0E1526 100%);
+  --bs-surface-2: #141d32;
+  --bs-inset-bg: #070a14;
+  --bs-tile-bg: linear-gradient(165deg, #19243D 0%, #0E1526 100%);
+  --bs-btn-secondary-bg: linear-gradient(180deg, #1b2844 0%, #10182b 100%);
+  --st-text: #f2f6ff; --st-text-body: #c4d1ea; --st-muted: #9bb5ea; --st-subtle: #7899db;
+  --st-border: rgba(116, 148, 214, 0.28); --st-n5: #9bb5ea; --st-ur: #9bb5ea; --st-accent: #7899db;
+  --bs-accent: #7899db; --bs-accent-soft: #9bb5ea;
+  --bs-accent-grad: linear-gradient(135deg, #7899db 0%, #5a7ec7 55%, #3f5e9e 100%);
+}
+html[data-palette="matcha"] {
+  --bs-canvas-bg: linear-gradient(145deg, #f5f5ec 0%, #eaeee0 54%, #dce3cf 100%);
+  --bs-header-bg: rgba(246, 247, 239, 0.98);
+  --bs-card-bg: linear-gradient(180deg, #fefffa 0%, #f1f5ea 100%);
+  --bs-surface-2: #f4f7ef;
+  --bs-inset-bg: #f0f4e9;
+  --st-text: #151e17; --st-text-body: #415244; --st-muted: #697d6d; --st-border: rgba(85, 122, 92, 0.26);
+  --bs-accent: #557a5c; --bs-accent-grad: linear-gradient(135deg, #6d9674 0%, #557a5c 56%, #3f5f46 100%);
+}
+html.dark[data-palette="matcha"] {
+  --bs-canvas-bg: linear-gradient(180deg, #0b110c 0%, #101811 50%, #090e0a 100%);
+  --bs-header-bg: rgba(15, 23, 16, 0.97);
+  --bs-card-bg: linear-gradient(145deg, #1E2D21 0%, #121C14 100%);
+  --bs-surface-2: #18241a;
+  --bs-inset-bg: #090e0a;
+  --bs-tile-bg: linear-gradient(165deg, #1E2D21 0%, #121C14 100%);
+  --bs-btn-secondary-bg: linear-gradient(180deg, #1e2d21 0%, #121c14 100%);
+  --st-text: #f2f7f3; --st-text-body: #c5d9c8; --st-muted: #a4c7aa; --st-subtle: #87b08e;
+  --st-border: rgba(120, 166, 128, 0.28); --st-n5: #a4c7aa; --st-ur: #a4c7aa; --st-accent: #87b08e;
+  --bs-accent: #87b08e; --bs-accent-soft: #a4c7aa;
+  --bs-accent-grad: linear-gradient(135deg, #87b08e 0%, #6c9674 55%, #4f7356 100%);
+}
+html[data-palette="kintsugi"] {
+  --bs-canvas-bg: linear-gradient(145deg, #efebe3 0%, #e5dfd3 54%, #dad2c3 100%);
+  --bs-header-bg: rgba(246, 242, 234, 0.98);
+  --bs-card-bg: linear-gradient(180deg, #fdfbf7 0%, #f3eee4 100%);
+  --bs-surface-2: #f6f2e9; --bs-inset-bg: #ece6d8;
+  --st-text: #2B261E; --st-text-body: #4f463a; --st-muted: #61584A; --st-border: rgba(145, 132, 108, 0.36);
+  --bs-accent: #9A6715; --bs-accent-grad: linear-gradient(135deg, #B98327 0%, #9A6715 56%, #744C0C 100%);
+}
+html.dark[data-palette="kintsugi"] {
+  --bs-canvas-bg: linear-gradient(180deg, #15110B 0%, #1D170F 50%, #0E0B07 100%);
+  --bs-header-bg: rgba(21, 17, 11, 0.96);
+  --bs-card-bg: linear-gradient(145deg, #292115 0%, #19130B 100%);
+  --bs-surface-2: #231C12;
+  --bs-inset-bg: #0E0B07;
+  --bs-tile-bg: linear-gradient(165deg, #292115 0%, #19130B 100%);
+  --bs-btn-secondary-bg: linear-gradient(180deg, #292115 0%, #19130B 100%);
+  --st-text: #F7F3EA; --st-text-body: #E4D7BE; --st-muted: #D5C6A8; --st-subtle: #D4A048;
+  --st-border: rgba(212, 160, 72, 0.25); --st-n5: #E6B85C; --st-ur: #E6B85C; --st-accent: #D4A048;
+  --bs-accent: #D4A048; --bs-accent-soft: #E6B85C;
+  --bs-accent-grad: linear-gradient(135deg, #E6B85C 0%, #C9963B 55%, #9A6715 100%);
+}
+html[data-palette="sakura"] {
+  --bs-canvas-bg: linear-gradient(145deg, #f3ebef 0%, #eadde4 54%, #e0cfd9 100%);
+  --bs-header-bg: rgba(246, 240, 243, 0.98);
+  --bs-card-bg: linear-gradient(180deg, #fffafd 0%, #f6edf2 100%);
+  --bs-surface-2: #f8eff4; --bs-inset-bg: #f1e4eb;
+  --st-text: #2D1F28; --st-text-body: #553c4b; --st-muted: #6C5261; --st-border: rgba(166, 114, 144, 0.34);
+  --bs-accent: #A93B6B; --bs-accent-grad: linear-gradient(135deg, #CE5D8D 0%, #A93B6B 56%, #7E244B 100%);
+}
+html.dark[data-palette="sakura"] {
+  --bs-canvas-bg: linear-gradient(180deg, #170914 0%, #210D1D 50%, #0F050D 100%);
+  --bs-header-bg: rgba(23, 9, 20, 0.96);
+  --bs-card-bg: linear-gradient(145deg, #2E1328 0%, #1B0A18 100%);
+  --bs-surface-2: #261022;
+  --bs-inset-bg: #0F050D;
+  --bs-tile-bg: linear-gradient(165deg, #2E1328 0%, #1B0A18 100%);
+  --bs-btn-secondary-bg: linear-gradient(180deg, #2E1328 0%, #1B0A18 100%);
+  --st-text: #FDF2F8; --st-text-body: #F3D0E2; --st-muted: #E4B7CE; --st-subtle: #EC6DA8;
+  --st-border: rgba(244, 114, 182, 0.25); --st-n5: #F9A8D4; --st-ur: #F9A8D4; --st-accent: #EC6DA8;
+  --bs-accent: #EC6DA8; --bs-accent-soft: #F9A8D4;
+  --bs-accent-grad: linear-gradient(135deg, #F472B6 0%, #DB2777 55%, #9D174D 100%);
+}
+html[data-palette="sumi"] {
+  --bs-canvas-bg: linear-gradient(145deg, #ece9e2 0%, #e1ddd4 54%, #d6d1c6 100%);
+  --bs-header-bg: rgba(244, 241, 235, 0.98);
+  --bs-card-bg: linear-gradient(180deg, #fcfbf8 0%, #f1eee7 100%);
+  --bs-surface-2: #f4f1ea; --bs-inset-bg: #e8e4da;
+  --st-text: #1A1A1A; --st-text-body: #423e3a; --st-muted: #57534E; --st-border: rgba(87, 83, 78, 0.30);
+  --bs-accent: #B9382C; --bs-accent-grad: linear-gradient(135deg, #D44D40 0%, #B9382C 56%, #8C251C 100%);
+}
+html.dark[data-palette="sumi"] {
+  --bs-canvas-bg: linear-gradient(180deg, #0D0D10 0%, #141419 50%, #070709 100%);
+  --bs-header-bg: rgba(13, 13, 16, 0.96);
+  --bs-card-bg: linear-gradient(145deg, #212128 0%, #121217 100%);
+  --bs-surface-2: #1A1A20;
+  --bs-inset-bg: #070709;
+  --bs-tile-bg: linear-gradient(165deg, #212128 0%, #121217 100%);
+  --bs-btn-secondary-bg: linear-gradient(180deg, #212128 0%, #121217 100%);
+  --st-text: #F5F5F4; --st-text-body: #D6D3D1; --st-muted: #A8A29E; --st-subtle: #E25B4E;
+  --st-border: rgba(214, 211, 209, 0.18); --st-n5: #F8968C; --st-ur: #F8968C; --st-accent: #E25B4E;
+  --bs-accent: #E25B4E; --bs-accent-soft: #F8968C;
+  --bs-accent-grad: linear-gradient(135deg, #F06E61 0%, #C94235 55%, #992B21 100%);
 }
 html[data-palette="mocha"] {
   --bs-canvas-bg: linear-gradient(145deg, #f5eee4 0%, #ece0d0 54%, #e2d2be 100%);
   --bs-header-bg: rgba(249, 243, 234, 0.98);
   --bs-card-bg: linear-gradient(180deg, #fffdf9 0%, #f9f2e7 100%);
-  --bs-inset-bg: #f6efe6;
+  --bs-surface-2: #fbf5ec; --bs-inset-bg: #f6efe6;
   --st-text: #1f1815; --st-text-body: #5a483f; --st-muted: #846d62; --st-border: rgba(164, 120, 100, 0.28);
   --bs-accent: #a47864; --bs-accent-grad: linear-gradient(135deg, #b88b76 0%, #a47864 56%, #875f4d 100%);
 }
 html.dark[data-palette="mocha"] {
   --bs-canvas-bg: linear-gradient(180deg, #2b1d17 0%, #19110e 42%, #100a08 100%);
   --bs-header-bg: rgba(24, 16, 13, 0.98);
-  --bs-card-bg: linear-gradient(180deg, #261a15 0%, #1b120e 100%);
+  --bs-card-bg: linear-gradient(145deg, #261a15 0%, #1b120e 100%);
+  --bs-surface-2: #211612;
   --bs-inset-bg: #140d0b;
-  --st-text: #f9f4f1; --st-text-body: #dcc8be; --st-muted: #b39689; --st-border: rgba(164, 120, 100, 0.34);
-  --bs-accent: #d9b6a5; --bs-accent-grad: linear-gradient(135deg, #c19580 0%, #a47864 55%, #845c4b 100%);
+  --bs-tile-bg: linear-gradient(165deg, #261a15 0%, #1b120e 100%);
+  --bs-btn-secondary-bg: linear-gradient(180deg, #2b1e18 0%, #1b120e 100%);
+  --st-text: #f9f4f1; --st-text-body: #dcc8be; --st-muted: #b39689; --st-subtle: #d9b6a5;
+  --st-border: rgba(164, 120, 100, 0.34); --st-n5: #d9b6a5; --st-ur: #d9b6a5; --st-accent: #a47864;
+  --bs-accent: #d9b6a5; --bs-accent-soft: #d9b6a5;
+  --bs-accent-grad: linear-gradient(135deg, #c19580 0%, #a47864 55%, #845c4b 100%);
 }
-html[data-palette="indigo"] {
-  --bs-canvas-bg: linear-gradient(145deg, #f5f3ee 0%, #eaeef5 54%, #dde4f0 100%);
-  --bs-header-bg: rgba(244, 245, 248, 0.98);
-  --bs-card-bg: linear-gradient(180deg, #ffffff 0%, #f2f5fb 100%);
-  --bs-inset-bg: #eef2f8;
-  --st-text: #141b29; --st-text-body: #3f4c65; --st-muted: #657491; --st-border: rgba(59, 89, 152, 0.24);
-  --bs-accent: #3b5998; --bs-accent-grad: linear-gradient(135deg, #5273b8 0%, #3b5998 56%, #2c4478 100%);
-}
-html.dark[data-palette="indigo"] {
-  --bs-canvas-bg: linear-gradient(180deg, #131c31 0%, #0d1322 42%, #070a14 100%);
-  --bs-header-bg: rgba(13, 19, 34, 0.98);
-  --bs-card-bg: linear-gradient(180deg, #17223a 0%, #101728 100%);
-  --bs-inset-bg: #0c1220;
-  --st-text: #f2f6ff; --st-text-body: #c4d1ea; --st-muted: #8ea3c9; --st-border: rgba(116, 148, 214, 0.30);
-  --bs-accent: #9bb5ea; --bs-accent-grad: linear-gradient(135deg, #7899db 0%, #5a7ec7 55%, #3f5e9e 100%);
-}
-html[data-palette="matcha"] {
-  --bs-canvas-bg: linear-gradient(145deg, #f5f5ec 0%, #eaeee0 54%, #dce3cf 100%);
-  --bs-header-bg: rgba(246, 247, 239, 0.98);
-  --bs-card-bg: linear-gradient(180deg, #fefffa 0%, #f1f5ea 100%);
-  --bs-inset-bg: #f0f4e9;
-  --st-text: #151e17; --st-text-body: #415244; --st-muted: #697d6d; --st-border: rgba(85, 122, 92, 0.26);
-  --bs-accent: #557a5c; --bs-accent-grad: linear-gradient(135deg, #6d9674 0%, #557a5c 56%, #3f5f46 100%);
-}
-html.dark[data-palette="matcha"] {
-  --bs-canvas-bg: linear-gradient(180deg, #172319 0%, #101811 42%, #090e0a 100%);
-  --bs-header-bg: rgba(16, 24, 17, 0.98);
-  --bs-card-bg: linear-gradient(180deg, #1a281d 0%, #121c14 100%);
-  --bs-inset-bg: #0e1610;
-  --st-text: #f2f7f3; --st-text-body: #c5d9c8; --st-muted: #8ea893; --st-border: rgba(120, 166, 128, 0.30);
-  --bs-accent: #a4c7aa; --bs-accent-grad: linear-gradient(135deg, #87b08e 0%, #6c9674 55%, #4f7356 100%);
-}
-html[data-palette="mocha"] .studio-canvas,
-html[data-palette="indigo"] .studio-canvas,
-html[data-palette="matcha"] .studio-canvas { background: var(--bs-canvas-bg) !important; }
-html[data-palette="mocha"] .studio-header,
-html[data-palette="indigo"] .studio-header,
-html[data-palette="matcha"] .studio-header,
-html[data-palette="mocha"] .studio-footer,
-html[data-palette="indigo"] .studio-footer,
-html[data-palette="matcha"] .studio-footer { background: var(--bs-header-bg) !important; border-color: var(--st-border) !important; }
-html[data-palette="mocha"] .studio-card,
-html[data-palette="indigo"] .studio-card,
-html[data-palette="matcha"] .studio-card { background: var(--bs-card-bg) !important; border-color: var(--st-border) !important; }
-html[data-palette="mocha"] .studio-accent-bar,
-html[data-palette="indigo"] .studio-accent-bar,
-html[data-palette="matcha"] .studio-accent-bar { background: var(--bs-accent-grad) !important; }
-html[data-palette="mocha"] .studio-brand-accent,
-html[data-palette="indigo"] .studio-brand-accent,
-html[data-palette="matcha"] .studio-brand-accent,
-html[data-palette="mocha"] .studio-hero-eyebrow,
-html[data-palette="indigo"] .studio-hero-eyebrow,
-html[data-palette="matcha"] .studio-hero-eyebrow { color: var(--bs-accent) !important; }
+html:not(.dark)[data-palette="mocha"] .studio-canvas,
+html:not(.dark)[data-palette="indigo"] .studio-canvas,
+html:not(.dark)[data-palette="matcha"] .studio-canvas,
+html:not(.dark)[data-palette="kintsugi"] .studio-canvas,
+html:not(.dark)[data-palette="sakura"] .studio-canvas,
+html:not(.dark)[data-palette="sumi"] .studio-canvas { background: var(--bs-canvas-bg) !important; }
+html:not(.dark)[data-palette="mocha"] .studio-header,
+html:not(.dark)[data-palette="indigo"] .studio-header,
+html:not(.dark)[data-palette="matcha"] .studio-header,
+html:not(.dark)[data-palette="kintsugi"] .studio-header,
+html:not(.dark)[data-palette="sakura"] .studio-header,
+html:not(.dark)[data-palette="sumi"] .studio-header,
+html:not(.dark)[data-palette="mocha"] .studio-footer,
+html:not(.dark)[data-palette="indigo"] .studio-footer,
+html:not(.dark)[data-palette="matcha"] .studio-footer,
+html:not(.dark)[data-palette="kintsugi"] .studio-footer,
+html:not(.dark)[data-palette="sakura"] .studio-footer,
+html:not(.dark)[data-palette="sumi"] .studio-footer { background: var(--bs-header-bg) !important; border-color: var(--st-border) !important; }
+html:not(.dark)[data-palette="mocha"] .studio-card,
+html:not(.dark)[data-palette="indigo"] .studio-card,
+html:not(.dark)[data-palette="matcha"] .studio-card,
+html:not(.dark)[data-palette="kintsugi"] .studio-card,
+html:not(.dark)[data-palette="sakura"] .studio-card,
+html:not(.dark)[data-palette="sumi"] .studio-card { background: var(--bs-card-bg) !important; border-color: var(--st-border) !important; }
+html:not(.dark)[data-palette="mocha"] .studio-accent-bar,
+html:not(.dark)[data-palette="indigo"] .studio-accent-bar,
+html:not(.dark)[data-palette="matcha"] .studio-accent-bar,
+html:not(.dark)[data-palette="kintsugi"] .studio-accent-bar,
+html:not(.dark)[data-palette="sakura"] .studio-accent-bar,
+html:not(.dark)[data-palette="sumi"] .studio-accent-bar { background: var(--bs-accent-grad) !important; }
 .studio-header { contain: layout style; }
 .studio-card { contain: layout style; content-visibility: auto; contain-intrinsic-size: auto 180px; }
 html[data-washi="on"] body::before {
@@ -3862,22 +3950,18 @@ html body .studio-card.studio-card-memorized {
   box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.18), 0 8px 22px -12px rgba(59, 130, 246, 0.28) !important;
 }
 html.dark body .studio-card.studio-card-memorized {
-  border-color: rgba(96, 165, 250, 0.48) !important;
-  background: linear-gradient(180deg, rgba(59, 130, 246, 0.16) 0%, rgba(37, 99, 235, 0.08) 100%) !important;
-  box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.22), 0 10px 24px -12px rgba(37, 99, 235, 0.35) !important;
+  border-color: rgba(139, 92, 246, 0.52) !important;
+  background: linear-gradient(180deg, rgba(139, 92, 246, 0.18) 0%, rgba(91, 33, 182, 0.08) 100%) !important;
+  box-shadow: 0 0 0 1px rgba(139, 92, 246, 0.24), 0 10px 24px -12px rgba(3, 0, 10, 0.6) !important;
 }
-/* Self-contained SideDrawer CSS (fixes missing Tailwind utilities in static bundle) */
+/* Self-contained SideDrawer CSS */
 .bs-drawer-root {
   position: fixed; inset: 0; z-index: 60;
   opacity: 0; visibility: hidden; pointer-events: none;
   transition: opacity 220ms ease, visibility 220ms ease;
 }
-.bs-drawer-root.is-open {
-  opacity: 1; visibility: visible; pointer-events: auto;
-}
-.bs-drawer-backdrop {
-  position: absolute; inset: 0; background: rgba(0, 0, 0, 0.56);
-}
+.bs-drawer-root.is-open { opacity: 1; visibility: visible; pointer-events: auto; }
+.bs-drawer-backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.56); }
 .bs-drawer-panel {
   position: relative; height: 100%; width: min(90vw, 360px);
   background: var(--bs-header-bg, #FBF8F1);
@@ -3889,13 +3973,11 @@ html.dark body .studio-card.studio-card-memorized {
   transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
   will-change: transform;
 }
-.bs-drawer-root.is-open .bs-drawer-panel {
-  transform: translate3d(0, 0, 0);
-}
+.bs-drawer-root.is-open .bs-drawer-panel { transform: translate3d(0, 0, 0); }
 html.dark .bs-drawer-panel {
-  background: var(--bs-header-bg, #082027);
-  border-right-color: var(--st-border, rgba(114,212,230,0.22));
-  color: var(--st-text, #F2FAFC);
+  background: var(--bs-header-bg);
+  border-right-color: var(--st-border);
+  color: var(--st-text);
 }
 .bs-drawer-head {
   height: 64px; padding: 0 16px;
@@ -3911,8 +3993,8 @@ html.dark .bs-drawer-panel {
   border: 1px solid var(--st-border, rgba(58,48,32,0.14));
 }
 html.dark .bs-set-card {
-  background: var(--bs-inset-bg, rgba(6,24,30,0.85));
-  border: 1px solid var(--st-border, rgba(114,212,230,0.22));
+  background: var(--bs-inset-bg);
+  border: 1px solid var(--st-border);
 }
 .bs-seg-btn {
   background: rgba(255,255,255,0.75);
@@ -3920,7 +4002,7 @@ html.dark .bs-set-card {
   color: var(--st-text-body);
 }
 html.dark .bs-seg-btn {
-  background: rgba(13,44,53,0.75);
+  background: var(--bs-surface-2);
   color: var(--st-text-body);
 }
 .bs-seg-btn.is-active {
@@ -3943,13 +4025,13 @@ html.dark .bs-seg-btn {
   background: var(--bs-inset-bg, rgba(255,255,255,0.55));
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
 }
-html.dark .ex-tr-launch { background: rgba(8, 28, 34, 0.72); }
+html.dark .ex-tr-launch { background: var(--bs-inset-bg); }
 .ex-tr-card {
   border-radius: 18px; padding: 18px;
   border: 1px solid var(--st-border);
   background: var(--bs-inset-bg, rgba(255,255,255,0.55));
 }
-html.dark .ex-tr-card { background: rgba(8, 28, 34, 0.72); }
+html.dark .ex-tr-card { background: var(--bs-inset-bg); }
 .ex-tr-meta {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
   gap: 8px; font-size: 12px; color: var(--st-muted); margin-bottom: 12px;
@@ -3979,11 +4061,42 @@ html.dark .ex-tr-step-dot.is-done:not(.is-current) { color: #34d399; }
   gap: 8px; text-align: right;
 }
 .ex-tr-input-row {
-  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: stretch;
+  display: flex; flex-direction: column; gap: 10px; margin-top: 14px;
+}
+.ex-tr-input-box {
+  position: relative; display: flex; align-items: center; width: 100%;
 }
 .ex-tr-input {
-  flex: 1 1 250px; min-height: 46px; border-radius: 12px; padding: 0 14px;
-  font-family: var(--font-jp); font-size: 16px;
+  width: 100%; min-height: 48px; border-radius: 12px; padding: 10px 42px 10px 14px;
+  font-family: var(--font-jp); font-size: 16px; direction: ltr; text-align: left; unicode-bidi: plaintext;
+}
+.ex-tr-clear-btn {
+  position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+  width: 26px; height: 26px; border-radius: 9999px; border: 1px solid var(--st-border);
+  background: var(--bs-surface-2, rgba(255,255,255,0.8)); color: var(--st-muted);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; line-height: 1; cursor: pointer;
+}
+html.dark .ex-tr-clear-btn { background: var(--bs-surface-2); }
+.ex-tr-clear-btn:hover { color: var(--st-text-body); border-color: var(--st-accent, #0f766e); }
+.ex-tr-actions {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+}
+.ex-tr-kana-preview {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 7px 12px; border-radius: 10px; border: 1px dashed var(--st-border);
+  background: var(--bs-surface-2, rgba(255,255,255,0.6)); font-size: 13px;
+}
+html.dark .ex-tr-kana-preview { background: var(--bs-surface-2); }
+.ex-tr-warn-box {
+  border-radius: 12px; padding: 10px 14px;
+  border: 1px solid rgba(217, 119, 6, 0.35);
+  background: rgba(245, 158, 11, 0.08);
+  font-size: 12.5px;
+}
+html.dark .ex-tr-warn-box {
+  border-color: rgba(251, 191, 36, 0.32);
+  background: rgba(120, 53, 15, 0.25);
 }
 .ex-tr-btn {
   min-height: 42px; padding: 0 14px; border-radius: 12px; font-size: 12.5px;
@@ -3999,7 +4112,7 @@ html.dark .ex-tr-step-dot.is-done:not(.is-current) { color: #34d399; }
   background: var(--bs-surface-2, rgba(255,255,255,0.72));
   display: flex; flex-direction: column; gap: 12px;
 }
-html.dark .ex-tr-analysis { background: rgba(11, 36, 44, 0.85); }
+html.dark .ex-tr-analysis { background: var(--bs-surface-2); }
 .ex-tr-mistake-box {
   border-radius: 12px; padding: 12px 14px;
   border: 1px solid rgba(220, 38, 38, 0.32);
@@ -4023,7 +4136,7 @@ html.dark .ex-tr-correct-box {
   border: 1px solid var(--st-border);
   background: var(--bs-inset-bg, rgba(255,255,255,0.5));
 }
-html.dark .ex-tr-explain-box { background: rgba(6, 22, 27, 0.68); }
+html.dark .ex-tr-explain-box { background: var(--bs-inset-bg); }
 .ex-tr-diff-ok {
   color: #059669; font-weight: 600;
 }
@@ -4039,7 +4152,7 @@ html.dark .ex-tr-diff-err { color: #fca5a5; background: rgba(220, 38, 38, 0.22);
   background: var(--bs-surface-2, rgba(255,255,255,0.75));
   display: flex; flex-direction: column; gap: 12px;
 }
-html.dark .ex-tr-vocab-panel { background: rgba(9, 31, 38, 0.88); }
+html.dark .ex-tr-vocab-panel { background: var(--bs-surface-2); }
 .ex-tr-vocab-grid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 8px;
 }
@@ -4050,7 +4163,7 @@ html.dark .ex-tr-vocab-panel { background: rgba(9, 31, 38, 0.88); }
   transition: transform 0.12s ease, border-color 0.12s ease;
   display: flex; flex-direction: column; gap: 3px;
 }
-html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
+html.dark .ex-tr-vocab-chip { background: var(--bs-inset-bg); }
 .ex-tr-vocab-chip:hover, .ex-tr-vocab-chip.is-active {
   border-color: var(--st-accent, #0f766e); transform: translateY(-1px);
 }
@@ -29553,6 +29666,31 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 	var EXERCISE_WORD_BANK = {"この":["この","kono","this","یہ","هي","Demonstrative"],"アプリ":["あぷり","apuri","app / application","ایپ","ائپ","Katakana"],"は":["わ","wa","topic marker (as for...)","موضوع کی علامت","موضوع جي نشاني","Particle"],"使い":["つかい","tsukai","use (stem)","استعمال کرنا","استعمال ڪرڻ","Verb"],"やすい":["やすい","yasui","easy to do","آسان","آسان","Suffix"],"です":["です","desu","is / am / are","ہے / ہوں","آهي / آهيان","Copula"],"彼":["かれ","kare","he / boyfriend","وہ (لڑکا)","هو","Pronoun"],"話し":["はなし","hanashi","talk / speak (stem)","بات کرنا","ڳالهائڻ","Verb"],"ナイフ":["ないふ","naifu","knife","چاقو","چاقو","Katakana"],"切り":["きり","kiri","cut (stem)","کاٹنا","ڪٽڻ","Verb"],"ペン":["ぺん","pen","pen","قلم","قلم","Katakana"],"とても":["とても","totemo","very","بہت","تمام گهڻو","Adverb"],"書き":["かき","kaki","write (stem)","لکھنا","لکڻ","Verb"],"本":["ほん","hon","book","کتاب","ڪتاب","Noun"],"読み":["よみ","yomi","read (stem)","پڑھنا","پڙهڻ","Verb"],"漢字":["かんじ","kanji","kanji","کانجی","ڪانجي","Noun"],"覚え":["おぼえ","oboe","remember (stem)","یاد کرنا","ياد ڪرڻ","Verb"],"わかり":["わかり","wakari","understand","سمجھنا","سمجهڻ","Verb"],"にくい":["にくい","nikui","difficult to do","مشکل","ڏکيو","Suffix"],"車":["くるま","kuruma","car","گاڑی","گاڏي","Noun"],"運転し":["うんてんし","untenshi","drive (stem)","گاڑی چلانا","گاڏي هلائڻ","Verb"],"字":["じ","ji","letter / character","حرف","اکر","Noun"],"が":["が","ga","subject marker / but","فاعل کی علامت / لیکن","فاعل جي نشاني / پر","Particle"],"小さい":["ちいさい","chiisai","small","چھوٹا","ننڍو","I-Adj"],"から":["から","kara","from / because","سے / کیونکہ","کان / ڇاڪاڻ ته","Particle"],"カップ":["かっぷ","kappu","cup","کپ","ڪپ","Katakana"],"持ち":["もち","mochi","hold / carry (stem)","پکڑنا / اٹھانا","جهلڻ / کڻڻ","Verb"],"ボタン":["ぼたん","botan","button","بٹن","بٽڻ","Word"],"押し":["おし","oshi","push / press (stem)","دبانا","دٻائڻ","Verb"],"道":["みち","michi","road","سڑک","روڊ","Noun"],"暗くて":["くらくて","kurakute","dark (te-form)","اندھیرا ہونے کی وجہ سے","اونداهه هئڻ سبب","I-Adj"],"見え":["みえ","mie","be visible (stem)","نظر آنا","نظر اچڻ","Verb"],"先生":["せんせい","sensei","teacher","استاد","استاد","Noun"],"今日":["きょう","kyou","today","آج","اڄ","Noun"],"いそがしい":["いそがしい","isogashii","busy","مصروف","مصروف","I-Adj"],"かもしれない":["かもしれない","kamoshirenai","might / maybe","ہو سکتا ہے","ٿي سگهي ٿو","Grammar"],"パソコン":["ぱそこん","pasokon","personal computer / laptop","کمپیوٹر","ڪمپيوٽر","Katakana"],"こわれている":["こわれている","kowareteiru","is broken","ٹوٹا ہوا ہے","ٽٽل آهي","Verb"],"友だち":["ともだち","tomodachi","friend","دوست","دوست","Noun"],"もう":["もう","mou","already / soon / more","اب / پہلے ہی","هاڻي / اڳ ئي","Adverb"],"駅":["えき","eki","station","اسٹیشن","اسٽيشن","Noun"],"に":["に","ni","at / in / to / on","میں / پر / کو","تي / ۾ / ڏانهن","Particle"],"ついた":["ついた","tsuita","arrived","پہنچ گیا","پهچي ويو","Verb"],"病院":["びょういん","byouin","hospital","ہسپتال","اسپتال","Word"],"いる":["いる","iru","to be / exist","موجود ہونا","موجود هئڻ","Verb"],"時間":["じかん","jikan","time, hour","وقت، گھنٹہ","وقت / ڪلاڪ","Word"],"ない":["ない","nai","not (plain negative)","نہیں","نه","Auxiliary"],"遠い":["とおい","tooi","far","دور","پري","I-Adj"],"ちょっと":["ちょっと","chotto","a little","تھوڑا","ٿورو","Adverb"],"不便":["ふべん","fuben","inconvenient","غیر آرام دہ / مشکل","تڪليفده / غير آرامده","Na-Adj"],"うたい":["うたい","utai","sing (stem)","گانا","ڳائڻ","Verb"],"すぎたので":["すぎたので","sugitanode","because did too much","زیادہ کرنے کی وجہ سے","وڌيڪ ڪرڻ سبب","Grammar"],"のど":["のど","nodo","throat","گلا","ڳلو","Noun"],"いたい":["いたい","itai","painful / hurts","درد","سور","I-Adj"],"おかし":["おかし","okashi","sweets / snacks","مٹھائی / بسکٹ","مٺائي / بسڪوٽ","Noun"],"あま":["あま","ama","sweet","میٹھا","مٺو","I-Adj"],"すぎるので":["すぎるので","sugirunode","because it is too ~","بہت زیادہ ہونے کی وجہ سے","تمام گهڻو هئڻ سبب","Grammar"],"すき":["すき","suki","like / fond of","پسند","پسند","Na-Adj"],"じゃないです":["じゃないです","janaidesu","is not","نہیں ہے","ناهي","Copula"],"もんだい":["もんだい","mondai","problem / question","مسئلہ / سوال","مسئلو / سوال","Noun"],"ふくざつ":["ふくざつ","fukuzatsu","complicated","پیچیدہ","پيچيده","Na-Adj"],"よく":["よく","yoku","well / often","اچھی طرح / اکثر","سٺي نموني / اڪثر","Adverb"],"わかりません":["わかりません","wakarimasen","do not understand","سمجھ نہیں آتا","سمجهه ۾ نٿو اچي","Verb"],"しお":["しお","shio","salt","نمک","لوڻ","Noun"],"を":["を","wo","object marker","مفعول کی علامت","مفعول جي نشاني","Particle"],"入れ":["いれ","ire","put in","ڈالنا","وجهڻ","Verb"],"しょっぱく":["しょっぱく","shoppaku","salty","نمکین","کارو","I-Adj"],"なった":["なった","natta","became","بن گیا / ہو گیا","ٿي ويو","Verb"],"くだもの":["くだもの","kudamono","fruit","پھل","ميوو","Noun"],"すっぱすぎたので":["すっぱすぎたので","suppasugitanode","because it was too sour","بہت کھٹا ہونے کی وجہ سے","تمام گهڻو کٽو هئڻ سبب","I-Adj"],"たべなかった":["たべなかった","tabenakatta","did not eat","نہیں کھایا","نه کاڌو","Verb"],"まち":["まち","machi","town / city","شہر / قصبہ","شهر / ڳوٺ","Noun"],"しずか":["しずか","shizuka","quiet","پرسکون","خاموش","Na-Adj"],"さびしい":["さびしい","sabishii","lonely","اداس / تنہا","اڪيلو / اداس","I-Adj"],"ドレス":["どれす","doresu","dress","لباس / ڈریس","لباس / ڊريس","Katakana"],"着てみます":["きてみます","kitemimasu","will try wearing","پہن کر دیکھوں گا","پائي ڏسندس","Verb"],"ケーキ":["けーき","keeki","cake","کیک","ڪيڪ","Katakana"],"作ってみました":["つくってみました","tsukuttemimashita","tried making","بنا کر دیکھا","ٺاهي ڏٺو","Verb"],"書いて":["かいて","kaite","write (te-form)","لکھ کر","لکي","Verb"],"みてください":["みてください","mitekudasai","please try doing","براہ کرم کر کے دیکھیں","مهرباني ڪري ڪري ڏسو","Verb"],"富士山":["ふじさん","fujisan","Mt. Fuji","کوہ فوجی","فوجي جبل","Noun"],"のぼって":["のぼって","nobotte","climb (te-form)","چڑھنا","چڙهڻ","Verb"],"みたい":["みたい","mitai","looks like / seems","جیسا / لگتا ہے","جهڙو / لڳي ٿو","Grammar"],"日本":["にほん","nihon","Japan","جاپان","جاپان","Noun"],"人":["ひと","hito","person","شخص، آدمی","ماڻهو، شخص","Word"],"と":["と","to","and / with / when","اور / کے ساتھ / جب","۽ / سان / جڏهن","Particle"],"日本語":["にほんご","nihongo","Japanese language","جاپانی زبان","جاپاني ٻولي","Noun"],"てみたい":["てみたい","temitai","want to try doing","کر کے دیکھنا چاہتا ہوں","ڪري ڏسڻ چاهيان ٿو","Grammar"],"かんたんな":["かんたんな","kantanna","simple / easy","آسان","آسان","Na-Adj"],"の":["の","no","of / 's","کا / کی / کے","جو / جي / جا","Particle"],"読んでみた":["よんでみた","yondemita","tried reading","پڑھ کر دیکھا","پڙهي ڏٺو","Verb"],"カラオケ":["からおけ","karaoke","karaoke","کاراوکے","ڪارا اوڪي","Katakana"],"で":["で","de","at / by / because of","میں / سے / کی وجہ سے","۾ / ذريعي / سبب","Particle"],"歌":["うた","uta","song","گانا","گانو","Noun"],"歌って":["うたって","utatte","sing (te-form)","گا کر","ڳائي","Verb"],"みた":["みた","mita","tried doing","کر کے دیکھا","ڪري ڏٺو","Verb"],"いす":["いす","isu","chair","کرسی","ڪرسي","Noun"],"すわって":["すわって","suwatte","sit (te-form)","بیٹھ کر","ويهي","Verb"],"いい":["いい","ii","good","اچھا","سٺو","I-Adj"],"写真":["しゃしん","shashin","photo","تصویر","تصوير","Noun"],"撮る":["とる","toru","take (a picture), film (a video)","تصویر کھینچنا","تصوير ڪڍڻ","Word"],"ために":["ために","tameni","for / in order to","کے لیے","جي لاءِ","Grammar"],"新しい":["あたらしい","atarashii","new","نیا","نئون","I-Adj"],"カメラ":["かめら","kamera","camera","کیمرہ","ڪئميرا","Katakana"],"買いました":["かいました","kaimashita","bought","خریدیں","خريد ڪيون","Verb"],"友達":["ともだち","tomodachi","friend","دوست","دوست","Noun"],"会う":["あう","au","to meet","ملنا","ملڻ","Verb"],"東京":["とうきょう","toukyou","Tokyo","ٹوکیو","ٽوڪيو","Noun"],"へ":["え","e","toward / to","کی طرف","ڏانهن / طرف","Particle"],"行き":["いき","iki","going","جانا","وڃڻ","Word"],"ました":["ました","mashita","past polite verb ending","ماضی مؤدب فعل","ماضي ادب وارو فعل","Auxiliary"],"家族":["かぞく","kazoku","family","خاندان","خاندان","Noun"],"一生懸命":["いっしょうけんめい","isshoukenmei","with all one's effort","پوری محنت سے","پوري محنت سان","Adverb"],"働いています":["はたらいています","hataraiteimasu","am/is working","کام کر رہا ہے","ڪم ڪري رهيو آهي","Verb"],"借りる":["かりる","kariru","to borrow","ادھار لینا","اڌار وٺڻ","Verb"],"図書館":["としょかん","toshokan","library","لائبریری","لائبريري","Noun"],"将来":["しょうらい","shourai","future","مستقبل","مستقبل","Noun"],"勉強しています":["べんきょうしています","benkyoushiteimasu","am studying","پڑھ رہا ہوں","پڙهي رهيو آهيان","Verb"],"会議":["かいぎ","kaigi","conference, meeting","اجلاس، میٹنگ","اجلاس، ميٽنگ","Word"],"準備":["じゅんび","junbi","prepare for, ready for","تیاری","تياري","Word"],"する":["する","suru","to do / make","کرنا / بنانا","ڪرڻ / بڻائڻ","Verb"],"早く":["はやく","hayaku","early / quickly","جلدی","جلدي","Adverb"],"来てください":["きてください","kitekudasai","please come","براہ کرم آئیں","مهرباني ڪري اچو","Verb"],"宿題":["しゅくだい","shukudai","homework","ہوم ورک","هوم ورڪ","Noun"],"ぜんぶ":["ぜんぶ","zenbu","all / everything","سب کچھ","سڀ ڪجهه","Adverb"],"やってしまいました":["やってしまいました","yatteshimaimashita","finished doing completely","مکمل کر لیا","مڪمل ڪري ورتو","Verb"],"こわして":["こわして","kowashite","breaking","توڑ کر","ڀڃي","Verb"],"しまいました":["しまいました","shimaimashita","ended up doing","ہو گیا / کر دیا","ٿي ويو / ڪري ڇڏيو","Verb"],"かぎ":["かぎ","kagi","key","چابی","چاٻي","Noun"],"なくして":["なくして","nakushite","lose (te-form)","کھو کر","وڃائي","Verb"],"さいふ":["さいふ","saifu","wallet","بٹوا","بٽوو","Noun"],"どこか":["どこか","dokoka","somewhere","کہیں","ڪٿي نه ڪٿي","Pronoun"],"落として":["おとして","otoshite","drop (te-form)","گرا کر","ڪيرائي","Verb"],"食べて":["たべて","tabete","eat (te-form)","کھا کر","کائي","Verb"],"電車":["でんしゃ","densha","train","ٹرین","ٽرين","Noun"],"かさ":["かさ","kasa","umbrella","چھتری","ڇٽي","Noun"],"わすれて":["わすれて","wasurete","forget (te-form)","بھول کر","وساري","Verb"],"映画":["えいが","eiga","movie","فلم","فلم","Noun"],"見て":["みて","mite","look / see (te-form)","دیکھ کر","ڏسي","Verb"],"来月":["らいげつ","raigetsu","next month","اگلے مہینے","ايندڙ مهيني","Noun"],"仕事":["しごと","shigoto","work / job","کام","ڪم","Noun"],"やめる":["やめる","yameru","to quit / stop","چھوڑنا","ڇڏڻ","Verb"],"つもりです":["つもりです","tsumoridesu","intend to / plan to","ارادہ ہے","ارادو آهي","Grammar"],"田舎":["いなか","inaka","countryside","دیہات / گاؤں","ڳوٺاڻو علائقو","Noun"],"引っ越す":["ひっこす","hikkosu","to move house","گھر بدلنا","گهر مٽائڻ","Verb"],"パーティー":["ぱーてぃー","paatii","party","پارٹی","پارٽي","Katakana"],"田中":["たなか","tanaka","Tanaka (name)","تاناکا","تاناڪا","Noun"],"さん":["さん","san","Mr. / Ms.","صاحب / صاحبہ","صاحب / صاحبه","Suffix"],"誘う":["さそう","sasou","to invite","دعوت دینا","دعوت ڏيڻ","Verb"],"夜更かし":["よふかし","yofukashi","staying up late","رات دیر تک جاگنا","رات دير تائين جاڳڻ","Noun"],"しない":["しない","shinai","not do","نہیں کرنا","نه ڪرڻ","Verb"],"結婚":["けっこん","kekkon","marriage","شادی","شادي","Noun"],"しばらく":["しばらく","shibaraku","for a while","کچھ دیر کے لیے","ڪجهه وقت لاءِ","Adverb"],"お酒":["おさけ","osake","alcohol / sake","شراب / ساکی","شراب","Noun"],"飲まない":["のまない","nomanai","not drink","نہیں پینا","نه پيئڻ","Verb"],"あした":["あした","ashita","tomorrow","کل","سڀاڻي","Noun"],"勉強":["べんきょう","benkyou","study","مطالعہ، پڑھائی","مطالعو، پڙهائي","Word"],"来年":["らいねん","rainen","next year","اگلا سال، آئندہ سال","ايندڙ سال","Word"],"会社":["かいしゃ","kaisha","company","کمپنی","ڪمپني","Noun"],"行かない":["いかない","ikanai","not go","نہیں جانا","نه وڃڻ","Verb"],"スープ":["すーぷ","suupu","soup","سوپ","سوپ","Katakana"],"あたたかく":["あたたかく","atatakaku","warm","گرم","گرم","I-Adj"],"かみ":["かみ","kami","hair / paper","بال / کاغذ","وار / ڪاغذ","Noun"],"みじかく":["みじかく","mijikaku","short","چھوٹا / مختصر","ننڍو / مختصر","I-Adj"],"おと":["おと","oto","sound","آواز","آواز","Noun"],"ちいさく":["ちいさく","chiisaku","small","چھوٹا","ننڍو","I-Adj"],"してください":["してください","shitekudasai","please do/make","براہ کرم کریں","مهرباني ڪري ڪريو","Verb"],"スマホ":["すまほ","sumaho","smartphone","اسمارٹ فون","اسمارٽ فون","Katakana"],"わたしたち":["わたしたち","watashitachi","we / us","ہم","اسان","Pronoun"],"せいかつ":["せいかつ","seikatsu","life / daily living","زندگی","زندگي","Noun"],"べんり":["べんり","benri","convenient","آسان / مفید","آسان / سهولت وارو","Na-Adj"],"した":["した","shita","did / made","کیا / بنایا","ڪيو / بڻايو","Verb"],"へや":["へや","heya","room","کمرہ","ڪمرو","Noun"],"あかるく":["あかるく","akaruku","bright","روشن","روشن","I-Adj"],"きれい":["きれい","kirei","pretty","صاف، خوبصورت","خوبصورت / صاف","Word"],"おおきく":["おおきく","ookiku","big / loud","بڑا / بلند","وڏو / بلند","I-Adj"],"うごき":["うごき","ugoki","move (stem)","چلنا / حرکت کرنا","هلڻ / چرپر ڪرڻ","Verb"],"始めた":["はじめた","hajimeta","started","شروع کیا","شروع ڪيو","Verb"],"先月":["せんげつ","sengetsu","last month","پچھلے مہینے","گذريل مهيني","Noun"],"ねこ":["ねこ","neko","cat","بلی","ٻلي","Noun"],"かい":["かい","kai","keep/raise (pet)","پالنا","پالڻ","Verb"],"春":["はる","haru","spring","بہار","بهار","Noun"],"来て":["きて","kite","come (te-form)","آ کر","اچي","Verb"],"さくら":["さくら","sakura","cherry blossom","چیری بلاسم / ساکورا","چيري بلاسم","Noun"],"さき":["さき","saki","bloom (stem)","کھلنا","ٽڙڻ","Verb"],"ゆき":["ゆき","yuki","snow","برف","برف","Noun"],"ふり":["ふり","furi","fall (rain/snow)","برسنا","وسڻ","Verb"],"かれ":["かれ","kare","he","وہ","هو","Pronoun"],"たべ":["たべ","tabe","eat (stem)","کھانا","کائڻ","Verb"],"にほんご":["にほんご","nihongo","Japanese language","جاپانی زبان","جاپاني ٻولي","Noun"],"べんきょうし":["べんきょうし","benkyoushi","study (stem)","پڑھائی کرنا","پڙهائي ڪرڻ","Verb"],"男の子":["おとこのこ","otokonoko","boy","لڑکا","ڇوڪرو","Noun"],"夜":["よる","yoru","night (from sunset to sunrise)","رات","رات","Word"],"まで":["まで","made","until / up to","تک","تائين","Particle"],"泣き続けた":["なきつづけた","nakitsuzuketa","kept crying","روتا رہا","روئندو رهيو","Verb"],"10年間":["じゅうねんかん","juunenkan","for 10 years","10 سال تک","10 سالن تائين","Noun"],"使い続けている":["つかいつづけている","tsukaitsuzuketeiru","continue using","استعمال کرتے رہنا","استعمال ڪندو رهڻ","Verb"],"桜":["さくら","sakura","cherry blossom","چیری بلاسم","چيري بلاسم","Noun"],"2週間":["にしゅうかん","nishuukan","for 2 weeks","2 ہفتوں تک","2 هفتن تائين","Noun"],"咲き続けた":["さきつづけた","sakitsuzuketa","continued blooming","کھلتے رہے","ٽڙندا رهيا","Verb"],"勉強しつづけます":["べんきょうしつづけます","benkyoushitsuzukemasu","will keep studying","پڑھتا رہوں گا","پڙهندو رهندس","Verb"],"おそく":["おそく","osoku","late","دیر سے","دير سان","I-Adj"],"べんきょうしつづけた":["べんきょうしつづけた","benkyoushitsuzuketa","kept studying","پڑھتا رہا","پڙهندو رهيو","Verb"],"まいにち":["まいにち","mainichi","every day","روزانہ","روزانو","Adverb"],"はたらきつづけた":["はたらきつづけた","hatarakitsuzuketa","kept working","کام کرتا رہا","ڪم ڪندو رهيو","Verb"],"見おわりました":["みおわりました","miowarimashita","finished watching","دیکھ لیا","ڏسي ورتو","Verb"],"コンピューター":["こんぴゅーたー","konpyuutaa","computer","کمپیوٹر","ڪمپيوٽر","Katakana"],"使いおわったあと":["つかいおわったあと","tsukaiowattaato","after finishing using","استعمال ختم کرنے کے بعد","استعمال پوري ڪرڻ کان پوءِ","Grammar"],"電源":["でんげん","dengen","power / power supply","بجلی / پاور","بجلي / پاور","Noun"],"切って":["きって","kitte","turn off / cut","بند کرنا / کاٹنا","بند ڪرڻ / ڪٽڻ","Verb"],"ください":["ください","kudasai","please","براہ کرم","مهرباني ڪري","Grammar"],"しおわった":["しおわった","shiowatta","finished doing","کر لیا","ڪري چڪو","Verb"],"あと":["あと","ato","after","بعد","پوءِ","Noun"],"お風呂":["おふろ","ofuro","bath","غسل","وهنجڻ","Noun"],"入ります":["はいります","hairimasu","enter / take (a bath)","داخل ہونا / نہانا","گهرڻ / وهنجڻ","Verb"],"レポート":["れぽーと","repooto","report","رپورٹ","رپورٽ","Katakana"],"書きおわりました":["かきおわりました","kakiowarimashita","finished writing","لکھ لیا","لکي چڪو","Verb"],"せんたくしおわった":["せんたくしおわった","sentakushiowatta","finished doing laundry","کپڑے دھو لیے","ڪپڙا ڌوئي ڇڏيا","Verb"],"ので":["ので","node","because / so","کیونکہ / اس لیے","ڇو ته / تنهنڪري","Conjunction"],"でかけます":["でかけます","dekakemasu","go out","باہر جاتا ہوں","ٻاهر وڃان ٿو","Verb"],"ひるごはん":["ひるごはん","hirugohan","lunch","دوپہر کا کھانا","منجهند جو کاڌو","Noun"],"食べおわった":["たべおわった","tabeowatta","finished eating","کھا لیا","کائي ورتو","Verb"],"すこし":["すこし","sukoshi","a little","تھوڑا","ٿورو","Adverb"],"ね":["ね","ne","isn't it? / right?","ہے نا؟","آهي نه؟","Particle"],"ます":["ます","masu","polite verb ending","مؤدب فعل","ادب وارو فعل","Auxiliary"],"さむくて":["さむくて","samukute","cold (te-form)","سردی ہونے کے باوجود","سيءُ هئڻ سبب","I-Adj"],"も":["も","mo","also / too / even","بھی","به / پڻ","Particle"],"毎日":["まいにち","mainichi","every day","روزانہ","روزانو","Adverb"],"あるきます":["あるきます","arukimasu","walk","چلتا ہوں","هلان ٿو","Verb"],"週末":["しゅうまつ","shuumatsu","weekend","ہفتہ وار چھٹی","هفتيوار موڪل","Word"],"でも":["でも","demo","but / even","لیکن / بھی","پر / به","Conjunction"],"七時":["しちじ","shichiji","7 o'clock","سات بجے","ست وڳي","Noun"],"おきます":["おきます","okimasu","wake up","اٹھتا ہوں","اٿان ٿو","Verb"],"1時間":["いちじかん","ichijikan","1 hour","1 گھنٹہ","1 ڪلاڪ","Noun"],"まって":["まって","matte","wait (te-form)","انتظار کر کے","انتظار ڪري","Verb"],"きませんでした":["きませんでした","kimasendeshita","did not come","نہیں آیا","نه آيو","Verb"],"ふって":["ふって","futte","fall (te-form)","برسنے پر","وسڻ تي","Verb"],"ジョギング":["じょぎんぐ","jogingu","jogging","جاگنگ","جاگنگ","Katakana"],"します":["します","shimasu","do","کرتا ہے","ڪري ٿو","Verb"],"まずしくて":["まずしくて","mazushikute","poor (te-form)","غریب ہونے پر","غريب هئڻ تي","I-Adj"],"かれら":["かれら","karera","they","وہ لوگ","اهي","Pronoun"],"しあわせ":["しあわせ","shiawase","happy","خوش","خوش","Na-Adj"],"でした":["でした","deshita","was / were","تھا / تھی","هو / هئي","Copula"],"とおくても":["とおくても","tookutemo","even if far","دور ہونے کے باوجود","پري هئڻ باوجود","I-Adj"],"みせ":["みせ","mise","shop / store","دکان","دڪان","Noun"],"いきたい":["いきたい","ikitai","want to go","جانا چاہتا ہوں","وڃڻ چاهيان ٿو","Verb"],"ひっこす":["ひっこす","hikkosu","to move house","گھر بدلنا","گهر مٽائڻ","Verb"],"予定です":["よていです","yoteidesu","scheduled / planned to","منصوبہ ہے","منصوبو آهي","Grammar"],"午後":["ごご","gogo","afternoon, p.m.","دوپہر کے بعد، سہ پہر","منجهند کان پوءِ","Word"],"かいぎ":["かいぎ","kaigi","meeting","میٹنگ / اجلاس","ميٽنگ / اجلاس","Noun"],"年末年始":["ねんまつねんし","nenmatsunenshi","year-end & New Year","سال کے آخر اور نئے سال","سال جي پڇاڙي ۽ نئون سال","Noun"],"国":["くに","kuni","country / hometown","ملک / وطن","ملڪ / وطن","Noun"],"帰って":["かえって","kaette","return home","واپس جا کر","واپس وڃي","Verb"],"今週末":["こんしゅうまつ","konshuumatsu","this weekend","اس ہفتے کے آخر میں","هن هفتي جي آخر ۾","Noun"],"イベント":["いべんと","ibento","event","تقریب / ایونٹ","تقريب / ايونٽ","Katakana"],"朝":["あさ","asa","morning","صبح","صبح","Noun"],"7時半":["しちじはん","shichijihan","7:30","ساڑھے 7 بجے","ساڍا 7 وڳي","Noun"],"飛行機":["ひこうき","hikouki","airplane","ہوائی جہاز","هوائي جهاز","Noun"],"乗る":["のる","noru","to ride / board","سوار ہونا","چڙهڻ","Verb"],"空港":["くうこう","kuukou","airport","ہوائی اڈہ","هوائي اڏو","Noun"],"近く":["ちかく","chikaku","near, close to","قریب، نزدیک","ويجهو، قريب","Word"],"ホテル":["ほてる","hoteru","hotel","ہوٹل","هوٽل","Katakana"],"泊まる":["とまる","tomaru","to stay overnight","ٹھہرنا","ترسڻ","Verb"],"平日":["へいじつ","heijitsu","weekday","کام کا دن","عام ڪم جو ڏينهن","Noun"],"だ":["だ","da","is (plain)","ہے","آهي","Copula"],"銀行":["ぎんこう","ginkou","bank","بینک","بئنڪ","Noun"],"あいている":["あいている","aiteiru","is open","کھلا ہے","کليل آهي","Verb"],"はずです":["はずです","hazudesu","is supposed to be","متوقع ہے","متوقع آهي","Grammar"],"もうすぐ":["もうすぐ","mousugu","soon","جلد ہی","جلد ئي","Adverb"],"くる":["くる","kuru","to come","آنا","اچڻ","Verb"],"はず":["はず","hazu","supposed to / expected","توقع ہے / ہونا چاہیے","اميد آهي / هجڻ گهرجي","Grammar"],"3がつまつ":["さんがつまつ","sangatsumatsu","end of March","مارچ کے آخر میں","مارچ جي آخر ۾","Noun"],"さく":["さく","saku","to bloom","کھلنا","ٽڙڻ","Verb"],"ごぜん":["ごぜん","gozen","AM / morning","صبح","صبح","Noun"],"9じ":["くじ","kuji","9 o'clock","9 بجے","9 وڳي","Noun"],"あく":["あく","aku","to open","کھلنا","کلڻ","Verb"],"よる":["よる","yoru","night","رات","رات","Noun"],"いえ":["いえ","ie","home / house","گھر","گهر","Noun"],"はずだ":["はずだ","hazuda","supposed to be","یقیناً ہوگا","ضرور هوندو","Grammar"],"きょう":["きょう","kyou","today","آج","اڄ","Noun"],"しゅくじつ":["しゅくじつ","shukujitsu","public holiday","سرکاری چھٹی","سرڪاري موڪل","Noun"],"みち":["みち","michi","road / street","سڑک / راستہ","رستو / روڊ","Noun"],"こんでいる":["こんでいる","kondeiru","is crowded","بھیڑ ہے","رش آهي","Verb"],"ニュース":["にゅーす","nyuusu","news","خبریں / نیوز","خبرون / نيوز","Katakana"],"びっくりしました":["びっくりしました","bikkurishimashita","was surprised","حیران ہوا","حيران ٿيو","Verb"],"うるさくて":["うるさくて","urusakute","noisy (te-form)","شور کی وجہ سے","گوڙ سبب","I-Adj"],"集中できません":["しゅうちゅうできません","shuuchuudekimasen","cannot concentrate","توجہ نہیں دے سکتا","توجهه نٿو ڏئي سگهي","Verb"],"かぜ":["かぜ","kaze","a cold / wind","نزلہ / ہوا","زڪام / هوا","Noun"],"休みました":["やすみました","yasumimashita","took a rest / was absent","چھٹی کی","موڪل ڪئي","Verb"],"はいゆう":["はいゆう","haiyuu","actor","اداکار","اداکار","Noun"],"びょうき":["びょうき","byouki","illness / sickness","بیماری","بيماري","Noun"],"なくなりました":["なくなりました","nakunarimashita","passed away / died","انتقال کر گئے","وفات ڪري ويا","Verb"],"じこ":["じこ","jiko","accident","حادثہ","حادثو","Noun"],"でんしゃ":["でんしゃ","densha","train","ٹرین","ٽرين","Noun"],"とまりました":["とまりました","tomarimashita","stopped","رک گئی","رڪجي وئي","Verb"],"てんき":["てんき","tenki","weather","موسم","موسم","Noun"],"わるくて":["わるくて","warukute","bad (te-form)","خراب ہونے کی وجہ سے","خراب هئڻ سبب","I-Adj"],"ざんねん":["ざんねん","zannen","unfortunate / pity","افسوسناک","افسوسناڪ","Na-Adj"],"授業":["じゅぎょう","jugyou","class / lesson","کلاس / سبق","ڪلاس / سبق","Noun"],"間":["あいだ","aida","while / during","دوران","دوران","Noun"],"けいたい":["けいたい","keitai","mobile phone","موبائل فون","موبائل فون","Noun"],"使わないでください":["つかわないでください","tsukawanaidekudasai","please do not use","استعمال نہ کریں","استعمال نه ڪريو","Verb"],"乗っている":["のっている","notteiru","is riding","سوار ہے","سوار آهي","Verb"],"音楽":["おんがく","ongaku","music","موسیقی","موسيقي","Noun"],"聞いていました":["きいていました","kiiteimashita","was listening","سن رہا تھا","ٻڌي رهيو هو","Verb"],"お母さん":["おかあさん","okaasan","mother","ماں","ماءُ","Noun"],"料理している間":["りょうりしているあいだ","ryourishiteiruaida","while cooking","کھانا بناتے وقت","کاڌو پچائڻ دوران","Verb"],"子ども":["こども","kodomo","child","بچہ","ٻار","Noun"],"テレビ":["てれび","terebi","TV","ٹی وی","ٽي وي","Katakana"],"いました":["いました","imashita","was doing","رہا تھا","رهيو هو","Verb"],"ねている":["ねている","neteiru","is sleeping","سو رہا ہے","ستل آهي","Verb"],"あいだ":["あいだ","aida","while / during","دوران","دوران","Grammar"],"そうじしました":["そうじしました","soujishimashita","cleaned","صفائی کی","صفائي ڪئي","Verb"],"げんき":["げんき","genki","healthy / energetic","تندرست","تندرست","Na-Adj"],"な":["な","na","linking na / don't","کا / نہ","جو / نه","Particle"],"たくさん":["たくさん","takusan","in large quantity, plenty","بہت سارا","گهڻو، گهڻائي","Word"],"りょこう":["りょこう","ryokou","travel / trip","سفر","سفر","Noun"],"したい":["したい","shitai","want to do","کرنا چاہتا ہوں","ڪرڻ چاهيان ٿو","Verb"],"しゃしん":["しゃしん","shashin","photograph","تصویر","تصوير","Noun"],"とりました":["とりました","torimashita","took (photos)","کھینچیں / لیں","ڪڍيون / ورتيون","Verb"],"間に":["あいだに","aidani","while / during the time","اس دوران","ان دوران","Grammar"],"じしん":["じしん","jishin","earthquake","زلزلہ","زلزلو","Noun"],"あった":["あった","atta","occurred / there was","ہوا / تھا","ٿيو / هو","Verb"],"おふろ":["おふろ","ofuro","bath","غسل / باتھ","وهنجڻ / غسل","Noun"],"入っている":["はいっている","haitteiru","is in / inside","میں ہے / داخل ہے","اندر آهي","Verb"],"電話":["でんわ","denwa","phone call","فون","فون","Noun"],"待っている":["まっている","matteiru","is waiting","انتظار کر رہا ہے","انتظار ڪري رهيو آهي","Verb"],"じどうはんばいき":["じどうはんばいき","jidouhanbaiki","vending machine","وینڈنگ مشین","وينڊنگ مشين","Noun"],"飲み物":["のみもの","nomimono","beverage, drink","مشروب، پینے کی چیز","پيئڻ جي شيءِ","Word"],"買った":["かった","katta","bought","خریدا","خريد ڪيو","Verb"],"あいだに":["あいだに","aidani","while / during","اس دوران","ان دوران","Grammar"],"ゆうはん":["ゆうはん","yuuhan","dinner / evening meal","رات کا کھانا","رات جو کاڌو","Noun"],"つくります":["つくります","tsukurimasu","make / cook","بناتا ہوں","ٺاهيان ٿو","Verb"],"ひるやすみ":["ひるやすみ","hiruyasumi","lunch break","دوپہر کا وقفہ","منجهند جو وقفو","Noun"],"レストラン":["れすとらん","resutoran","restaurant","ریستوران","ريسٽورنٽ","Katakana"],"よやくしました":["よやくしました","yoyakushimashita","reserved / booked","ریزرو کیا","رزرو ڪيو","Verb"],"さんぽ":["さんぽ","sanpo","walk / stroll","چहल قدمی / سیر","سير / گهمڻ","Noun"],"して":["して","shite","do (te-form)","کر کے","ڪري","Verb"],"あめ":["あめ","ame","rain","بارش","برسات","Noun"],"ふりはじめました":["ふりはじめました","furihajimemashita","started falling","برسنا شروع ہو گئی","وسڻ شروع ٿي","Verb"],"けんこう":["けんこう","kenkou","health","صحت","صحت","Noun"],"30分":["さんじゅっぷん","sanjuppun","30 minutes","30 منٹ","30 منٽ","Noun"],"うんどうする":["うんどうする","undousuru","to exercise","ورزش کرنا","ورزش ڪرڻ","Verb"],"ことにしました":["ことにしました","kotonishimashita","decided to","فیصلہ کیا","فيصلو ڪيو","Grammar"],"7月":["しちがつ","shichigatsu","July","جولائی","جولاءِ","Noun"],"テスト":["てすと","tesuto","test","ٹیسٹ / امتحان","ٽيسٽ / امتحان","Katakana"],"受ける":["うける","ukeru","to take (an exam)","امتحان دینا","امتحان ڏيڻ","Verb"],"ちょきん":["ちょきん","chokin","savings","بچت","بچت","Noun"],"あまり":["あまり","amari","not very (with negative)","زیادہ نہیں","وڌيڪ نه","Adverb"],"外食":["がいしょく","gaishoku","eating out","باہر کھانا","ٻاهر ماني کائڻ","Noun"],"ふっている":["ふっている","futteiru","is falling (rain/snow)","برس رہا ہے","وسي رهيو آهي","Verb"],"りゅうがく":["りゅうがく","ryuugaku","studying abroad","بیرون ملک تعلیم","پرڏيهه ۾ تعليم","Noun"],"しけん":["しけん","shiken","exam / test","امتحان","امتحان","Noun"],"ゲーム":["げーむ","geemu","game","گیم / کھیل","گيم / راند","Katakana"],"体調":["たいちょう","taichou","physical condition","جسمانی حالت / صحت","جسماني حالت / صحت","Noun"],"悪い":["わるい","warui","bad","خراب","خراب","I-Adj"],"しごと":["しごと","shigoto","work / job","کام / نوکری","ڪم / نوڪري","Noun"],"一週間":["いっしゅうかん","isshuukan","one week","ایک ہفتہ","هڪ هفتو","Noun"],"休む":["やすむ","yasumu","to rest / take off","چھٹی لینا","موڪل ڪرڻ","Verb"],"ことになった":["ことになった","kotoninatta","it was decided that","طے پا گیا","طئي ٿي ويو","Grammar"],"一日から十日まで":["ついたちからとおかまで","tsuitachikaratookamade","from the 1st to the 10th","یکم سے دس تاریخ تک","پهرين کان ڏهين تاريخ تائين","Noun"],"中国":["ちゅうごく","chuugoku","China","چین","چين","Noun"],"出張":["しゅっちょう","shutchou","business trip","کاروباری سفر","ڪاروباري سفر","Noun"],"ズーム":["ずーむ","zuumu","Zoom (video app)","زوم","زوم","Katakana"],"ことになりました":["ことになりました","kotoninarimashita","it has been decided that","طے پایا ہے","طئي ٿيو آهي","Grammar"],"らいげつ":["らいげつ","raigetsu","next month","اگلے مہینے","ايندڙ مهيني","Noun"],"しめる":["しめる","shimeru","to close (shop)","بند کرنا","بند ڪرڻ","Verb"],"りこん":["りこん","rikon","divorce","طلاق","طلاق","Noun"],"予定":["よてい","yotei","plan / schedule","منصوبہ / شیڈول","منصوبو / شيڊول","Noun"],"変わることが":["かわることが","kawarukotoga","sometimes changes","بدلنا","بدلجڻ","Verb"],"あります":["あります","arimasu","exists / happens","ہوتا ہے / ہے","ٿئي ٿو / آهي","Verb"],"パン":["ぱん","pan","bread","روٹی / بریڈ","بريڊ / ماني","Katakana"],"食べますが":["たべますが","tabemasuga","eat, but...","کھاتا ہوں لیکن","کائيندو آهيان پر","Verb"],"ごはん":["ごはん","gohan","rice / meal","چاول / کھانا","چانور / ماني","Noun"],"食べる":["たべる","taberu","to eat","کھانا","کائڻ","Verb"],"こともあります":["こともあります","kotomoarimasu","also sometimes happens","کبھی ایسا بھی ہوتا ہے","ڪڏهن ائين به ٿئي ٿو","Grammar"],"雨":["あめ","ame","rain","بارش","مينهن","Word"],"日":["ひ","hi","day","دن","ڏينهن","Noun"],"家":["いえ","ie","home / house","گھر","گهر","Noun"],"います":["います","imasu","is / exists","ہے","آهي","Verb"],"出かける":["でかける","dekakeru","to go out","باہر جانا","ٻاهر وڃڻ","Verb"],"ふだん":["ふだん","fudan","usually / ordinarily","عام طور پر","عام طور تي","Adverb"],"オフィス":["おふぃす","ofisu","office","دفتر / آفس","دفتر / آفيس","Katakana"],"働きます":["はたらきます","hatarakimasu","work","کام کرتا ہے","ڪم ڪري ٿو","Verb"],"や":["や","ya","and (etc.)","اور وغیرہ","۽ وغيره","Particle"],"カフェ":["かふぇ","kafe","cafe","کیفے","ڪيفي","Katakana"],"働く":["はたらく","hataraku","to work","کام کرنا","ڪم ڪرڻ","Verb"],"強い":["つよい","tsuyoi","strong","مضبوط، طاقتور","مضبوط، طاقتور","Word"],"タクシー":["たくしー","takushii","taxi","ٹیکسی","ٽيڪسي","Katakana"],"使う":["つかう","tsukau","to use","استعمال کرنا","استعمال ڪرڻ","Verb"],"ことがあります":["ことがあります","kotogaarimasu","sometimes happens / have experienced","کبھی کبھار ہوتا ہے","ڪڏهن ڪڏهن ٿيندو آهي","Grammar"],"天気":["てんき","tenki","weather","موسم","موسم","Word"],"少し":["すこし","sukoshi","a little, a little while (polite)","تھوڑا، ذرا","ٿورو، ذرو","Word"],"遠くまで":["とおくまで","tookumade","far / a long distance","دور تک","پري تائين","Adverb"],"歩く":["あるく","aruku","walk, go on foot","چلنا، پیدل چلنا","هلڻ، پيادل هلڻ","Word"],"今晩":["こんばん","konban","tonight / this evening","آج شام / آج رات","اڄ شام / اڄ رات","Noun"],"来られますか":["こられますか","koraremasuka","can you come?","کیا آپ آ سکتے ہیں؟","ڇا اوهان اچي سگهو ٿا؟","Verb"],"泳げます":["およげます","oyogemasu","can swim","تیر سکتا ہے","تري سگهي ٿو","Verb"],"新聞":["しんぶん","shinbun","newspaper","اخبار","اخبار","Word"],"読めます":["よめます","yomemasu","can read","پڑھ سکتا ہے","پڙهي سگهي ٿو","Verb"],"運転できます":["うんてんできます","untendekimasu","can drive","گاڑی چلا سکتا ہے","گاڏي هلائي سگهي ٿو","Verb"],"お箸":["おはし","ohashi","chopsticks","چاپ اسٹکس","چاپ اسٽڪس","Noun"],"使えますか":["つかえますか","tsukaemasuka","can you use?","کیا استعمال کر سکتے ہیں؟","ڇا استعمال ڪري سگهو ٿا؟","Verb"],"昨日":["きのう","kinou","yesterday","کل (گزرا ہوا)","ڪالهه","Noun"],"寝られませんでした":["ねられませんでした","neraremasendeshita","could not sleep","نہیں سو سکا","سمهي نه سگهيو","Verb"],"来る":["くる","kuru","to come","آنا","اچڻ","Verb"],"かどうかわからない":["かどうかわからない","kadoukawakaranai","don't know whether or not","معلوم نہیں کہ آیا","خبر ناهي ته ڇا","Grammar"],"お店":["おみせ","omise","shop / store","دکان","دڪان","Noun"],"開いている":["あいている","aiteiru","is open","کھلا ہے","کليل آهي","Verb"],"かどうか":["かどうか","kadouka","whether or not","کہ آیا ... یا نہیں","ته ڇا ... يا نه","Grammar"],"調べます":["しらべます","shirabemasu","will check / look up","چیک کروں گا","چيڪ ڪندس","Verb"],"新宿":["しんじゅく","shinjuku","Shinjuku","شنجوکو","شنجوڪو","Noun"],"止まる":["とまる","tomaru","stops at","رکتی ہے","بيهي ٿي","Verb"],"行く":["いく","iku","to go","جانا","وڃڻ","Verb"],"まだ":["まだ","mada","still / not yet","ابھی تک","اڃا تائين","Adverb"],"降る":["ふる","furu","falls (rain/snow)","برسنا","وسڻ","Verb"],"その":["その","sono","that","وہ","اهو","Demonstrative"],"店":["みせ","mise","shop","دکان","دڪان","Noun"],"確認":["かくにん","kakunin","confirmation","تصدیق","تصديق","Word"],"これ":["これ","kore","this, this one","یہ","هي","Word"],"何か":["なにか","nanika","something","کچھ","ڪجهه","Pronoun"],"トイレ":["といれ","toire","toilet","ٹوائلٹ، بیت الخلاء","بیت الخلا، ٹوائلٹ","Word"],"どこ":["どこ","doko","where","کہاں","ڪٿي","Pronoun"],"ある":["ある","aru","exist, possess","ہونا، موجود ہونا","هجڻ، موجود هجڻ","Word"],"か":["か","ka","question marker / or","سوال / یا","سوال / يا","Particle"],"教えてください":["おしえてください","oshietekudasai","please tell me","براہ کرم بتائیں","مهرباني ڪري ٻڌايو","Verb"],"いつ":["いつ","itsu","when","کب","ڪڏهن","Word"],"着く":["つく","tsuku","arrive, touch, take one's place","پہنچنا","پهچڻ","Word"],"知っていますか":["しっていますか","shitteimasuka","do you know?","کیا آپ جانتے ہیں؟","ڇا اوهان ڄاڻو ٿا؟","Verb"],"何時":["なんじ","nanji","what time","کتنے بجے","ڪيتري وڳي","Noun"],"始まる":["はじまる","hajimaru","starts / begins","شروع ہوتا ہے","شروع ٿئي ٿو","Verb"],"おもてなし":["おもてなし","omotenashi","hospitality","مہمان نوازی","مهمان نوازي","Noun"],"という":["という","toiu","called / named","نامی / جسے کہتے ہیں","نالي / جنهن کي چون ٿا","Grammar"],"言葉":["ことば","kotoba","word, language","لفظ، زبان","لفظ / ٻولي","Word"],"トトロ":["ととろ","totoro","Totoro (movie name)","ٹوٹورو","ٽوٽورو","Katakana"],"一度":["いちど","ichido","once","ایک بار","هڪ دفعو","Adverb"],"見た":["みた","mita","saw / watched","دیکھا","ڏٺو","Verb"],"昨夜":["さくや","sakuya","last night","کل رات","گذريل رات","Noun"],"文化":["ぶんか","bunka","culture","ثقافت","ثقافت","Noun"],"一つ":["ひとつ","hitotsu","one","ایک","هڪ","Noun"],"しか":["しか","shika","only (with negative)","صرف (نفی کے ساتھ)","صرف (ناڪاري سان)","Particle"],"ありません":["ありません","arimasen","there is not / do not have","نہیں ہے","ناهي","Verb"],"1月":["いちがつ","ichigatsu","January","جنوری","جنوري","Noun"],"休み":["やすみ","yasumi","rest, holiday, absence","آرام، چھٹی","آرام، موڪل","Word"],"3日":["みっか","mikka","3 days / 3rd day","تین دن","ٽي ڏينهن","Noun"],"試験":["しけん","shiken","exam, test","امتحان","امتحان","Word"],"1週間":["いっしゅうかん","isshuukan","one week","ایک ہفتہ","هڪ هفتو","Noun"],"しません":["しません","shimasen","do not do","نہیں کرتا","نٿو ڪري","Verb"],"町":["まち","machi","town, city quarter","قصبہ، شہر کا محلہ","شھر، محلو","Word"],"ひらがな":["ひらがな","hiragana","hiragana","ہیراگانا","هيراگانا","Noun"],"知りません":["しりません","shirimasen","do not know","نہیں جانتا","نٿو ڄاڻان","Verb"],"行ったら":["いったら","ittara","if/when go","جائیں تو","وڃجي ته","Verb"],"寿司":["すし","sushi","sushi","سوشی","سوشي","Word"],"食べたい":["たべたい","tabetai","want to eat","کھانا چاہتا ہوں","کائڻ چاهيان ٿو","Verb"],"降らなかったら":["ふらなかったら","furanakattara","if it doesn't rain","اگر بارش نہ ہو تو","جيڪڏهن برسات نه پوي ته","Verb"],"散歩":["さんぽ","sanpo","walk, stroll","چہل قدمی، سیر","گهُمڻ، سير","Word"],"忙しかったら":["いそがしかったら","isogashikattara","if busy","اگر مصروف ہوں تو","جيڪڏهن مصروف هجي ته","I-Adj"],"帰れません":["かえれません","kaeremasen","cannot go home","گھر نہیں جا سکتا","گهر نٿو وڃي سگهجي","Verb"],"わからない":["わからない","wakaranai","do not know / understand","نہیں جانتا / سمجھ نہیں آتا","نٿو ڄاڻان / سمجهه ۾ نٿو اچي","Verb"],"こと":["こと","koto","thing / matter","بات / چیز","ڳالهه / شيءِ","Noun"],"あったら":["あったら","attara","if there is","اگر ہو تو","جيڪڏهن هجي ته","Verb"],"聞いて":["きいて","kiite","listening / hearing","سن کر","ٻڌي","Verb"],"旅行":["りょこう","ryokou","travel, trip","سفر","سفر","Word"],"明日":["あした","ashita","tomorrow","کل","سڀاڻي","Noun"],"晴れ":["はれ","hare","fine weather, clear sky","صاف موسم","صاف موسم","Word"],"たら":["たら","tara","if / when","اگر / جب","جيڪڏهن / جڏهن","Grammar"],"公園":["こうえん","kouen","park, public garden","پارک","پارڪ / باغ","Word"],"行きましょう":["いきましょう","ikimashou","let's go","آئیں چلیں","اچو ته هلون","Verb"],"暇だったら":["ひまだったら","himadattara","if free","اگر فارغ ہوں تو","جيڪڏهن واندو هجان ته","Na-Adj"],"行きます":["いきます","ikimasu","go","جاتا ہوں","وڃان ٿو","Verb"],"12時":["じゅうにじ","juuniji","12 o'clock","بارہ بجے","ٻارهن وڳي","Noun"],"なったら":["なったら","nattara","when/if becomes","ہو جائے تو","ٿي وڃي ته","Verb"],"混みます":["こみます","komimasu","gets crowded","بھیڑ ہو جاتی ہے","رش ٿي وڃي ٿي","Verb"],"店員":["てんいん","tenin","clerk, salesperson","دکاندار، سیلز مین","دڪاندار، وڪرو ڪندڙ","Word"],"来ます":["きます","kimasu","comes","آتا ہے","اچي ٿو","Verb"],"スケジュール":["すけじゅーる","sukejuuru","schedule","شیڈول / نظام الاوقات","شيڊول / وقت جو جدول","Katakana"],"確認したら":["かくにんしたら","kakuninshitara","after checking","چیک کرنے کے بعد","چيڪ ڪرڻ کان پوءِ","Verb"],"予約します":["よやくします","yoyakushimasu","will reserve","بک کروں گا","بڪ ڪندس","Verb"],"服":["ふく","fuku","clothes","کپڑے","ڪپڙا","Noun"],"着替えたら":["きがえたら","kigaetara","after changing clothes","کپڑے بدلنے کے بعد","ڪپڙا مٽائڻ کان پوءِ","Verb"],"出かけます":["でかけます","dekakemasu","go out","باہر جاتا ہوں","ٻاهر وڃان ٿو","Verb"],"帰ったら":["かえったら","kaettara","when return home","واپس آئیں تو","واپس اچي ته","Verb"],"食べ終わったら":["たべおわったら","tabeowattara","after finishing eating","کھانے کے بعد","کائڻ پوري ڪرڻ بعد","Verb"],"コーヒー":["こーひー","koohii","coffee","کافی","ڪافي","Word"],"飲みます":["のみます","nomimasu","drink","پیتا ہوں","پيان ٿو","Verb"],"焦げる":["こげる","kogeru","to burn / scorch","جلنا","سڙڻ","Verb"],"匂い":["におい","nioi","smell / scent","خوشبو / بو","خوشبو / بوءِ","Noun"],"水":["みず","mizu","water","پانی","پاڻي","Word"],"変":["へん","hen","strange, weird, funny","عجیب","عجيب","Word"],"味":["あじ","aji","taste, flavor","ذائقہ","ذائقو","Word"],"大きい":["おおきい","ookii","big / large","بڑا","وڏو","I-Adj"],"音":["おと","oto","sound, noise","آواز، شور","آواز","Word"],"感じがする":["かんじがする","kanjigasuru","gives a feeling / feels like","محسوس ہوتا ہے","محسوس ٿئي ٿو","Grammar"],"においがします":["においがします","nioigashimasu","smells like","خوشبو آ رہی ہے","خوشبو اچي رهي آهي","Verb"],"寒気":["さむけ","samuke","chills","کپکپی / ٹھنڈ","سيءُ / ڪنبڻي","Noun"],"あの":["あの","ano","that (over there)","وہ","اهو (پري)","Demonstrative"],"男の人":["おとこのひと","otokonohito","man","آدمی / مرد","ماڻهو / مرد","Noun"],"忙しそうです":["いそがしそうです","isogashisoudesu","looks busy","مصروف لگتا ہے","مصروف لڳي ٿو","I-Adj"],"彼ら":["かれら","karera","they","وہ لوگ","اهي","Pronoun"],"暇そうです":["ひまそうです","himasoudesu","looks free","فارغ لگتے ہیں","واندا لڳن ٿا","Na-Adj"],"赤ちゃん":["あかちゃん","akachan","baby","بچہ","ٻارڙو","Noun"],"泣きそうです":["なきそうです","nakisoudesu","looks about to cry","رونے والا ہے","روئڻ وارو آهي","Verb"],"木":["き","ki","tree","درخت","وڻ","Noun"],"倒れそうです":["たおれそうです","taoresoudesu","looks about to fall","گرنے والا ہے","ڪرڻ وارو آهي","Verb"],"花":["はな","hana","flower","پھول","گل","Word"],"咲きそうです":["さきそうです","sakisoudesu","looks about to bloom","کھلنے والے لگتے ہیں","ٽڙڻ وارا لڳن ٿا","Verb"],"降りそうです":["ふりそうです","furisoudesu","looks like it will rain","بارش ہونے والی لگتی ہے","برسات پوڻ واري لڳي ٿي","Verb"],"おいしそうです":["おいしそうです","oishisoudesu","looks delicious","مزیدار لگتا ہے","مزيدار لڳي ٿو","I-Adj"],"元気":["げんき","genki","healthy / energetic","تندرست","تندرست","Na-Adj"],"そう":["そう","sou","in such manner, that way","اس طرح","ان طرح","Word"],"前":["まえ","mae","before / in front","پہلے / سامنے","اڳ / سامهون","Noun"],"夕食":["ゆうしょく","yuushoku","dinner / supper","رات کا کھانا","رات جو کاڌو","Noun"],"作っておく":["つくっておく","tsukutteoku","make in advance","پہلے سے بنانا","اڳواٽ ٺاهڻ","Verb"],"エアコン":["えあこん","eakon","air conditioner","ایئر کنڈیشنر","ايئر ڪنڊيشنر","Katakana"],"つけておく":["つけておく","tsuketeoku","turn on in advance","پہلے سے آن کرنا","اڳواٽ هلائڻ","Verb"],"呼んでおく":["よんでおく","yondeoku","call in advance","پہلے سے بلانا","اڳواٽ سڏڻ","Verb"],"窓":["まど","mado","window, windowpane","کھڑکی","دري","Word"],"閉めておきます":["しめておきます","shimeteokimasu","close in advance","پہلے سے بند کر رکھتا ہوں","اڳواٽ بند ڪري رکان ٿو","Verb"],"つけておきます":["つけておきます","tsuketeokimasu","turn on / leave on","چلا کر رکھتا ہوں","چالو ڪري رکان ٿو","Verb"],"資料":["しりょう","shiryou","materials / documents","دستاویزات / مواد","دستاويز / مواد","Noun"],"机":["つくえ","tsukue","desk","میز","ميز","Word"],"置いておきます":["おいておきます","oiteokimasu","put / leave in advance","پہلے سے رکھ دیتا ہوں","اڳواٽ رکي ڇڏيان ٿو","Verb"],"ドア":["どあ","doa","door","دروازہ","دروازو","Word"],"予約しておきました":["よやくしておきました","yoyakushiteokimashita","reserved in advance","پہلے سے بک کر لیا","اڳواٽ بڪ ڪري رکيو","Verb"],"あとで":["あとで","atode","later / afterwards","بعد میں","پوءِ / بعد ۾","Adverb"],"コピー":["こぴー","kopii","copy","کاپی / نقل","ڪاپي / نقل","Katakana"],"おいてください":["おいてください","oitekudasai","please do in advance","پہلے سے کر رکھیں","اڳواٽ ڪري رکو","Grammar"],"書類":["しょるい","shorui","documents","دستاویزات","دستاويز","Noun"],"紙":["かみ","kami","paper","کاغذ","ڪاغذ","Word"],"名前":["なまえ","namae","name","نام","نالو","Word"],"書いてあります":["かいてあります","kaitearimasu","is written","لکھا ہوا ہے","لکيل آهي","Verb"],"壁":["かべ","kabe","wall, partition","دیوار","ڀت","Word"],"絵":["え","e","painting / picture","تصویر / پینٹنگ","تصوير / پينٽنگ","Noun"],"飾ってあります":["かざってあります","kazattearimasu","is displayed / hung","سجایا ہوا ہے","سجايل آهي","Verb"],"晩ごはん":["ばんごはん","bangohan","dinner","رات کا کھانا","رات جو کاڌو","Noun"],"用意してあります":["よういしてあります","youishitearimasu","is prepared","تیار ہے","تيار آهي","Verb"],"答え":["こたえ","kotae","answer","جواب","جواب","Noun"],"20ページ":["にじゅっぺーじ","nijuppeeji","page 20","صفحہ 20","صفحو 20","Noun"],"閉めてあります":["しめてあります","shimetearimasu","is closed (state)","بند کیا ہوا ہے","بند ڪيل آهي","Verb"],"手":["て","te","hand","ہاتھ","هٿ","Noun"],"洗いなさい":["あらいなさい","arainasai","wash!","دھوئیں!","ڌوئو!","Verb"],"歯":["は","ha","tooth","دانت","ڏند","Noun"],"磨きなさい":["みがきなさい","migakinasai","brush!","برش کریں!","برش ڪريو!","Verb"],"謝りなさい":["あやまりなさい","ayamarinasai","apologize!","معافی مانگیں!","معافي وٺو!","Verb"],"こっち":["こっち","kotchi","this way / here","ادھر / یہاں","هتي / هيڏانهن","Pronoun"],"来なさい":["きなさい","kinasai","come!","آؤ!","اچو!","Verb"],"部屋":["へや","heya","room","کمرہ","ڪمرو","Noun"],"片付けなさい":["かたづけなさい","katazukenasai","tidy up!","صاف کریں!","صاف ڪريو!","Verb"],"野菜":["やさい","yasai","vegetable","سبزی","سبزي","Word"],"食べなさい":["たべなさい","tabenasai","eat! (command)","کھاؤ","کاءُ","Verb"],"勉強しなさい":["べんきょうしなさい","benkyoushinasai","study! (command)","پڑھائی کرو","پڙهائي ڪر","Verb"],"今回":["こんかい","konkai","this time","اس بار","هن دفعي","Noun"],"前回":["ぜんかい","zenkai","last time","پچھلی بار","گذريل دفعي","Noun"],"ほど":["ほど","hodo","as much as / extent","اتنا / جتنا","ايترو / جيترو","Particle"],"難しくない":["むずかしくない","muzukashikunai","not difficult","مشکل نہیں","مشڪل ناهي","I-Adj"],"新幹線":["しんかんせん","shinkansen","Shinkansen, Bullet Train","شنکانسن، بلٹ ٹرین","بلٽ ٽرين","Word"],"速くない":["はやくない","hayakunai","not fast","تیز نہیں","تيز ناهي","I-Adj"],"横浜":["よこはま","yokohama","Yokohama","یوکوہاما","يوڪوهاما","Noun"],"賑やか":["にぎやか","nigiyaka","lively / bustling","رونق والا","رونق وارو","Na-Adj"],"じゃない":["じゃない","janai","is not (plain)","نہیں ہے","ناهي","Copula"],"暑くない":["あつくない","atsukunai","not hot","گرم نہیں","گرم ناهي","I-Adj"],"私":["わたし","watashi","I / me","میں","مان","Pronoun"],"あなたの部屋":["あなたのへや","anatanoheya","your room","آپ کا کمرہ","توهان جو ڪمرو","Noun"],"広くない":["ひろくない","hirokunai","not spacious / wide","کشادہ نہیں","ويڪرو ناهي","I-Adj"],"疲れている":["つかれている","tsukareteiru","is tired","تھکا ہوا ہے","ٿڪل آهي","Verb"],"なら":["なら","nara","if (contextual)","اگر","جيڪڏهن","Grammar"],"休んでください":["やすんでください","yasundekudasai","please rest","آرام کریں","آرام ڪريو","Verb"],"大阪":["おおさか","oosaka","Osaka","اوساکا","اوساڪا","Noun"],"たこ焼き":["たこやき","takoyaki","takoyaki","تاکویاکی","تاڪوياڪي","Noun"],"食べてみて":["たべてみて","tabetemite","try eating","کھا کر دیکھیں","کائي ڏسو","Verb"],"暇なら":["ひまなら","himanara","if free","اگر فارغ ہوں","جيڪڏهن واندو هجي","Na-Adj"],"ランチ":["らんち","ranchi","lunch","دوپہر کا کھانا","منجهند جو کاڌو","Katakana"],"食べましょう":["たべましょう","tabemashou","let's eat","آئیں کھائیں","اچو ته کائون","Verb"],"興味":["きょうみ","kyoumi","interest","دلچسپی","دلچسپي","Noun"],"おすすめ":["おすすめ","osusume","recommended","تجویز کردہ","تجويز ڪيل","Noun"],"おいしい":["おいしい","oishii","tasty","مزیدار","مزيدار / لذيذ","Word"],"よ":["よ","yo","you know / emphasis","یقیناً / تاکید","يقيناً / تاڪيد","Particle"],"地震":["じしん","jishin","earthquake","زلزلہ","زلزلو","Noun"],"3回":["さんかい","sankai","3 times","3 بار","3 دفعا","Noun"],"ありました":["ありました","arimashita","occurred / happened","ہوا / آیا","ٿيو / آيو","Verb"],"ビール":["びーる","biiru","beer","بیئر","بيئر","Katakana"],"7杯":["ななはい","nanahai","7 glasses/cups","7 گلاس","7 گلاس","Noun"],"飲みました":["のみました","nomimashita","drank","پیا","پيتو","Verb"],"彼女":["かのじょ","kanojo","she / girlfriend","وہ (لڑکی)","هوءَ","Pronoun"],"毎月":["まいつき","maitsuki","every month","ہر مہینے","هر مهيني","Adverb"],"10冊":["じゅっさつ","jussatsu","10 books","10 کتابیں","10 ڪتاب","Noun"],"読みます":["よみます","yomimasu","read","پڑھتا ہے","پڙهي ٿو","Verb"],"2時間":["にじかん","nijikan","2 hours","دو گھنٹے","ٻه ڪلاڪ","Noun"],"歩きました":["あるきました","arukimashita","walked","چلا","هليو","Verb"],"5冊":["ごさつ","gosatsu","5 books","5 کتابیں","5 ڪتاب","Noun"],"クラス":["くらす","kurasu","class (ローマ字)","کلاس","ڪلاس","Word"],"学生":["がくせい","gakusei","student","طالب علم","شاگرد","Noun"],"50人":["ごじゅうにん","gojuunin","50 people","50 لوگ","50 ماڻهو","Noun"],"土曜日":["どようび","doyoubi","Saturday","ہفتہ","ڇنڇر","Noun"],"しましょう":["しましょう","shimashou","let's decide on / do","طے کرتے ہیں","طئي ڪريون ٿا","Verb"],"カレー":["かれー","karee","curry","کری","ڪڙهي / ڪري","Katakana"],"にします":["にします","nishimasu","decide on","انتخاب کرتا ہوں","چونڊيان ٿو","Grammar"],"安い":["やすい","yasui","inexpensive, cheap","سستا","سستو","Word"],"ほう":["ほう","hou","option / side","والا / طرف","پاسو / آپشن","Noun"],"説明していただけませんか":["せつめいしていただけませんか","setsumeishiteitadakemasenka","could you please explain?","کیا آپ وضاحت کر سکتے ہیں؟","ڇا اوهان وضاحت ڪري سگهو ٿا؟","Verb"],"朝7時に":["あさしちじに","asashichijini","at 7 AM","صبح 7 بجے","صبح 7 وڳي","Noun"],"起こしていただけませんか":["おこしていただけませんか","okoshiteitadakemasenka","could you wake me up?","کیا آپ جگا سکتے ہیں؟","ڇا اوهان جاڳائي سگهو ٿا؟","Verb"],"文章":["ぶんしょう","bunshou","writing, prose","تحریر، مضمون","تحرير، مضمون","Word"],"英語":["えいご","eigo","English","انگریزی زبان","انگريزي ٻولي","Word"],"訳していただけませんか":["やくしていただけませんか","yakushiteitadakemasenka","could you translate?","کیا آپ ترجمہ کر سکتے ہیں؟","ڇا اوهان ترجمو ڪري سگهو ٿا؟","Verb"],"少し待っていただけませんか":["すこしまっていただけませんか","sukoshimatteitadakemasenka","could you please wait a moment?","کیا آپ تھوڑا انتظار کر سکتے ہیں؟","ڇا اوهان ٿورو انتظار ڪري سگهو ٿا؟","Verb"],"お名前":["おなまえ","onamae","name (polite)","اسم گرامی / نام","نالو","Noun"],"教えていただけませんか":["おしえていただけませんか","oshieteitadakemasenka","could you please tell me?","کیا آپ بتا سکتے ہیں؟","ڇا اوهان ٻڌائي سگهو ٿا؟","Verb"],"いただけませんか":["いただけませんか","itadakemasenka","could you please...?","کیا آپ کر سکتے ہیں؟","ڇا اوهان ڪري سگهو ٿا؟","Verb"],"ここ":["ここ","koko","here","یہاں","هتي","Pronoun"],"禁煙":["きんえん","kinen","no smoking","تمباکو نوشی ممنوع","سگريٽ پيئڻ منع","Noun"],"らしい":["らしい","rashii","it seems / typical of","لگتا ہے / جیسا","لڳي ٿو / جهڙو","Grammar"],"マンション":["まんしょん","manshon","apartment / condo","فلیٹ / عمارت","فليٽ / عمارت","Katakana"],"できる":["できる","dekiru","be built / can do","بننا / کر سکنا","ٺهڻ / ڪري سگهڻ","Verb"],"台風":["たいふう","taifuu","typhoon","طوفان","طوفان","Word"],"枝":["えだ","eda","branch","شاخ","شاخ","Noun"],"折れた":["おれた","oreta","broke / snapped","ٹوٹ گئی","ٽٽي پئي","Verb"],"今":["いま","ima","now","ابھی","هاڻي","Word"],"向かっている":["むかっている","mukatteiru","is heading toward","جا رہا ہے","وڃي رهيو آهي","Verb"],"彼らしい":["かれらしい","karerashii","like him / typical of him","اس جیسا / اس کے شایانِ شان","هن جهڙو","Grammar"],"秋":["あき","aki","autumn, fall","خزاں، موسمِ خزاں","سرءُ","Word"],"涼しい":["すずしい","suzushii","cool / refreshing","ٹھنڈی / خوشگوار","ٿڌڙي / خوشگوار","I-Adj"],"風":["かぜ","kaze","wind","ہوا","هوا","Noun"],"吹いている":["ふいている","fuiteiru","is blowing","چل رہی ہے","گهلندي پئي آهي","Verb"],"京都":["きょうと","kyouto","Kyoto","کیوٹو","ڪيوٽو","Noun"],"雰囲気":["ふんいき","funiki","atmosphere / vibe","ماحول","ماحول","Noun"],"暖かい":["あたたかい","atatakai","warm","گرم، نیم گرم، خوشگوار","گرم / ڪوسو","Word"],"デザイン":["でざいん","dezain","design","ڈیزائن","ڊيزائن","Katakana"],"有名":["ゆうめい","yuumei","famous","مشہور","مشهور","Na-Adj"],"のに":["のに","noni","even though / despite","باوجود اس کے","ان جي باوجود","Conjunction"],"お客さん":["おきゃくさん","okyakusan","customer / guest","گاہک / مہمان","گراهڪ / مهمان","Noun"],"少ない":["すくない","sukunai","few / little","کم","گهٽ","I-Adj"],"約束":["やくそく","yakusoku","promise, vow","وعدہ","واعدو / ملاقات","Word"],"来なかった":["こなかった","konakatta","did not come","نہیں آیا","نه آيو","Verb"],"練習":["れんしゅう","renshuu","practice, training","مشق، پریکٹس","مشق","Word"],"上手":["じょうず","jouzu","skilled / good at","ماہر","ماهر","Na-Adj"],"降っているのに":["ふっているのに","futteirunoni","even though it is raining","بارش ہونے کے باوجود","برسات پوڻ جي باوجود","Verb"],"出かけました":["でかけました","dekakemashita","went out","باہر گیا","ٻاهر ويو","Verb"],"高い":["たかい","takai","expensive / high","مہنگا","مهانگو","I-Adj"],"おいしくない":["おいしくない","oishikunai","not delicious","مزیدار نہیں","مزيدار ناهي","I-Adj"],"ロボット":["ろぼっと","robotto","robot","روبوٹ","روبوٽ","Katakana"],"ように":["ように","youni","so that / like","تاکہ / کی طرح","جيئن / وانگر","Grammar"],"踊ります":["おどります","odorimasu","dances","ناچتی ہے","ننچي ٿي","Verb"],"天国":["てんごく","tengoku","heaven / paradise","جنت","جنت","Noun"],"ような":["ような","youna","like / similar to","جیسا","جهڙو","Grammar"],"場所":["ばしょ","basho","place","جگہ","جڳهه","Noun"],"魚":["さかな","sakana","fish","مچھلی","مڇي","Noun"],"泳ぎたい":["およぎたい","oyogitai","want to swim","تیرنا چاہتا ہوں","ترڻ چاهيان ٿو","Verb"],"猫":["ねこ","neko","cat","بلی","ٻلي","Noun"],"目":["め","me","eye","آنکھ","اک","Word"],"歌手":["かしゅ","kashu","singer","گلوکار","ڳائڻو","Noun"],"歌います":["うたいます","utaimasu","sings","گاتی ہے","ڳائي ٿي","Verb"],"走ります":["はしります","hashirimasu","runs","دوڑتا ہے","ڊوڙي ٿو","Verb"],"人間":["にんげん","ningen","human being","انسان","انسان","Noun"],"動く":["うごく","ugoku","to move","حرکت کرنا","چرپر ڪرڻ","Verb"],"家庭":["かてい","katei","home, family","گھر، خاندان","گهر، خاندان","Word"],"料理":["りょうり","ryouri","cooking","کھانا پکانا","رڌ پچاءُ","Noun"],"AI":["えーあい","eeai","AI (artificial intelligence)","مصنوعی ذہانت","مصنوعي ذهانت","Noun"],"早い":["はやい","hayai","early / fast","جلدی / تیز","جلدي / تيز","I-Adj"],"怒っている":["おこっている","okotteiru","is angry","ناراض ہے","ناراض آهي","Verb"],"ようです。":["ようです","youdesu","it seems / appears","لگتا ہے","لڳي ٿو","Grammar"],"みかさん":["みかさん","mikasan","Mika","میکا","ميڪا","Noun"],"留学":["りゅうがく","ryuugaku","studying abroad","بیرون ملک تعلیم","ٻاهرين ملڪ تعليم","Word"],"あるみたいです":["あるみたいです","arumitaidesu","seems to have","لگتا ہے کہ ہے","لڳي ٿو ته آهي","Grammar"],"機械":["きかい","kikai","machine","مشین","مشين","Word"],"壊れている":["こわれている","kowareteiru","is broken","خراب ہے","خراب آهي","Verb"],"外":["そと","soto","outside","باہر","ٻاهر","Noun"],"寒い":["さむい","samui","cold","ٹھنڈا","ٿڌو","I-Adj"],"忙しい":["いそがしい","isogashii","busy","مصروف","مصروف","I-Adj"],"ピカソ":["ぴかそ","pikaso","Picasso","پکاسو","پڪاسو","Katakana"],"によって":["によって","niyotte","by (passive agent)","کے ذریعے","جي هٿان / ذريعي","Grammar"],"描かれた":["えがかれた","egakareta","was painted","بنائی گئی تھی","ٺاهي وئي هئي","Verb"],"晩御飯":["ばんごはん","bangohan","dinner","رات کا کھانا","رات جو کاڌو","Noun"],"誘われた":["さそわれた","sasowareta","was invited","مدعو کیا گیا","دعوت ڏني وئي","Verb"],"子供":["こども","kodomo","child","بچہ","ٻار","Noun"],"時":["とき","toki","time","وقت، زمانہ","وقت، زمانو","Word"],"叱られた":["しかられた","shikarareta","was scolded","ڈانٹ پڑی","دڙڪو مليو","Verb"],"読まれている":["よまれている","yomareteiru","is read (by)","پڑھی جا رہی ہے","پڙهي وڃي پئي","Verb"],"笑われた":["わらわれた","warawareta","was laughed at","ہنسا گیا","کليو ويو","Verb"],"財布":["さいふ","saifu","purse, wallet","بٹوا، پرس","پرس، ٻٽئون","Word"],"盗まれました":["ぬすまれました","nusumaremashita","was stolen","چوری ہو گیا","چوري ٿي ويو","Verb"],"止まっていた":["とまっていた","tomatteita","had stopped","رکی ہوئی تھی","رڪيل هئي","Verb"],"時計":["とけい","tokei","clock / watch","گھڑی","گھڙي","Noun"],"急":["きゅう","kyuu","urgent, sudden, steep","فوری، ہنگامی","فوري، ايمرجنسي","Word"],"動き出した":["うごきだした","ugokidashita","started moving","چل پڑی","هلڻ لڳي","Verb"],"話":["はなし","hanashi","talk, story","بات، کہانی","ڳالهه، ڪهاڻي","Word"],"高校":["こうこう","koukou","high school","ہائی اسکول","هاءِ اسڪول","Word"],"思い出した":["おもいだした","omoidashita","remembered / recalled","یاد آ گیا","ياد اچي ويو","Verb"],"商品":["しょうひん","shouhin","product / goods","مصنوعات","شيون / مصنوعات","Noun"],"生み出している":["うみだしている","umidashiteiru","creates / produces","پیدا کر رہی ہے","پيدا ڪري رهي آهي","Verb"],"笑い出した":["わらいだした","waraidashita","burst out laughing","ہنس پڑا","کلي پيو","Verb"],"飛び出した":["とびだした","tobidashita","rushed out / jumped out","دوڑ کر نکلا","ڊوڙي نڪتو","Verb"],"ポケット":["ぽけっと","poketto","pocket","جیب","کيسو","Katakana"],"指輪":["ゆびわ","yubiwa","ring","انگوٹھی","منڊي","Noun"],"取り出した":["とりだした","toridashita","took out","نکالا","کڍيو","Verb"],"マネージャー":["まねーじゃー","maneejaa","manager","منیجر","مئنيجر","Katakana"],"みんな":["みんな","minna","everyone","سب لوگ","سڀ ماڻهو","Pronoun"],"待たせた":["またせた","mataseta","made wait","انتظار کروایا","انتظار ڪرايو","Verb"],"上司":["じょうし","joushi","boss / supervisor","باس / افسر","باس / آفيسر","Noun"],"時々":["ときどき","tokidoki","sometimes","کبھی کبھی","ڪڏهن ڪڏهن","Adverb"],"残業させる":["ざんぎょうさせる","zangyousaseru","make work overtime","اوور ٹائم کروانا","اوور ٽائيم ڪرائڻ","Verb"],"弟":["おとうと","otouto","younger brother","چھوٹا بھائی","ننڍو ڀاءُ","Noun"],"使わせる":["つかわせる","tsukawaseru","make/let use","استعمال کروانا","استعمال ڪرائڻ","Verb"],"勉強させました":["べんきょうさせました","benkyousasemashita","made (someone) study","پڑھوایا","پڙهايو","Verb"],"父":["ちち","chichi","(speaker's)father","والد (اپنا)","والد (پنهنجو)","Word"],"わたし":["わたし","watashi","I / me","میں","مان","Pronoun"],"運転させました":["うんてんさせました","untensasemashita","made drive","گاڑی چلوائی","گاڏي هلائي","Verb"],"両親":["りょうしん","ryoushin","parents","والدین","والدين","Noun"],"出かけさせません":["でかけさせません","dekakesasemasen","don't let go out","باہر نہیں جانے دیتے","ٻاهر وڃڻ نٿا ڏين","Verb"],"状況":["じょうきょう","joukyou","situation","صورتحال","صورتحال","Noun"],"報告させてください":["ほうこくさせてください","houkokusasetekudasai","please let me report","رپورٹ کرنے کی اجازت دیں","رپورٽ ڪرڻ جي اجازت ڏيو","Verb"],"テーマ":["てーま","teema","theme / topic","موضوع","موضوع","Katakana"],"選ばせてください":["えらばせてください","erabasetekudasai","please let me choose","منتخب کرنے دیں","چونڊڻ ڏيو","Verb"],"荷物":["にもつ","nimotsu","baggage, package","سامان، بسترا","سامان، ٻوچڙو","Word"],"置かせてください":["おかせてください","okasetekudasai","please let me put/leave","رکھنے دیں","رکڻ ڏيو","Verb"],"説明させてください":["せつめいさせてください","setsumeisasetekudasai","please let me explain","مجھے وضاحت کرنے دیں","مون کي وضاحت ڪرڻ ڏيو","Verb"],"発表させてください":["はっぴょうさせてください","happyousasetekudasai","please let me present","مجھے پیش کرنے دیں","مون کي پيش ڪرڻ ڏيو","Verb"],"送らせてください":["おくらせてください","okurasetekudasai","please let me see off / send","چھوڑنے کی اجازت دیں","پهچائڻ جي اجازت ڏيو","Verb"],"塩":["しお","shio","salt","نمک","لوڻ","Word"],"どう":["どう","dou","how","کیسے","ڪيئن","Adverb"],"自転車":["じてんしゃ","jitensha","bicycle","سائیکل","سائيڪل","Word"],"動物園":["どうぶつえん","doubutsuen","zoo","چڑیا گھر","چڙيا گهر","Noun"],"連れて行ったら":["つれていったら","tsureteittara","how about taking along","ساتھ لے جائیں تو","سان گڏ وٺي وڃجي ته","Verb"],"運動":["うんどう","undou","exercise, movement","ورزش، حرکت","ورزش، حرڪت","Word"],"したら":["したら","shitara","if do","کریں تو","ڪجي ته","Verb"],"聞いたらどうですか":["きいたらどうですか","kiitaradoudesuka","how about asking?","پوچھ کر دیکھیں تو کیسا رہے گا؟","پڇي ڏسو ته ڪيئن؟","Verb"],"何回も":["なんかいも","nankaimo","many times","کئی بار","ڪيترائي ڀيرا","Adverb"],"書いたら":["かいたら","kaitara","if write","لکھیں تو","لکجي ته","Verb"],"食器":["しょっき","shokki","dishes / tableware","برتن","ٿانو","Noun"],"返却":["へんきゃく","henkyaku","return (of item)","واپسی","واپسي","Noun"],"誕生日":["たんじょうび","tanjoubi","birthday","سالگرہ","سالگرهه","Noun"],"何":["なに","nani","what","کیا","ڇا","Pronoun"],"買ったら":["かったら","kattara","if/should buy","کیا خریدا جائے","ڇا خريدجي","Verb"],"どの":["どの","dono","which","کون سا","ڪهڙو","Demonstrative"],"泊まったら":["とまったら","tomattara","if stay at","ٹھہریں تو","ترسجي ته","Verb"],"JLPT":["じぇーえるぴーてぃー","jiぇerupiitii","JLPT exam","جے ایل پی ٹی امتحان","جي ايل پي ٽي امتحان","Noun"],"N4":["えぬよん","enuyon","JLPT N4 level","این 4 سطح","اين 4 ليول","Noun"],"合格したい":["ごうかくしたい","goukakushitai","want to pass","پاس ہونا چاہتا ہوں","پاس ٿيڻ چاهيان ٿو","Verb"],"どのくらい":["どのくらい","donokurai","how much / how long","کتنا","ڪيترو","Adverb"],"勉強したら":["べんきょうしたら","benkyoushitara","if/when study","پڑھیں تو","پڙهي ته","Verb"],"やって":["やって","yatte","do (te-form)","کر کے","ڪري","Verb"],"出発":["しゅっぱつ","shuppatsu","departure, starting","روانگی، شروعات","روانگي، شروعات","Word"],"んですか":["んですか","ndesuka","is it that ...?","کیا بات ہے؟","ڇا ڳالهه آهي؟","Grammar"],"もらった":["もらった","moratta","received","ملی","ملي","Verb"],"なくしてしまったんです":["なくしてしまったんです","nakushiteshimattandesu","ended up losing (it)","کھو دیا ہے","وڃائي ويٺو آهيان","Verb"],"嬉しそう":["うれしそう","ureshisou","looks happy","خوش نظر آتے ہیں","خوش نظر اچن ٿا","I-Adj"],"今度":["こんど","kondo","next time","اگلی بار","ايندڙ دفعي","Noun"],"ディズニーランド":["でぃずにーらんど","dizuniirando","Disneyland","ڈزنی لینڈ","ڊزني لينڊ","Katakana"],"んです":["んです","ndesu","explanation / reason","دراصل / بات یہ ہے","دراصل / ڳالهه اها آهي","Grammar"],"どうして":["どうして","doushite","why","کیوں","ڇو","Adverb"],"急いで":["いそいで","isoide","hurrying","جلدی کر رہے","تڪڙ ڪري رهيا","Verb"],"1時":["いちじ","ichiji","1 o'clock","1 بجے","1 وڳي","Noun"],"乗らないといけない":["のらないといけない","noranaitoikenai","must get on / catch","پکڑنی ہی ہوگی","چڙهڻو ئي پوندو","Verb"],"プレゼン":["ぷれぜん","purezen","presentation","پریزنٹیشن","پريزنٽيشن","Katakana"],"はい、":["はい","hai","yes","جی ہاں","جي ها","Expression"],"用事":["ようじ","youji","errand / business","کام","ڪم","Noun"],"いっぱい":["いっぱい","ippai","full","بھرا ہوا","ڀريل","Na-Adj"],"他":["ほか","hoka","other / another","دوسرا","ٻيو","Noun"],"ところ":["ところ","tokoro","just about to / in the middle of / just did","والا / دوران / ابھی","وارو / دوران / هاڻي","Grammar"],"食べよう":["たべよう","tabeyou","let's eat / plan to eat","کھاؤں","کائڻ جو ارادو","Verb"],"思います":["おもいます","omoimasu","think","سوچتا ہوں","سمجهان ٿو","Verb"],"傘":["かさ","kasa","umbrella, parasol","چھتری","ڇٽي","Word"],"持ってくる":["もってくる","mottekuru","to bring","لانا","آڻڻ","Verb"],"忘れた":["わすれた","wasureta","forgot","بھول گیا","وساري ويٺو","Verb"],"買おう":["かおう","kaou","intend to buy","خریدنے کا ارادہ","خريد ڪرڻ جو ارادو","Verb"],"ずっと":["ずっと","zutto","the whole time, from start to finish","مسلسل، سارا وقت","سڄو وقت، مسلسل","Word"],"留学しよう":["りゅうがくしよう","ryuugakushiyou","intend to study abroad","بیرون ملک تعلیم کا ارادہ","ٻاهر پڙهڻ جو ارادو","Verb"],"思っています":["おもっています","omotteimasu","am thinking","سوچ رہا ہوں","سوچي رهيو آهيان","Verb"],"長い":["ながい","nagai","long","لمبا","ڊگهو","I-Adj"],"お金":["おかね","okane","money","پیسے","پئسا","Noun"],"貯めている":["ためている","tameteiru","am saving","بچت کر رہا ہوں","بچت ڪري رهيو آهيان","Verb"],"自分":["じぶん","jibun","oneself","خود / اپنا","پاڻ / پنهنجو","Pronoun"],"作ろう":["つくろう","tsukurou","intend to make","بنانے کا ارادہ","ٺاهڻ جو ارادو","Verb"],"今年":["ことし","kotoshi","this year","اس سال","هن سال","Word"],"もっと":["もっと","motto","more","زیادہ","وڌيڪ","Adverb"],"勉強しよう":["べんきょうしよう","benkyoushiyou","intend to study","پڑھنے کا ارادہ","پڙهڻ جو ارادو","Verb"],"ジム":["じむ","jimu","gym","جم","جم","Katakana"],"通おう":["かよおう","kayoou","plan to attend/commute","جانے کا ارادہ","وڃڻ جو ارادو","Verb"],"一人で":["ひとりで","hitoride","alone","اکیلے","اڪيلو","Adverb"],"出ようとしたとき":["でようとしたとき","deyoutoshitatoki","when about to leave","نکلنے ہی والا تھا کہ","نڪرڻ وارو هو ته","Verb"],"降り始めました":["ふりはじめました","furihajimemashita","started falling","برسنا شروع ہوئی","وسڻ شروع ٿي","Verb"],"犬":["いぬ","inu","dog","کتا","ڪتو","Word"],"ボール":["ぼーる","booru","ball","گیند","بال، گولي","Word"],"取ろう":["とろう","torou","trying to get/catch","پکڑنے کی کوشش","پڪڙڻ جي ڪوشش","Verb"],"歩こう":["あるこう","arukou","trying to walk","چلنے کی کوشش","هلڻ جي ڪوشش","Verb"],"シャワー":["しゃわー","shawaa","shower","شاور / نہانا","شاور / وهنجڻ","Katakana"],"浴びようとしたとき":["あびようとしたとき","abiyoutoshitatoki","when about to take (a shower)","نہانے ہی والا تھا کہ","وهنجڻ وارو هو ته","Verb"],"鳴りました":["なりました","narimashita","rang","بجا","وڳو","Verb"],"開けよう":["あけよう","akeyou","tried to open","کھولنے کی کوشش","کولڻ جي ڪوشش","Verb"],"しました":["しました","shimashita","did / tried","کیا","ڪيو","Verb"],"開きませんでした":["あきませんでした","akimasendeshita","did not open","نہیں کھلی","نه کلي","Verb"],"静か":["しずか","shizuka","quiet","پرسکون","خاموش","Na-Adj"],"だし":["だし","dashi","and (listing reasons)","اور / اس لیے بھی","۽ / ڇاڪاڻ ته","Grammar"],"安全":["あんぜん","anzen","safety, security","حفاظت، سلامتی","حفاظت، سلامتي","Word"],"し":["し","shi","and / besides (listing reasons)","اور / اس کے علاوہ","۽ / ان کان علاوه","Grammar"],"親切":["しんせつ","shinsetsu","kind, friendly","مہربان، نیک","مهربان، خيرخواه","Word"],"出かけましょう":["でかけましょう","dekakemashou","let's go out","آئیں باہر چلیں","اچو ته ٻاهر هلون","Verb"],"近い":["ちかい","chikai","near, close","قریب، نزدیک","ويجهو، قريب","Word"],"ダンス":["だんす","dansu","dance","رقص / ڈانس","ناچ / ڊانس","Katakana"],"眠い":["ねむい","nemui","sleepy","نیند آنا","ننڊاڪڙو","I-Adj"],"寝ます":["ねます","nemasu","sleep","سوتا ہوں","سمهان ٿو","Verb"],"生まれた":["うまれた","umareta","was born","پیدا ہوا","پيدا ٿيو","Verb"],"ばかり":["ばかり","bakari","only / just did","صرف / ابھی ابھی","صرف / اڃا هاڻي","Grammar"],"応募":["おうぼ","oubo","application","درخواست","درخواست","Noun"],"返事":["へんじ","henji","reply / response","جواب","جواب","Noun"],"もらっていません":["もらっていません","moratteimasen","have not received","نہیں ملا","نه مليو آهي","Verb"],"ペンキ":["ぺんき","penki","paint","پینٹ / رنگ","پينٽ / رنگ","Katakana"],"塗った":["ぬった","nutta","painted","پینٹ کیا","رنگ ڪيو","Verb"],"触らないでください":["さわらないでください","sawaranaidekudasai","please don't touch","مت چھوئیں","هٿ نه لڳايو","Verb"],"ご飯":["ごはん","gohan","cooked rice, meal","پکے ہوئے چاول، کھانا","رڌل چانور، ماني","Word"],"食べた":["たべた","tabeta","ate","کھایا","کاڌو","Verb"],"さっき":["さっき","sakki","a little while ago","تھوڑی دیر پہلے","ٿوري دير اڳ","Adverb"],"帰った":["かえった","kaetta","returned home","واپس آیا","واپس آيو","Verb"],"社員":["しゃいん","shain","company employee","ملازم","ملازم","Noun"],"ミス":["みす","misu","mistake","غلطی","غلطي","Katakana"],"怖がっています":["こわがっています","kowagatteimasu","is afraid of","ڈرتا ہے","ڊڄي ٿو","Verb"],"ほしがっています":["ほしがっています","hoshigatteimasu","wants (3rd person)","چاہتا ہے","گهرندو آهي","Verb"],"参加したがっています":["さんかしたくがっています","sankashitakugatteimasu","wants to participate","شرکت کرنا چاہتی ہے","شرڪت ڪرڻ چاهي ٿي","Verb"],"留守番":["るすばん","rusuban","house-sitting","گھر کی رکھوالی","گهر جي سنڀال","Noun"],"嫌がっています":["いやがっています","iyagatteimasu","dislikes / is reluctant","ناپسند کرتا ہے","ناپسند ڪري ٿو","Verb"],"出たがっています":["でたがっています","detagatteimasu","wants to go out","باہر جانا چاہتا ہے","ٻاهر وڃڻ چاهي ٿو","Verb"],"小さな":["ちいさな","chiisana","little / small","چھوٹا","ننڍڙو","Pre-Noun"],"寂しがっています":["さびしがっています","sabishigatteimasu","feels lonely","تنہائی محسوس کر رہا ہے","اڪيلائي محسوس ڪري ٿو","Verb"],"人口":["じんこう","jinkou","population","آبادی","آبادي","Noun"],"減っていきます":["へっていきます","hetteikimasu","is decreasing","کم ہو رہی ہے","گهٽجي رهي آهي","Verb"],"どんどん":["どんどん","dondon","steadily / rapidly","تیزی سے / لگاتار","تيزي سان / لاڳيتو","Adverb"],"進化":["しんか","shinka","evolution / progress","ترقی / ارتقا","ترقي / ارتقا","Noun"],"いきます":["いきます","ikimasu","go","جاتا ہے","وڃي ٿو","Verb"],"方":["かた","kata","way / method","طریقہ","طريقو","Noun"],"歩いていきました":["あるいていきました","aruiteikimashita","walked away","چلتا چلا گیا","هلندو ويو","Verb"],"成長":["せいちょう","seichou","growth","نشوونما / ترقی","واڌ ويجهه / ترقي","Noun"],"続ければ":["つづければ","tsuzukereba","if continue","جاری رکھیں تو","جاري رکجي ته","Verb"],"少しずつ":["すこしずつ","sukoshizutsu","little by little","آہستہ آہستہ","ٿورو ٿورو ڪري","Adverb"],"なっていきます":["なっていきます","natteikimasu","will become","ہوتا جائے گا","ٿيندو ويندو","Verb"],"言わずに":["いわずに","iwazuni","without saying","بغیر کچھ کہے","ڪجهه چوڻ بنا","Verb"],"出ていきました":["でていきました","deteikimashita","went out / left","باہر چلا گیا","ٻاهر نڪري ويو","Verb"],"観光客":["かんこうきゃく","kankoukyaku","tourists","سیاح","سياح","Noun"],"増えてきました":["ふえてきました","fuetekimashita","have been increasing","بڑھتے آ رہے ہیں","وڌندا آيا آهن","Verb"],"お腹":["おなか","onaka","stomach","پیٹ","پيٽ","Noun"],"すいてきました":["すいてきました","suitekimashita","gotten hungry","بھوک لگ آئی ہے","بک لڳي آئي آهي","Verb"],"鳥":["とり","tori","bird, poultry","پرندہ","پکي","Word"],"こちら":["こちら","kochira","this way / here","ادھر / یہاں","هيڏانهن","Pronoun"],"飛んできました":["とんできました","tondekimashita","flew toward here","اڑ کر آیا","اڏامي آيو","Verb"],"分かってきました":["わかってきました","wakattekimashita","have come to understand","سمجھ آنے لگی ہے","سمجهه ۾ اچڻ لڳي آهي","Verb"],"降ってきました":["ふってきました","futtekimashita","started raining toward us","بارش شروع ہو گئی ہے","برسات شروع ٿي وئي آهي","Verb"],"入ってきました":["はいってきました","haittekimashita","came into","اندر آیا","اندر آيو","Verb"],"式":["しき","shiki","ceremony","تقریب","تقريب","Noun"],"ところです":["ところです","tokorodesu","just about to / in the middle of / just did","عین وقت پر","عين وقت تي","Grammar"],"警察":["けいさつ","keisatsu","police","پولیس","پوليس","Noun"],"事故":["じこ","jiko","accident","حادثہ","حادثو","Noun"],"原因":["げんいん","genin","cause / reason","وجہ","سبب","Noun"],"調べている":["しらべている","shirabeteiru","investigating","تحقیق کر رہی ہے","تحقيق ڪري رهي آهي","Verb"],"申込書":["もうしこみしょ","moushikomisho","application form","درخواست فارم","درخواست فارم","Noun"],"提出した":["ていしゅつした","teishutsushita","submitted","جمع کروا دیا","جمع ڪرايو","Verb"],"母":["はは","haha","(speaker's) mother","والدہ (اپنی)","والده (پنهنجي)","Word"],"晩":["ばん","ban","evening","شام","شام","Noun"],"作っているところです":["つくっているところです","tsukutteirutokorodesu","is right in the middle of making","ابھی بنا رہی ہیں","هن وقت ٺاهي رهي آهي","Verb"],"着いた":["ついた","tsuita","arrived","پہنچ گیا","پهچي ويو","Verb"],"アパート":["あぱーと","apaato","apartment","اپارٹمنٹ","اپارٽمينٽ","Katakana"],"なかなか":["なかなか","nakanaka","not easily / quite","آسانی سے نہیں","آساني سان نه","Adverb"],"見つかりません":["みつかりません","mitsukarimasen","cannot be found","نہیں مل رہا","نٿو ملي","Verb"],"風邪":["かぜ","kaze","a cold (illness)","نزلہ / زکام","زڪام / ٿڌ","Noun"],"治りません":["なおりません","naorimasen","does not get better","ٹھیک نہیں ہو رہا","ٺيڪ نٿو ٿئي","Verb"],"薬":["くすり","kusuri","medicine","دوا","دوا","Noun"],"効きません":["ききません","kikimasen","is not effective","اثر نہیں کر رہی","اثر نٿي ڪري","Verb"],"覚えられません":["おぼえられません","oboeraremasen","cannot memorize","یاد نہیں کر سکتا","ياد نٿو ڪري سگهي","Verb"],"届きません":["とどきません","todokimasen","does not arrive","نہیں پہنچ رہا","نٿو پهچي","Verb"],"電池":["でんち","denchi","battery","بیٹری","بيٽري","Noun"],"切れた":["きれた","kireta","ran out / died","ختم ہو گئی","ختم ٿي وئي","Verb"],"止まりました":["とまりました","tomarimashita","stopped","رک گئی","رڪجي وئي","Verb"],"狭い":["せまい","semai","narrow","تنگ","تنگ","I-Adj"],"通れません":["とおれません","tooremasen","cannot pass through","نہیں گزر سکتی","نٿي گذري سگهي","Verb"],"美術館":["びじゅつかん","bijutsukan","art museum","آرٹ میوزیم","آرٽ ميوزيم","Noun"],"閉まっている":["しまっている","shimatteiru","is closed","بند ہے","بند آهي","Verb"],"中":["なか","naka","inside","اندر","اندر","Noun"],"入れません":["はいれません","hairemasen","cannot enter","اندر نہیں جا سکتا","اندر نٿو وڃي سگهي","Verb"],"大雪":["おおゆき","ooyuki","heavy snow","بھاری برفباری","سخت برفباري","Noun"],"配達":["はいたつ","haitatsu","delivery","ترسیل","پهچائڻ، ترسيل","Word"],"遅れた":["おくれた","okureta","was delayed","تاخیر ہوئی","دير ٿي","Verb"],"連絡しました":["れんらくしました","renrakushimashita","contacted","رابطہ کیا","رابطو ڪيو","Verb"],"壊れやすい":["こわれやすい","kowareyasui","fragile / easy to break","ٹوٹنے کا خطرہ","ٽٽڻ جهڙو","I-Adj"],"丁寧":["ていねい","teinei","polite, courteous, careful","شائستہ، محتاط","ادب سان / ڌيان سان","Word"],"運んでください":["はこんでください","hakondekudasai","please carry","لے جائیں","کڻي هلو","Verb"],"建物":["たてもの","tatemono","building","عمارت","عمارت","Noun"],"工事中":["こうじちゅう","koujichuu","under construction","زیر تعمیر","تعمير هيٺ","Noun"],"裏口":["うらぐち","uraguchi","back door","پچھلا دروازہ","پٺيون دروازو","Noun"],"使って":["つかって","tsukatte","use (te-form)","استعمال کر کے","استعمال ڪري","Verb"],"海外":["かいがい","kaigai","overseas / abroad","بیرون ملک","پرڏيهه","Noun"],"生活する":["せいかつする","seikatsusuru","to live","رہنا","رهڻ","Verb"],"とき":["とき","toki","when / time","جب / وقت","جڏهن / وقت","Grammar"],"一番":["いちばん","ichiban","most / number one","سب سے زیادہ","سڀ کان وڌيڪ","Adverb"],"難しい":["むずかしい","muzukashii","difficult","مشکل","ڏکيو","I-Adj"],"違う":["ちがう","chigau","different","مختلف","مختلف","Verb"],"慣れる":["なれる","nareru","to get used to","عادی ہونا","عادي ٿيڻ","Verb"],"チーム":["ちーむ","chiimu","team","ٹیم","ٽيم","Katakana"],"大切":["たいせつ","taisetsu","important","اہم","اهم","Na-Adj"],"しっかり":["しっかり","shikkari","firmly / properly","اچھی طرح / مضبوطی سے","سٺي نموني / مضبوطي سان","Adverb"],"コミュニケーション":["こみゅにけーしょん","komyunikeeshon","communication","بات چیت / رابطہ","ڳالهه ٻولهه / رابطو","Katakana"],"取ること":["とること","torukoto","taking","لینا","وٺڻ","Verb"],"でなければ":["でなければ","denakereba","unless / if not","اگر نہ ہو","جيڪڏهن نه هجي","Grammar"],"割引":["わりびき","waribiki","discount","رعایت / ڈسکاؤنٹ","رعايت / رڪاوٽ","Noun"],"利用できません":["りようできません","riyoudekimasen","cannot use","استعمال نہیں کر سکتے","استعمال نٿو ڪري سگهجي","Verb"],"十分":["じゅうぶん","juubun","enough, plenty","کافی، وافر","ڪافي، گهڻو","Word"],"睡眠":["すいみん","suimin","sleep","نیند","ننڊ","Noun"],"取れば":["とれば","toreba","if get/take","اگر لیں تو","جيڪڏهن وٺجي ته","Verb"],"仕事で":["しごとで","shigotode","at work / in work","کام میں","ڪم ۾","Noun"],"集中できる":["しゅうちゅうできる","shuuchuudekiru","can concentrate","توجہ دے سکتا ہے","توجهه ڏئي سگهي ٿو","Verb"],"なります":["なります","narimasu","become","ہو جاتا ہے","ٿي وڃي ٿو","Verb"],"金曜日":["きんようび","kinyoubi","Friday","جمعہ","جمعو","Word"],"提出":["ていしゅつ","teishutsu","submission","جمع کرانا","جمع ڪرائڻ","Noun"],"しなければ":["しなければ","shinakereba","unless do / if don't do","اگر نہ کریں","جيڪڏهن نه ڪجي","Verb"],"参加できません":["さんかできません","sankadekimasen","cannot participate","شرکت نہیں کر سکتے","شرڪت نٿا ڪري سگهو","Verb"],"なれば":["なれば","nareba","if it becomes","اگر ہو جائے","جيڪڏهن ٿئي","Verb"],"咲きます":["さきます","sakimasu","bloom","کھلتے ہیں","ٽڙن ٿا","Verb"],"大学生":["だいがくせい","daigakusei","university student","یونیورسٹی کے طالب علم","يونيورسٽي شاگرد","Noun"],"最近":["さいきん","saikin","recently","حال ہی میں","تازو","Noun"],"コンビニ":["こんびに","konbini","convenience store","سہولت اسٹور","سپر اسٽور","Katakana"],"食べ物":["たべもの","tabemono","food","کھانا","کاڌو","Noun"],"食べています":["たべています","tabeteimasu","am eating","کھا رہا ہوں","کائي رهيو آهيان","Verb"],"甘い":["あまい","amai","sweet","میٹھا","مٺو","I-Adj"],"食べないでください":["たべないでください","tabenaidekudasai","please don't eat","مت کھائیں","نه کائو","Verb"],"文句":["もんく","monku","complaint","شکایت","شڪايت","Noun"],"言って":["いって","itte","saying","کہتا","چئي","Verb"],"工事":["こうじ","kouji","construction work","تعمیراتی کام","تعميراتي ڪم","Noun"],"今月":["こんげつ","kongetsu","this month","اس مہینے","هن مهيني","Noun"],"終わり":["おわり","owari","end","اختتام","آخر","Noun"],"続きます":["つづきます","tsuzukimasu","continues","جاری رہے گا","جاري رهندو","Verb"],"必要":["ひつよう","hitsuyou","need, necessity","ضرورت","ضرورت","Word"],"展示会":["てんじかい","tenjikai","exhibition","نمائش","نمائش","Noun"],"次":["つぎ","tsugi","next","اگلا","ايندڙ","Word"],"日曜日":["にちようび","nichiyoubi","Sunday","اتوار","آچر","Word"],"開かれます":["ひらかれます","hirakaremasu","is held","منعقد کی جائے گی","منعقد ڪئي ويندي","Verb"],"担当者":["たんとうしゃ","tantousha","person in charge","ذمہ دار شخص","ذميوار شخص","Noun"],"連絡してください":["れんらくしてください","renrakushitekudasai","please contact","رابطہ کریں","رابطو ڪريو","Verb"],"午後3時":["ごごさんじ","gogosanji","3 PM","دوپہر 3 بجے","منجهند 3 وڳي","Noun"],"コート":["こーと","kooto","coat","کوٹ","ڪوٽ","Katakana"],"着た":["きた","kita","wore","پہنا","پاتو","Verb"],"まま":["まま","mama","as is / remaining","اسی حالت میں","ساڳي حالت ۾","Grammar"],"待合室":["まちあいしつ","machiaishitsu","waiting room","انتظار گاہ","انتظار گاهه","Noun"],"待ちました":["まちました","machimashita","waited","انتظار کیا","انتظار ڪيو","Verb"],"持たない":["もたない","motanai","without carrying","بغیر لیے","کڻڻ بنا","Verb"],"開けた":["あけた","aketa","left open","کھلا چھوڑا","کليل ڇڏيو","Verb"],"食べないまま":["たべないまま","tabenaimama","without eating","کھائے بغیر","کائڻ بنا","Verb"],"寝ました":["ねました","nemashita","slept / went to bed","سو گیا","سمهي پيو","Verb"],"気持ち":["きもち","kimochi","feeling (about something, emotion)","احساس، جذبہ","احساس / طبيعت","Word"],"昔":["むかし","mukashi","the past / old days","پرانا وقت","پراڻو وقت","Noun"],"天気予報":["てんきよほう","tenkiyohou","weather forecast","موسم کی پیشگوئی","موسم جي اڳڪٿي","Noun"],"確認する":["かくにんする","kakuninsuru","to confirm / check","تصدیق کرنا","تصديق ڪرڻ","Verb"],"毎晩":["まいばん","maiban","every night","ہر رات","هر رات","Adverb"],"とる":["とる","toru","to take / get","لینا","وٺڻ","Verb"],"同じ":["おなじ","onaji","same, identical","ایک جیسا","هڪ جهڙو","Word"],"間違い":["まちがい","machigai","mistake","غلطی","غلطي","Noun"],"繰り返さない":["くりかえさない","kurikaesanai","not repeat","نہ دہرانا","نه دهرائڻ","Verb"],"毎朝":["まいあさ","maiasa","every morning","ہر صبح","هر صبح","Word"],"忘れない":["わすれない","wasurenai","not forget","نہ بھولنا","نه وسارڻ","Verb"],"疲れた":["つかれた","tsukareta","got tired","تھک گیا","ٿڪجي پيو","Verb"],"同僚":["どうりょう","douryou","colleague","ساتھی ملازم","ساٿي ملازم","Noun"],"取れる":["とれる","toreru","can take / communicate","رابطہ ہو پانا","ٿي سگهڻ","Verb"],"なりました":["なりました","narimashita","became","ہو گیا","ٿي ويو","Verb"],"心配":["しんぱい","shinpai","anxiety, worry, assistance","تشویش، فکر","فڪر، پريشاني","Word"],"理由":["りゆう","riyuu","reason","وجہ","سبب","Noun"],"はっきり":["はっきり","hakkiri","clearly","واضح طور پر","واضح طور تي","Adverb"],"説明できるよう":["せつめいできるよう","setsumeidekiruyou","be able to explain","وضاحت کر سکیں","وضاحت ڪري سگهجي","Verb"],"決める":["きめる","kimeru","to decide","فیصلہ کرنا","فيصلو ڪرڻ","Verb"],"情報":["じょうほう","jouhou","information","معلومات","معلومات","Noun"],"比べない":["くらべない","kurabenai","not compare","موازنہ نہ کرنا","ڀيٽ نه ڪرڻ","Verb"],"届く":["とどく","todoku","reach, be delivered","پہنچنا","پهچڻ","Word"],"環境":["かんきょう","kankyou","environment","ماحول","ماحول","Noun"],"進路":["しんろ","shinro","career path / future course","مستقبل کا راستہ","مستقبل جو رستو","Noun"],"について":["について","nitsuite","about / concerning","کے بارے میں","جي باري ۾","Grammar"],"悩んでいる":["なやんでいる","nayandeiru","is worried / troubled","پریشان ہیں","پريشان آهيو","Verb"],"相談する":["そうだんする","soudansuru","to consult","مشورہ کرنا","صلاح ڪرڻ","Verb"],"なる":["なる","naru","become","بننا / ہونا","بڻجڻ / ٿيڻ","Verb"],"引っ越そう":["ひっこそう","hikkosou","thinking of moving","نقل مکانی کا سوچنا","لڏپلاڻ جو سوچڻ","Verb"],"思っている":["おもっている","omotteiru","thinking of","سوچ رہے ہیں","سوچي رهيا آهيو","Verb"],"いくつかの":["いくつかの","ikutsukano","several / a few","کئی / چند","ڪيترائي / ڪجهه","Pronoun"],"地域":["ちいき","chiiki","area / region","علاقہ","علائقو","Noun"],"比べる":["くらべる","kuraberu","to compare","موازنہ کرنا","ڀيٽ ڪرڻ","Verb"],"問題":["もんだい","mondai","problem / question","مسئلہ / سوال","مسئلو / سوال","Noun"],"解決する":["かいけつする","kaiketsusuru","to be solved","حل ہو جائے","حل ٿي وڃي","Verb"],"メモ":["めも","memo","memo","نوٹ، میمو","نوٽ، ميمو","Word"],"取って":["とって","totte","taking (notes)","لے کر","وٺي","Verb"],"意見":["いけん","iken","opinion","رائے","راءِ","Noun"],"練習しています":["れんしゅうしています","renshuushiteimasu","am practicing","مشق کر رہا ہوں","مشق ڪري رهيو آهيان","Verb"],"お知らせ":["おしらせ","oshirase","notice / announcement","اطلاع","اطلاع","Noun"],"聞こえる":["きこえる","kikoeru","can be heard","سنائی دے","ٻڌڻ ۾ اچي","Verb"],"音量":["おんりょう","onryou","volume (sound)","آواز کا والیوم","آواز جو واليوم","Noun"],"調整しました":["ちょうせいしました","chouseishimashita","adjusted","ترتیب دی","ايڊجسٽ ڪيو","Verb"],"途中":["とちゅう","tochuu","on the way","راستے میں","رستي ۾","Noun"],"迷わない":["まよわない","mayowanai","not get lost","راستہ نہ بھولیں","رستو نه ڀلجن","Verb"],"行き方":["いきかた","ikikata","how to get there","جانے کا طریقہ","وڃڻ جو طريقو","Noun"],"メモしました":["めもししました","memoshishimashita","took notes","نوٹ کر لیا","نوٽ ڪري ورتو","Verb"],"字幕":["じまく","jimaku","subtitles","سب ٹائٹلز","سب ٽائيٽلز","Noun"],"なし":["なし","nashi","without","بغیر","بنا","Noun"],"会話":["かいわ","kaiwa","conversation","گفتگو","ڳالهه ٻولهه","Noun"],"理解できる":["りかいできる","rikaidekiru","can understand","سمجھ سکوں","سمجهي سگهان","Verb"],"リスニング":["りすにんぐ","risuningu","listening","سننے کی مہارت","ٻڌڻ جي مهارت","Katakana"],"力":["りょく","ryoku","ability / power","صلاحیت","صلاحيت","Noun"],"伸ばそう":["のばそう","nobasou","try to improve","بڑھانے کی کوشش","وڌائڻ جي ڪوشش","Verb"],"間違えない":["まちがえない","machigaenai","not make a mistake","غلطی نہ کرنا","غلطي نه ڪرڻ","Verb"],"コーチ":["こーち","koochi","coach","کوچ","ڪوچ","Katakana"],"周り":["まわり","mawari","around / surroundings","ارد گرد","چوڌاري","Noun"],"走らされました":["はしらされました","hashirasaremashita","was made to run","دوڑایا گیا","ڊوڙايو ويو","Verb"],"兄":["あに","ani","older brother","بڑا بھائی","وڏو ڀاءُ","Noun"],"重い":["おもい","omoi","heavy","بھاری","ڳرو","I-Adj"],"持たせられました":["もたせられました","motaseraremashita","was made to carry","اٹھوایا گیا","کڻايو ويو","Verb"],"待たされました":["またされました","matasaremashita","was made to wait","انتظار کروایا گیا","انتظار ڪرايو ويو","Verb"],"作文":["さくぶん","sakubun","essay / composition","مضمون","مضمون","Noun"],"書かせられました":["かかせられました","kakaseraremashita","was made to write","لکھوایا گیا","لکرايو ويو","Verb"],"参加させられました":["さんかさせられました","sankasaseraremashita","was made to attend","شامل کروایا گیا","شامل ڪرايو ويو","Verb"],"昼ご飯代":["ひるごはんだい","hirugohandai","lunch money","دوپہر کے کھانے کے پیسے","منجهند جي ماني جا پئسا","Noun"],"払わせられました":["はらわせられました","harawaseraremashita","was made to pay","ادا کروایا گیا","ادا ڪرايو ويو","Verb"],"内容":["ないよう","naiyou","content / details","تفصیل","تفصيل","Noun"],"間違える":["まちがえる","machigaeru","make a mistake","غلطی کرنا","غلطي ڪرڻ","Verb"],"かもしれません":["かもしれません","kamoshiremasen","might / may (polite)","ہو سکتا ہے","ٿي سگهي ٿو","Grammar"],"季節":["きせつ","kisetsu","season","موسم","موسم","Noun"],"変わると":["かわると","kawaruto","when changes","بدلتا ہے تو","مٽجي ٿو ته","Verb"],"崩します":["くずします","kuzushimasu","spoil / fall ill","خراب ہو جاتی ہے","خراب ٿي وڃي ٿي","Verb"],"封筒":["ふうとう","fuutou","envelope","لفافہ","لفافو","Noun"],"開けると":["あけると","akeruto","when opening","کھولتے ہی","کولڻ سان ئي","Verb"],"友人":["ゆうじん","yuujin","friend","دوست","دوست","Noun"],"手紙":["てがみ","tegami","letter","خط، چٹھی","خط","Word"],"入っていました":["はいっていました","haitteimashita","was inside","اندر تھا","اندر هو","Verb"],"角":["かど","kado","corner","کونا / موڑ","ڪنڊ / موڙ","Noun"],"右":["みぎ","migi","right (direction)","دائیں","ساڄي","Noun"],"曲がると":["まがると","magaruto","when turning","مڑنے پر","موڙڻ تي","Verb"],"見えます":["みえます","miemasu","can see / is visible","نظر آتا ہے","نظر اچي ٿو","Verb"],"なりません":["なりません","narimasen","does not become","نہیں بنتا","نٿو بڻجي","Verb"],"スタッフ":["すたっふ","sutaffu","staff","عملہ / اسٹاف","عملو / اسٽاف","Katakana"],"施設":["しせつ","shisetsu","facility / facilities","سہولیات","سهولتون","Noun"],"使い方":["つかいかた","tsukaikata","how to use","استعمال کا طریقہ","استعمال جو طريقو","Noun"],"説明してもらいました":["せつめいしてもらいました","setsumeishitemoraimashita","had someone explain","وضاحت کروائی","وضاحت ڪرائي","Verb"],"留守":["るす","rusu","absence / away","غیر حاضری","غير حاضري","Noun"],"隣":["となり","tonari","neighboring house, next seat","پڑوسی، ساتھ والا","پاڙيسري، ڀر وارو","Word"],"植物":["しょくぶつ","shokubutsu","plants","پودے","ٻوٽا","Noun"],"世話をしてくれました":["せわをしてくれました","sewawoshitekuremashita","took care of","دیکھ بھال کی","سار سنڀال ڪئي","Verb"],"降っていたので":["ふっていたので","futteitanode","because it was raining","بارش ہونے کی وجہ سے","برسات پوڻ سبب","Verb"],"貸してあげました":["かしてあげました","kashiteagemashita","lent (to someone)","ادھار دی","اڌار ڏني","Verb"],"契約":["けいやく","keiyaku","contract","معاہدہ","معاهدو","Noun"],"確認してもらいました":["かくにんしてもらいました","kakuninshitemoraimashita","had someone check","چیک کروایا","چيڪ ڪرايو","Verb"],"直してもらいました":["なおしてもらいました","naoshitemoraimashita","had someone correct/fix","درست کروایا","درست ڪرايو","Verb"],"迎えに来てくれました":["むかえにきてくれました","mukaenikitekuremashita","came to pick me up","لینے آیا","وٺڻ آيو","Verb"],"探す":["さがす","sagasu","to search for","تلاش کرنا","ڳولڻ","Verb"],"手伝ってあげました":["てつだってあげました","tetsudatteagemashita","helped","مدد کی","مدد ڪئي","Verb"],"ご予約":["ごよやく","goyoyaku","reservation (polite)","بکنگ / ریزرویشن","بڪنگ / رزرويشن","Noun"],"お調べします":["おしらべします","oshirabeshimasu","will check for you (humble)","چیک کروں گا","چيڪ ڪندس","Verb"],"入り口":["いりぐち","iriguchi","entrance","داخلی دروازہ","داخلي دروازو","Noun"],"スーツケース":["すーつけーす","suutsukeesu","suitcase","سوٹ کیس","سوٽ ڪيس","Katakana"],"お運びします":["おはこびします","ohakobishimasu","will carry for you (humble)","اٹھا کر لے جاؤں گا","کڻي هلندس","Verb"],"ご案内します":["ごあんないします","goannaishimasu","I will guide / show you","میں رہنمائی کروں گا","آئون رهنمائي ڪندس","Verb"],"お見せします":["おみせします","omiseshimasu","will show you (humble)","دکھاؤں گا","ڏيکاريندس","Verb"],"お迎えします":["おむかえします","omukaeshimasu","will pick you up (humble)","استقبال کروں گا","آجيان ڪندس","Verb"],"ご説明します":["ごせつめいします","gosetsumeishimasu","I will explain (polite)","میں وضاحت کروں گا","آئون وضاحت ڪندس","Verb"],"窓側":["まどがわ","madogawa","window side","کھڑکی کی طرف","دري واري پاسي","Noun"],"席":["せき","seki","seat","نشست","سيٽ","Noun"],"お取り":["おとり","otori","reserve / take (humble)","بک کرنا","بڪ ڪرڻ","Verb"]};
 	var EXERCISE_BANK_KEYS = Object.keys(EXERCISE_WORD_BANK).sort((a, b) => b.length - a.length);
 	var EXERCISE_PUNCT_SET = new Set(["。", "、", "？", "?", "！", "!", "・", "「", "」", "（", "）", "(", ")", " ", "　", "—", "-"]);
+	var EXERCISE_VOCAB_CONTENT_POS = new Set(["Noun", "Verb", "I-Adj", "Na-Adj", "Adverb", "Katakana", "Word"]);
+	var EXERCISE_VOCAB_DICT_MAP = {"これ":null,"そう":null,"いつ":null,"あと":null,"こと":null,"ほう":null,"なし":null,"他":null,"ところ":null,"ひとつ":null,"一つ":null,"いる":null,"います":null,"いました":null,"ある":null,"あります":null,"ありました":null,"ありません":null,"あった":null,"しまい":null,"しまいました":null,"みた":null,"みてください":null,"ください":null,"おいてください":null,"いただけませんか":null,"する":null,"します":null,"した":null,"しない":null,"しません":null,"したら":null,"して":null,"したい":null,"してください":null,"なる":null,"なります":null,"なりました":null,"なれば":null,"なりません":null,"なった":null,"なったら":null,"なっていきます":null,"どこか":null,"どこ":null,"ここ":null,"こっち":null,"何か":null,"何":null,"いくつかの":null,"どの":null,"どのくらい":null,"どう":null,"どうして":null,"彼":null,"かれ":null,"彼女":null,"彼ら":null,"かれら":null,"私":null,"わたし":null,"わたしたち":null,"自分":null,"みんな":null,"いきます":null,"もう":null,"あとで":null,"仕事で":["仕事","しごと","shigoto","work / job","کام","ڪم"],"朝7時に":["朝7時","あさしちじ","asa shichiji","7 AM","صبح 7 بجے","صبح 7 وڳي"],"あなたの部屋":["部屋","へや","heya","room","کمرہ","ڪمرو"],"一日から十日まで":["一日〜十日","ついたち〜とおか","tsuitachi ~ tooka","1st to 10th of month","یکم سے دس تاریخ","پهرين کان ڏهين تاريخ"],"遠くまで":["遠い","とおい","tooi","far","دور","پري"],"何回も":["何回","なんかい","nankai","how many times","کتنی بار","ڪيترا ڀيرا"],"一人で":["一人","ひとり","hitori","alone / one person","اکیلا","اڪيلو"],"小さな":["小さい","ちいさい","chiisai","small","چھوٹا","ننڍو"],"かんたんな":["かんたん","かんたん","kantan","simple / easy","آسان","آسان"],"暇だったら":["暇","ひま","hima","free / not busy","فارغ","واندو"],"暇そうです":["暇","ひま","hima","free / not busy","فارغ","واندو"],"暇なら":["暇","ひま","hima","free / not busy","فارغ","واندو"],"暗くて":["暗い","くらい","kurai","dark","اندھیرا","اونداهو"],"あま":["甘い","あまい","amai","sweet","میٹھا","مٺو"],"しょっぱく":["しょっぱい","しょっぱい","shoppai","salty","نمکین","کارو"],"すっぱすぎたので":["すっぱい","すっぱい","suppai","sour","کھٹا","کٽو"],"あたたかく":["あたたかい","あたたかい","atatakai","warm","گرم","گرم"],"みじかく":["みじかい","みじかい","mijikai","short","چھوٹا / مختصر","ننڍو / مختصر"],"ちいさく":["ちいさい","ちいさい","chiisai","small","چھوٹا","ننڍو"],"あかるく":["あかるい","あかるい","akarui","bright","روشن","روشن"],"おおきく":["おおきい","おおきい","ookii","big / loud","بڑا","وڏو"],"おそく":["おそい","おそい","osoi","late / slow","دیر / آہستہ","دير / آهستي"],"さむくて":["さむい","さむい","samui","cold","ٹھنڈا","ٿڌو"],"まずしくて":["まずしい","まずしい","mazushii","poor","غریب","غريب"],"とおくても":["とおい","とおい","tooi","far","دور","پري"],"うるさくて":["うるさい","うるさい","urusai","noisy / loud","شور والا","گوڙ وارو"],"わるくて":["わるい","わるい","warui","bad","خراب","خراب"],"忙しかったら":["忙しい","いそがしい","isogashii","busy","مصروف","مصروف"],"忙しそうです":["忙しい","いそがしい","isogashii","busy","مصروف","مصروف"],"おいしそうです":["おいしい","おいしい","oishii","delicious / tasty","مزیدار","مزيدار"],"難しくない":["難しい","むずかしい","muzukashii","difficult","مشکل","ڏکيو"],"速くない":["速い","はやい","hayai","fast","تیز","تيز"],"暑くない":["暑い","あつい","atsui","hot (weather)","گرم","گرم"],"広くない":["広い","ひろい","hiroi","spacious / wide","کشادہ","ويڪرو"],"おいしくない":["おいしい","おいしい","oishii","delicious / tasty","مزیدار","مزيدار"],"嬉しそう":["嬉しい","うれしい","ureshii","happy / glad","خوش","خوش"],"壊れやすい":["壊れる","こわれる","kowareru","to break","ٹوٹنا","ٽٽڻ"],"使い":["使う","つかう","tsukau","to use","استعمال کرنا","استعمال ڪرڻ"],"話し":["話す","はなす","hanasu","to speak / talk","بات کرنا","ڳالهائڻ"],"切り":["切る","きる","kiru","to cut / turn off","کاٹنا / بند کرنا","ڪٽڻ / بند ڪرڻ"],"書き":["書く","かく","kaku","to write","لکھنا","لکڻ"],"読み":["読む","よむ","yomu","to read","پڑھنا","پڙهڻ"],"覚え":["覚える","おぼえる","oboeru","to remember / memorize","یاد کرنا","ياد ڪرڻ"],"わかり":["わかる","わかる","wakaru","to understand","سمجھنا","سمجهڻ"],"運転し":["運転する","うんてんする","untensuru","to drive","گاڑی چلانا","گاڏي هلائڻ"],"持ち":["持つ","もつ","motsu","to hold / carry","پکڑنا / اٹھانا","جهلڻ / کڻڻ"],"押し":["押す","おす","osu","to push / press","دبانا","دٻائڻ"],"見え":["見える","みえる","mieru","to be visible","نظر آنا","نظر اچڻ"],"こわれている":["こわれる","こわれる","kowareru","to break","ٹوٹنا","ٽٽڻ"],"ついた":["つく","つく","tsuku","to arrive","پہنچنا","پهچڻ"],"うたい":["うたう","うたう","utau","to sing","گانا","ڳائڻ"],"わかりません":["わかる","わかる","wakaru","to understand","سمجھنا","سمجهڻ"],"入れ":["入れる","いれる","ireru","to put in","ڈالنا","وجهڻ"],"たべなかった":["たべる","たべる","taberu","to eat","کھانا","کائڻ"],"着てみます":["着る","きる","kiru","to wear","پہننا","پائڻ"],"作ってみました":["作る","つくる","tsukuru","to make / cook","بنانا","ٺاهڻ"],"書いて":["書く","かく","kaku","to write","لکھنا","لکڻ"],"のぼって":["のぼる","のぼる","noboru","to climb","چڑھنا","چڙهڻ"],"読んでみた":["読む","よむ","yomu","to read","پڑھنا","پڙهڻ"],"歌って":["歌う","うたう","utau","to sing","گانا","ڳائڻ"],"すわって":["すわる","すわる","suwaru","to sit","بیٹھنا","ويهڻ"],"買いました":["買う","かう","kau","to buy","خریدنا","خريد ڪرڻ"],"行き":["行く","いく","iku","to go","جانا","وڃڻ"],"働いています":["働く","はたらく","hataraku","to work","کام کرنا","ڪم ڪرڻ"],"勉強しています":["勉強する","べんきょうする","benkyousuru","to study","پڑھنا / مطالعہ کرنا","پڙهڻ / مطالعو ڪرڻ"],"来てください":["来る","くる","kuru","to come","آنا","اچڻ"],"やってしまいました":["やる","やる","yaru","to do","کرنا","ڪرڻ"],"こわして":["こわす","こわす","kowasu","to break","توڑنا","ڀڃڻ"],"なくして":["なくす","なくす","nakusu","to lose","کھو دینا","وڃائڻ"],"落として":["落とす","おとす","otosu","to drop","گرانا","ڪيرائڻ"],"食べて":["食べる","たべる","taberu","to eat","کھانا","کائڻ"],"わすれて":["わすれる","わすれる","wasureru","to forget","بھولنا","وسارڻ"],"見て":["見る","みる","miru","to see / watch","دیکھنا","ڏسڻ"],"飲まない":["飲む","のむ","nomu","to drink","پینا","پيئڻ"],"行かない":["行く","いく","iku","to go","جانا","وڃڻ"],"うごき":["うごく","うごく","ugoku","to move","حرکت کرنا","هلڻ / چرپر ڪرڻ"],"始めた":["始める","はじめる","hajimeru","to begin / start","شروع کرنا","شروع ڪرڻ"],"かい":["かう","かう","kau","to keep (a pet)","پالنا","پالڻ"],"来て":["来る","くる","kuru","to come","آنا","اچڻ"],"さき":["さく","さく","saku","to bloom","کھلنا","ٽڙڻ"],"ふり":["ふる","ふる","furu","to fall (rain/snow)","برسنا","وسڻ"],"たべ":["たべる","たべる","taberu","to eat","کھانا","کائڻ"],"べんきょうし":["べんきょうする","べんきょうする","benkyousuru","to study","پڑھائی کرنا","پڙهائي ڪرڻ"],"泣き続けた":["泣く","なく","naku","to cry","رونا","روئڻ"],"使い続けている":["使う","つかう","tsukau","to use","استعمال کرنا","استعمال ڪرڻ"],"咲き続けた":["咲く","さく","saku","to bloom","کھلنا","ٽڙڻ"],"勉強しつづけます":["勉強する","べんきょうする","benkyousuru","to study","پڑھنا","پڙهڻ"],"べんきょうしつづけた":["べんきょうする","べんきょうする","benkyousuru","to study","پڑھائی کرنا","پڙهائي ڪرڻ"],"はたらきつづけた":["はたらく","はたらく","hataraku","to work","کام کرنا","ڪم ڪرڻ"],"見おわりました":["見る","みる","miru","to see / watch","دیکھنا","ڏسڻ"],"切って":["切る","きる","kiru","to cut / turn off","کاٹنا / بند کرنا","ڪٽڻ / بند ڪرڻ"],"しおわった":["おわる","おわる","owaru","to finish","ختم کرنا","ختم ڪرڻ"],"入ります":["入る","はいる","hairu","to enter / take (a bath)","داخل ہونا / نہانا","گهرڻ / وهنجڻ"],"書きおわりました":["書く","かく","kaku","to write","لکھنا","لکڻ"],"せんたくしおわった":["せんたくする","せんたくする","sentakusuru","to do laundry","کپڑے دھونا","ڪپڙا ڌوئڻ"],"でかけます":["でかける","でかける","dekakeru","to go out","باہر جانا","ٻاهر وڃڻ"],"食べおわった":["食べる","たべる","taberu","to eat","کھانا","کائڻ"],"あるきます":["あるく","あるく","aruku","to walk","چلنا","هلڻ"],"おきます":["おきる","おきる","okiru","to wake up","اٹھنا","اٿڻ"],"まって":["まつ","まつ","matsu","to wait","انتظار کرنا","انتظار ڪرڻ"],"きませんでした":["くる","くる","kuru","to come","آنا","اچڻ"],"ふって":["ふる","ふる","furu","to fall (rain/snow)","برسنا","وسڻ"],"いきたい":["いく","いく","iku","to go","جانا","وڃڻ"],"帰って":["帰る","かえる","kaeru","to return home","واپس جانا","واپس وڃڻ"],"あいている":["あく","あく","aku","to open","کھلنا","کلڻ"],"こんでいる":["こむ","こむ","komu","to get crowded","بھیڑ ہونا","رش ٿيڻ"],"びっくりしました":["びっくりする","びっくりする","bikkurisuru","to be surprised","حیران ہونا","حيران ٿيڻ"],"集中できません":["集中する","しゅうちゅうする","shuuchuusuru","to concentrate","توجہ دینا","توجهه ڏيڻ"],"休みました":["休む","やすむ","yasumu","to rest / take off","آرام کرنا / چھٹی کرنا","آرام ڪرڻ / موڪل ڪرڻ"],"なくなりました":["なくなる","なくなる","nakunaru","to pass away","انتقال کرنا","وفات ڪرڻ"],"とまりました":["とまる","とまる","tomaru","to stop","رکنا","بيهڻ"],"使わないでください":["使う","つかう","tsukau","to use","استعمال کرنا","استعمال ڪرڻ"],"乗っている":["乗る","のる","noru","to ride / board","سوار ہونا","چڙهڻ"],"聞いていました":["聞く","きく","kiku","to listen / hear","سننا","ٻڌڻ"],"料理している間":["料理する","りょうりする","ryourisuru","to cook","کھانا پکانا","رڌ پچاءُ ڪرڻ"],"ねている":["ねる","ねる","neru","to sleep","سونا","سمهڻ"],"そうじしました":["そうじする","そうじする","soujisuru","to clean","صفائی کرنا","صفائي ڪرڻ"],"とりました":["とる","とる","toru","to take (photo)","لینا / کھینچنا","وٺڻ / ڪڍڻ"],"入っている":["入る","はいる","hairu","to be inside / enter","اندر ہونا","اندر هئڻ"],"待っている":["待つ","まつ","matsu","to wait","انتظار کرنا","انتظار ڪرڻ"],"買った":["買う","かう","kau","to buy","خریدنا","خريد ڪرڻ"],"つくります":["つくる","つくる","tsukuru","to make / cook","بنانا","ٺاهڻ"],"よやくしました":["よやくする","よやくする","yoyakusuru","to reserve / book","بک کرنا / ریزرو کرنا","بڪ ڪرڻ / رزرو ڪرڻ"],"ふりはじめました":["ふる","ふる","furu","to fall (rain/snow)","برسنا","وسڻ"],"ふっている":["ふる","ふる","furu","to fall (rain/snow)","برسنا","وسڻ"],"変わることが":["変わる","かわる","kawaru","to change","بدلنا","مٽجڻ"],"食べますが":["食べる","たべる","taberu","to eat","کھانا","کائڻ"],"働きます":["働く","はたらく","hataraku","to work","کام کرنا","ڪم ڪرڻ"],"来られますか":["来る","くる","kuru","to come","آنا","اچڻ"],"泳げます":["泳ぐ","およぐ","oyogu","to swim","تیرنا","ترڻ"],"読めます":["読む","よむ","yomu","to read","پڑھنا","پڙهڻ"],"運転できます":["運転する","うんてんする","untensuru","to drive","گاڑی چلانا","گاڏي هلائڻ"],"使えますか":["使う","つかう","tsukau","to use","استعمال کرنا","استعمال ڪرڻ"],"寝られませんでした":["寝る","ねる","neru","to sleep","سونا","سمهڻ"],"開いている":["開く","あく","aku","to open","کھلنا","کلڻ"],"調べます":["調べる","しらべる","shiraberu","to check / investigate","چیک کرنا / تحقیق کرنا","چيڪ ڪرڻ / تحقيق ڪرڻ"],"教えてください":["教える","おしえる","oshieru","to teach / tell","بتانا / سکھانا","ٻڌائڻ / سيکارڻ"],"知っていますか":["知る","しる","shiru","to know","جاننا","ڄاڻڻ"],"見た":["見る","みる","miru","to see / watch","دیکھنا","ڏسڻ"],"知りません":["知る","しる","shiru","to know","جاننا","ڄاڻڻ"],"行ったら":["行く","いく","iku","to go","جانا","وڃڻ"],"食べたい":["食べる","たべる","taberu","to eat","کھانا","کائڻ"],"降らなかったら":["降る","ふる","furu","to fall (rain/snow)","برسنا","وسڻ"],"帰れません":["帰る","かえる","kaeru","to return home","واپس جانا","واپس وڃڻ"],"わからない":["わかる","わかる","wakaru","to understand / know","سمجھنا / جاننا","سمجهڻ / ڄاڻڻ"],"あったら":["ある","ある","aru","to exist / have","ہونا / موجود ہونا","هجڻ / موجود هئڻ"],"聞いて":["聞く","きく","kiku","to ask / listen","سننا / پوچھنا","ٻڌڻ / پڇڻ"],"行きましょう":["行く","いく","iku","to go","جانا","وڃڻ"],"行きます":["行く","いく","iku","to go","جانا","وڃڻ"],"混みます":["混む","こむ","komu","to get crowded","بھیڑ ہونا","رش ٿيڻ"],"来ます":["来る","くる","kuru","to come","آنا","اچڻ"],"確認したら":["確認する","かくにんする","kakuninsuru","to check / confirm","تصدیق کرنا","تصديق ڪرڻ"],"予約します":["予約する","よやくする","yoyakusuru","to reserve / book","بک کرنا","بڪ ڪرڻ"],"着替えたら":["着替える","きがえる","kigaeru","to change clothes","کپڑے بدلنا","ڪپڙا مٽائڻ"],"出かけます":["出かける","でかける","dekakeru","to go out","باہر جانا","ٻاهر وڃڻ"],"帰ったら":["帰る","かえる","kaeru","to return home","واپس آنا / جانا","واپس اچڻ / وڃڻ"],"食べ終わったら":["食べる","たべる","taberu","to eat","کھانا","کائڻ"],"飲みます":["飲む","のむ","nomu","to drink","پینا","پيئڻ"],"においがします":["においがする","においがする","nioigasuru","to smell","خوشبو / بو آنا","خوشبو / بوءِ اچڻ"],"泣きそうです":["泣く","なく","naku","to cry","رونا","روئڻ"],"倒れそうです":["倒れる","たおれる","taoreru","to fall down / collapse","گرنا","ڪرڻ"],"咲きそうです":["咲く","さく","saku","to bloom","کھلنا","ٽڙڻ"],"降りそうです":["降る","ふる","furu","to fall (rain/snow)","برسنا","وسڻ"],"作っておく":["作る","つくる","tsukuru","to make","بنانا","ٺاهڻ"],"つけておく":["つける","つける","tsukeru","to turn on","چلانا / آن کرنا","هلائڻ / آن ڪرڻ"],"呼んでおく":["呼ぶ","よぶ","yobu","to call / invite","بلانا","سڏڻ"],"閉めておきます":["閉める","しめる","shimeru","to close","بند کرنا","بند ڪرڻ"],"つけておきます":["つける","つける","tsukeru","to turn on","آن کرنا","آن ڪرڻ"],"置いておきます":["置く","おく","oku","to put / place","رکھنا","رکڻ"],"予約しておきました":["予約する","よやくする","yoyakusuru","to reserve / book","بک کرنا","بڪ ڪرڻ"],"書いてあります":["書く","かく","kaku","to write","لکھنا","لکڻ"],"飾ってあります":["飾る","かざる","kazaru","to decorate / display","سجانا","سجائڻ"],"用意してあります":["用意する","よういする","youisuru","to prepare","تیار کرنا","تيار ڪرڻ"],"閉めてあります":["閉める","しめる","shimeru","to close","بند کرنا","بند ڪرڻ"],"洗いなさい":["洗う","あらう","arau","to wash","دھونا","ڌوئڻ"],"磨きなさい":["磨く","みがく","migaku","to brush / polish","برش کرنا / چمکانا","برش ڪرڻ / چمڪائڻ"],"謝りなさい":["謝る","あやまる","ayamaru","to apologize","معافی مانگنا","معافي وٺڻ"],"来なさい":["来る","くる","kuru","to come","آنا","اچڻ"],"片付けなさい":["片付ける","かたづける","katazukeru","to tidy up","صاف کرنا / سمیٹنا","صاف ڪرڻ / سمیٽڻ"],"食べなさい":["食べる","たべる","taberu","to eat","کھانا","کائڻ"],"勉強しなさい":["勉強する","べんきょうする","benkyousuru","to study","پڑھائی کرنا","پڙهائي ڪرڻ"],"疲れている":["疲れる","つかれる","tsukareru","to get tired","تھکنا","ٿڪجڻ"],"休んでください":["休む","やすむ","yasumu","to rest","آرام کرنا","آرام ڪرڻ"],"食べてみて":["食べる","たべる","taberu","to eat","کھانا","کائڻ"],"食べましょう":["食べる","たべる","taberu","to eat","کھانا","کائڻ"],"飲みました":["飲む","のむ","nomu","to drink","پینا","پيئڻ"],"読みます":["読む","よむ","yomu","to read","پڑھنا","پڙهڻ"],"歩きました":["歩く","あるく","aruku","to walk","چلنا","هلڻ"],"しましょう":null,"説明していただけませんか":["説明する","せつめいする","setsumeisuru","to explain","وضاحت کرنا","وضاحت ڪرڻ"],"起こしていただけませんか":["起こす","おこす","okosu","to wake (someone) up","جگانا","جاڳائڻ"],"訳していただけませんか":["訳す","やくす","yakusu","to translate","ترجمہ کرنا","ترجمو ڪرڻ"],"少し待っていただけませんか":["待つ","まつ","matsu","to wait","انتظار کرنا","انتظار ڪرڻ"],"教えていただけませんか":["教える","おしえる","oshieru","to tell / teach","بتانا","ٻڌائڻ"],"折れた":["折れる","おれる","oreru","to break / snap","ٹوٹنا","ٽٽڻ"],"向かっている":["向かう","むかう","mukau","to head toward","کی طرف جانا","ڏانهن وڃڻ"],"吹いている":["吹く","ふく","fuku","to blow (wind)","چلنا (ہوا)","گهلڻ (هوا)"],"来なかった":["来る","くる","kuru","to come","آنا","اچڻ"],"降っているのに":["降る","ふる","furu","to fall (rain/snow)","برسنا","وسڻ"],"出かけました":["出かける","でかける","dekakeru","to go out","باہر جانا","ٻاهر وڃڻ"],"踊ります":["踊る","おどる","odoru","to dance","ناچنا","نچڻ"],"泳ぎたい":["泳ぐ","およぐ","oyogu","to swim","تیرنا","ترڻ"],"歌います":["歌う","うたう","utau","to sing","گانا","ڳائڻ"],"走ります":["走る","はしる","hashiru","to run","دوڑنا","ڊوڙڻ"],"怒っている":["怒る","おこる","okoru","to get angry","ناراض ہونا / غصہ کرنا","ناراض ٿيڻ / ڪاوڙجڻ"],"壊れている":["壊れる","こわれる","kowareru","to break","ٹوٹنا","ٽٽڻ"],"描かれた":["描く","えがく","egaku","to draw / paint","بنانا / پینٹ کرنا","ٺاهڻ / پينٽ ڪرڻ"],"誘われた":["誘う","さそう","sasou","to invite","دعوت دینا","دعوت ڏيڻ"],"叱られた":["叱る","しかる","shikaru","to scold","ڈانٹنا","دڙڪو ڏيڻ"],"読まれている":["読む","よむ","yomu","to read","پڑھنا","پڙهڻ"],"笑われた":["笑う","わらう","warau","to laugh","ہنسنا","کلڻ"],"盗まれました":["盗む","ぬすむ","nusumu","to steal","چوری کرنا","چوري ڪرڻ"],"止まっていた":["止まる","とまる","tomaru","to stop","رکنا","بيهڻ"],"動き出した":["動く","うごく","ugoku","to move","حرکت کرنا / چلنا","هلڻ / چرپر ڪرڻ"],"思い出した":["思い出す","おもいだす","omoidasu","to remember / recall","یاد آنا","ياد اچڻ"],"生み出している":["生み出す","うみだす","umidasu","to create / produce","پیدا کرنا","پيدا ڪرڻ"],"笑い出した":["笑う","わらう","warau","to laugh","ہنسنا","کلڻ"],"飛び出した":["飛び出す","とびだす","tobidasu","to jump out / rush out","اچھل کر نکلنا","ڊوڙي نڪرڻ"],"取り出した":["取り出す","とりだす","toridasu","to take out","باہر نکالنا","ٻاهر ڪڍڻ"],"待たせた":["待つ","まつ","matsu","to wait","انتظار کرنا","انتظار ڪرڻ"],"残業させる":["残業する","ざんぎょうする","zangyousuru","to work overtime","اوور ٹائم کرنا","اوور ٽائيم ڪرڻ"],"使わせる":["使う","つかう","tsukau","to use","استعمال کرنا","استعمال ڪرڻ"],"勉強させました":["勉強する","べんきょうする","benkyousuru","to study","پڑھائی کرنا","پڙهائي ڪرڻ"],"運転させました":["運転する","うんてんする","untensuru","to drive","گاڑی چلانا","گاڏي هلائڻ"],"出かけさせません":["出かける","でかける","dekakeru","to go out","باہر جانا","ٻاهر وڃڻ"],"報告させてください":["報告する","ほうこくする","houkokusuru","to report","رپورٹ کرنا","رپورٽ ڪرڻ"],"選ばせてください":["選ぶ","えらぶ","erabu","to choose","منتخب کرنا","چونڊڻ"],"置かせてください":["置く","おく","oku","to put / place","رکھنا","رکڻ"],"説明させてください":["説明する","せつめいする","setsumeisuru","to explain","وضاحت کرنا","وضاحت ڪرڻ"],"発表させてください":["発表する","はっぴょうする","happyousuru","to present / announce","پیش کرنا","پيش ڪرڻ"],"送らせてください":["送る","おくる","okuru","to send / see off","بھیجنا / چھوڑنا","موڪلڻ / پهچائڻ"],"連れて行ったら":["連れて行く","つれていく","tsureteiku","to take someone along","ساتھ لے جانا","سان گڏ وٺي وڃڻ"],"聞いたらどうですか":["聞く","きく","kiku","to ask / listen","پوچھنا / سننا","پڇڻ / ٻڌڻ"],"書いたら":["書く","かく","kaku","to write","لکھنا","لکڻ"],"買ったら":["買う","かう","kau","to buy","خریدنا","خريد ڪرڻ"],"泊まったら":["泊まる","とまる","tomaru","to stay overnight","ٹھہرنا","ترسڻ"],"合格したい":["合格する","ごうかくする","goukakusuru","to pass (an exam)","پاس ہونا","پاس ٿيڻ"],"勉強したら":["勉強する","べんきょうする","benkyousuru","to study","پڑھنا","پڙهڻ"],"やって":["やる","やる","yaru","to do","کرنا","ڪرڻ"],"もらった":["もらう","もらう","morau","to receive","حاصل کرنا / ملنا","حاصل ڪرڻ / ملڻ"],"なくしてしまったんです":["なくす","なくす","nakusu","to lose","کھو دینا","وڃائڻ"],"急いで":["急ぐ","いそぐ","isogu","to hurry","جلدی کرنا","تڪڙ ڪرڻ"],"乗らないといけない":["乗る","のる","noru","to ride / board","سوار ہونا","چڙهڻ"],"食べよう":["食べる","たべる","taberu","to eat","کھانا","کائڻ"],"思います":["思う","おもう","omou","to think","سوچنا","سمجهڻ / سوچڻ"],"忘れた":["忘れる","わすれる","wasureru","to forget","بھولنا","وسارڻ"],"買おう":["買う","かう","kau","to buy","خریدنا","خريد ڪرڻ"],"留学しよう":["留学する","りゅうがくする","ryuugakusuru","to study abroad","بیرون ملک پڑھنا","پرڏيهه ۾ پڙهڻ"],"思っています":["思う","おもう","omou","to think","سوچنا","سوچڻ"],"貯めている":["貯める","ためる","tameru","to save (money)","جمع کرنا / بچانا","بچت ڪرڻ"],"作ろう":["作る","つくる","tsukuru","to make","بنانا","ٺاهڻ"],"勉強しよう":["勉強する","べんきょうする","benkyousuru","to study","پڑھنا","پڙهڻ"],"通おう":["通う","かよう","kayou","to commute / attend","آنا جانا کرنا","اچڻ وڃڻ"],"出ようとしたとき":["出る","でる","deru","to leave / go out","نکلنا","نڪرڻ"],"降り始めました":["降る","ふる","furu","to fall (rain/snow)","برسنا","وسڻ"],"取ろう":["取る","とる","toru","to take / catch","لینا / پکڑنا","وٺڻ / پڪڙڻ"],"歩こう":["歩く","あるく","aruku","to walk","چلنا","هلڻ"],"浴びようとしたとき":["浴びる","あびる","abiru","to take (a shower)","نہانا","وهنجڻ"],"鳴りました":["鳴る","なる","naru","to ring / sound","بجنا","وڄڻ"],"開けよう":["開ける","あける","akeru","to open","کھولنا","کولڻ"],"開きませんでした":["開く","あく","aku","to open","کھلنا","کلڻ"],"寝ます":["寝る","ねる","neru","to sleep","سونا","سمهڻ"],"生まれた":["生まれる","うまれる","umareru","to be born","پیدا ہونا","پيدا ٿيڻ"],"もらっていません":["もらう","もらう","morau","to receive","ملنا / حاصل کرنا","ملڻ / حاصل ڪرڻ"],"塗った":["塗る","ぬる","nuru","to paint / apply","پینٹ کرنا / لگانا","رنگ ڪرڻ / لڳائڻ"],"触らないでください":["触る","さわる","sawaru","to touch","چھونا","هٿ لڳائڻ"],"食べた":["食べる","たべる","taberu","to eat","کھانا","کائڻ"],"帰った":["帰る","かえる","kaeru","to return home","واپس آنا / جانا","واپس اچڻ / وڃڻ"],"怖がっています":["怖がる","こわがる","kowagaru","to be afraid / fear","ڈرنا","ڊڄڻ"],"ほしがっています":["ほしがる","ほしがる","hoshigaru","to want","چاہنا","گهرڻ"],"参加したがっています":["参加する","さんかする","sankasuru","to participate","شرکت کرنا","شرڪت ڪرڻ"],"嫌がっています":["嫌がる","いやがる","iyagaru","to dislike / be reluctant","ناپسند کرنا","ناپسند ڪرڻ"],"出たがっています":["出る","でる","deru","to go out","باہر نکلنا","ٻاهر نڪرڻ"],"寂しがっています":["寂しがる","さびしがる","sabishigaru","to feel lonely","تنہائی محسوس کرنا","اڪيلائي محسوس ڪرڻ"],"減っていきます":["減る","へる","heru","to decrease","کم ہونا","گهٽجڻ"],"歩いていきました":["歩く","あるく","aruku","to walk","چلنا","هلڻ"],"続ければ":["続ける","つづける","tsuzukeru","to continue","جاری رکھنا","جاري رکڻ"],"言わずに":["言う","いう","iu","to say","کہنا","چوڻ"],"出ていきました":["出る","でる","deru","to go out / leave","باہر نکلنا","ٻاهر نڪرڻ"],"増えてきました":["増える","ふえる","fueru","to increase","بڑھنا","وڌڻ"],"すいてきました":["すく","すく","suku","to become empty / hungry","خالی ہونا / بھوک لگنا","خالي ٿيڻ / بک لڳڻ"],"飛んできました":["飛ぶ","とぶ","tobu","to fly","اڑنا","اڏامڻ"],"分かってきました":["分かる","わかる","wakaru","to understand","سمجھنا","سمجهڻ"],"降ってきました":["降る","ふる","furu","to fall (rain/snow)","برسنا","وسڻ"],"入ってきました":["入る","はいる","hairu","to enter","اندر آنا","اندر اچڻ"],"調べている":["調べる","しらべる","shiraberu","to investigate / check","تحقیق کرنا","تحقيق ڪرڻ"],"提出した":["提出する","ていしゅつする","teishutsusuru","to submit","جمع کرانا","جمع ڪرائڻ"],"作っているところです":["作る","つくる","tsukuru","to make","بنانا","ٺاهڻ"],"着いた":["着く","つく","tsuku","to arrive","پہنچنا","پهچڻ"],"見つかりません":["見つかる","みつかる","mitsukaru","to be found","ملنا","ملڻ"],"治りません":["治る","なおる","naoru","to recover / get better","ٹھیک ہونا","ٺيڪ ٿيڻ"],"効きません":["効く","きく","kiku","to be effective","اثر کرنا","اثر ڪرڻ"],"覚えられません":["覚える","おぼえる","oboeru","to memorize","یاد کرنا","ياد ڪرڻ"],"届きません":["届く","とどく","todoku","to reach / arrive","پہنچنا","پهچڻ"],"切れた":["切れる","きれる","kireru","to run out / cut off","ختم ہونا / کٹنا","ختم ٿيڻ / ڪٽجڻ"],"止まりました":["止まる","とまる","tomaru","to stop","رکنا","بيهڻ"],"通れません":["通る","とおる","tooru","to pass through","گزرنا","گذرڻ"],"閉まっている":["閉まる","しまる","shimaru","to close","بند ہونا","بند هئڻ"],"入れません":["入る","はいる","hairu","to enter","داخل ہونا","گهرڻ"],"遅れた":["遅れる","おくれる","okureru","to be late / delayed","دیر ہونا","دير ٿيڻ"],"連絡しました":["連絡する","れんらくする","renrakusuru","to contact","رابطہ کرنا","رابطو ڪرڻ"],"運んでください":["運ぶ","はこぶ","hakobu","to carry / transport","لے جانا / ڈھونا","کڻي وڃڻ / ڍوئڻ"],"使って":["使う","つかう","tsukau","to use","استعمال کرنا","استعمال ڪرڻ"],"取ること":["取る","とる","toru","to take","لینا","وٺڻ"],"利用できません":["利用する","りようする","riyousuru","to use / utilize","استعمال کرنا","استعمال ڪرڻ"],"取れば":["取る","とる","toru","to take / get","لینا","وٺڻ"],"集中できる":["集中する","しゅうちゅうする","shuuchuusuru","to concentrate","توجہ دینا","توجهه ڏيڻ"],"しなければ":null,"参加できません":["参加する","さんかする","sankasuru","to participate","شرکت کرنا","شرڪت ڪرڻ"],"咲きます":["咲く","さく","saku","to bloom","کھلنا","ٽڙڻ"],"食べています":["食べる","たべる","taberu","to eat","کھانا","کائڻ"],"食べないでください":["食べる","たべる","taberu","to eat","کھانا","کائڻ"],"言って":["言う","いう","iu","to say","کہنا","چوڻ"],"続きます":["続く","つづく","tsuzuku","to continue","جاری رہنا","جاري رهڻ"],"開かれます":["開く","ひらく","hiraku","to hold (an event) / open","منعقد کرنا / کھولنا","منعقد ڪرڻ / کولڻ"],"連絡してください":["連絡する","れんらくする","renrakusuru","to contact","رابطہ کرنا","رابطو ڪرڻ"],"着た":["着る","きる","kiru","to wear","پہننا","پائڻ"],"待ちました":["待つ","まつ","matsu","to wait","انتظار کرنا","انتظار ڪرڻ"],"持たない":["持つ","もつ","motsu","to hold / carry","پکڑنا / اٹھانا","جهلڻ / کڻڻ"],"開けた":["開ける","あける","akeru","to open","کھولنا","کولڻ"],"食べないまま":["食べる","たべる","taberu","to eat","کھانا","کائڻ"],"寝ました":["寝る","ねる","neru","to sleep","سونا","سمهڻ"],"繰り返さない":["繰り返す","くりかえす","kurikaesu","to repeat","دہرانا","دهرائڻ"],"忘れない":["忘れる","わすれる","wasureru","to forget","بھولنا","وسارڻ"],"疲れた":["疲れる","つかれる","tsukareru","to get tired","تھکنا","ٿڪجڻ"],"取れる":["取る","とる","toru","to take / get","لینا","وٺڻ"],"説明できるよう":["説明する","せつめいする","setsumeisuru","to explain","وضاحت کرنا","وضاحت ڪرڻ"],"比べない":["比べる","くらべる","kuraberu","to compare","موازنہ کرنا","ڀيٽ ڪرڻ"],"悩んでいる":["悩む","なやむ","nayamu","to worry / be troubled","پریشان ہونا","پريشان ٿيڻ"],"引っ越そう":["引っ越す","ひっこす","hikkosu","to move house","گھر بدلنا","گهر مٽائڻ"],"思っている":["思う","おもう","omou","to think","سوچنا","سوچڻ"],"取って":["取る","とる","toru","to take (notes)","لینا","وٺڻ"],"練習しています":["練習する","れんしゅうする","renshuusuru","to practice","مشق کرنا","مشق ڪرڻ"],"聞こえる":["聞こえる","きこえる","kikoeru","to be audible","سنائی دینا","ٻڌڻ ۾ اچڻ"],"調整しました":["調整する","ちょうせいする","chouseisuru","to adjust","ترتیب دینا / درست کرنا","ترتيب ڏيڻ / ايڊجسٽ ڪرڻ"],"迷わない":["迷う","まよう","mayou","to get lost","راستہ بھولنا","رستو ڀلجڻ"],"メモしました":["メモする","めもする","memosuru","to take notes","نوٹ کرنا","نوٽ ڪرڻ"],"理解できる":["理解する","りかいする","rikaisuru","to understand","سمجھنا","سمجهڻ"],"伸ばそう":["伸ばす","のばす","nobasu","to improve / extend","بڑھانا","وڌائڻ"],"間違えない":["間違える","まちがえる","machigaeru","to make a mistake","غلطی کرنا","غلطي ڪرڻ"],"走らされました":["走る","はしる","hashiru","to run","دوڑنا","ڊوڙڻ"],"持たせられました":["持つ","もつ","motsu","to hold / carry","اٹھانا / پکڑنا","کڻڻ / جهلڻ"],"待たされました":["待つ","まつ","matsu","to wait","انتظار کرنا","انتظار ڪرڻ"],"書かせられました":["書く","かく","kaku","to write","لکھنا","لکڻ"],"参加させられました":["参加する","さんかする","sankasuru","to participate","شرکت کرنا","شرڪت ڪرڻ"],"払わせられました":["払う","はらう","harau","to pay","ادا کرنا","ادا ڪرڻ"],"変わると":["変わる","かわる","kawaru","to change","بدلنا","مٽجڻ"],"崩します":["崩す","くずす","kuzusu","to spoil / ruin","خراب کرنا","خراب ڪرڻ"],"開けると":["開ける","あける","akeru","to open","کھولنا","کولڻ"],"入っていました":["入る","はいる","hairu","to be inside","اندر ہونا","اندر هئڻ"],"曲がると":["曲がる","まがる","magaru","to turn","مڑنا","موڙڻ"],"見えます":["見える","みえる","mieru","to be visible","نظر آنا","نظر اچڻ"],"説明してもらいました":["説明する","せつめいする","setsumeisuru","to explain","وضاحت کرنا","وضاحت ڪرڻ"],"世話をしてくれました":["世話","せわ","sewa","care / looking after","دیکھ بھال","سار سنڀال"],"降っていたので":["降る","ふる","furu","to fall (rain/snow)","برسنا","وسڻ"],"貸してあげました":["貸す","かす","kasu","to lend","ادھار دینا","اڌار ڏيڻ"],"確認してもらいました":["確認する","かくにんする","kakuninsuru","to check / confirm","چیک کرنا / تصدیق کرنا","چيڪ ڪرڻ / تصديق ڪرڻ"],"直してもらいました":["直す","なおす","naosu","to fix / correct","درست کرنا","درست ڪرڻ"],"迎えに来てくれました":["迎える","むかえる","mukaeru","to pick up / welcome","لینے آنا / استقبال کرنا","وٺڻ اچڻ / آجيان ڪرڻ"],"手伝ってあげました":["手伝う","てつだう","tetsudau","to help","مدد کرنا","مدد ڪرڻ"],"お調べします":["調べる","しらべる","shiraberu","to check / investigate","چیک کرنا","چيڪ ڪرڻ"],"お運びします":["運ぶ","はこぶ","hakobu","to carry","اٹھا کر لے جانا","کڻي وڃڻ"],"ご案内します":["案内する","あんないする","annaisuru","to guide / show around","رہنمائی کرنا","رهنمائي ڪرڻ"],"お見せします":["見せる","みせる","miseru","to show","دکھانا","ڏيکارڻ"],"お迎えします":["迎える","むかえる","mukaeru","to pick up / welcome","استقبال کرنا / لینے آنا","آجيان ڪرڻ / وٺڻ اچڻ"],"ご説明します":["説明する","せつめいする","setsumeisuru","to explain","وضاحت کرنا","وضاحت ڪرڻ"],"お取り":["取る","とる","toru","to take / reserve","لینا / بک کرنا","وٺڻ / بڪ ڪرڻ"],"しました":null,"間":null,"はい、":null,"クラス":["クラス","くらす","kurasu","class","کلاس","ڪلاس"],"みかさん":["みか","みか","mika","Mika","میکا","ميڪا"],"AI":["AI","AI","ai","AI (artificial intelligence)","اے آئی","اي آءِ"],"JLPT":["JLPT","JLPT","jlpt","JLPT exam","جے ایل پی ٹی","جي ايل پي ٽي"],"N4":["N4","N4","n4","JLPT N4 level","این 4","اين 4"]};
+	function getExerciseVocabWords(rawJp) {
+		const toks = tokenizeExerciseSentence(rawJp);
+		const out = [];
+		const seen = new Set();
+		for (const tok of toks) {
+			const pos = tok.pos || "Word";
+			if (!EXERCISE_VOCAB_CONTENT_POS.has(pos)) continue;
+			if (Object.prototype.hasOwnProperty.call(EXERCISE_VOCAB_DICT_MAP, tok.w)) {
+				const mapped = EXERCISE_VOCAB_DICT_MAP[tok.w];
+				if (!mapped) continue;
+				const [w, r, ro, en, ur, sd] = mapped;
+				if (!w || seen.has(w)) continue;
+				seen.add(w);
+				out.push({ w, r: r || w, ro: ro || "", en: en || "", ur: ur || "", sd: sd || "" });
+			} else {
+				const w = tok.w;
+				if (!w || seen.has(w)) continue;
+				seen.add(w);
+				out.push({ w, r: tok.r || w, ro: tok.ro || "", en: tok.en || "", ur: tok.ur || "", sd: tok.sd || "" });
+			}
+		}
+		return out;
+	}
 	var EXERCISE_DIGIT_VARIANTS = {
 		"10年間": ["10ねんかん", "じゅうねんかん"],
 		"2週間": ["2しゅうかん", "にしゅうかん"],
@@ -29600,7 +29738,10 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 		dzu: "づ", dji: "ぢ",
 		she: "しぇ", che: "ちぇ",
 		tsa: "つぁ", tsi: "つぃ", tse: "つぇ", tso: "つぉ",
-		thi: "てぃ", dhi: "でぃ",
+		thi: "てぃ", tha: "てゃ", thu: "てゅ", tho: "てょ",
+		dhi: "でぃ", dha: "でゃ", dhu: "でゅ", dho: "でょ",
+		fya: "ふゃ", fyu: "ふゅ", fyo: "ふょ",
+		whi: "うぃ", whe: "うぇ", who: "うぉ",
 		xya: "ゃ", xyu: "ゅ", xyo: "ょ",
 		lya: "ゃ", lyu: "ゅ", lyo: "ょ",
 		xtu: "っ", ltu: "っ",
@@ -29626,8 +29767,8 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 	};
 	var ROMAJI_PENDING_PREFIXES = new Set([
 		"k", "ky", "s", "sh", "sy", "shy", "t", "ts", "ty", "th", "c", "ch", "cy", "tc",
-		"h", "hy", "f", "m", "my", "y", "r", "ry", "w", "g", "gy", "z", "zy", "j", "jy",
-		"d", "dh", "dz", "dj", "b", "by", "p", "py", "v", "x", "xt", "xts", "xy", "l", "lt", "lts", "ly", "n", "ny"
+		"h", "hy", "f", "fy", "m", "my", "y", "r", "ry", "w", "wh", "g", "gy", "z", "zy", "j", "jy",
+		"d", "dh", "dz", "dj", "b", "by", "p", "py", "v", "vy", "x", "xt", "xts", "xy", "l", "lt", "lts", "ly", "n", "ny"
 	]);
 	var HIRA_TO_ROMAJI_DIGRAPHS = {
 		きゃ: "kya", きゅ: "kyu", きょ: "kyo",
@@ -29832,7 +29973,7 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 			}
 			if (ch === "m") {
 				const next = s[i + 1] || "";
-				if (next === "b" || next === "p") {
+				if (next === "b" || next === "p" || next === "m") {
 					out += "ん";
 					i++;
 					continue;
@@ -29909,8 +30050,8 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 		const normRaw = String(raw || "")
 			.normalize("NFKC")
 			.replace(/\[([^\]]*)\]/g, "");
-		const parts = normRaw.split(/([\s\u3000。、．，！？!?・「」『』()（）"'—]+)/).filter(Boolean);
-		const nonPunctParts = parts.filter((p) => !/^[\s\u3000。、．，！？!?・「」『』()（）"'—]+$/.test(p));
+		const parts = normRaw.split(/([\s\u3000。、．，.,;:~〜/・…！？!?・「」『』()（）\[\]"“”—]+)/).filter(Boolean);
+		const nonPunctParts = parts.filter((p) => !/^[\s\u3000。、．，.,;:~〜/・…！？!?・「」『』()（）\[\]"“”—]+$/.test(p));
 		let hiraOut = "";
 		let pending = "";
 		let pendingN = false;
@@ -29918,7 +30059,7 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 		let hasRomaji = false;
 		for (let idx = 0; idx < nonPunctParts.length; idx++) {
 			const rawPart = nonPunctParts[idx];
-			const part = targetHasLiteralAscii ? rawPart.replace(/JLPT|AI|N4|jlpt|n4/g, " $& ").trim() : rawPart;
+			const part = targetHasLiteralAscii ? rawPart.replace(/\b(JLPT|AI|N4)\b/gi, " $1 ").trim() : rawPart;
 			const isLast = idx === nonPunctParts.length - 1;
 			const subParts = part.split(/\s+/).filter(Boolean);
 			for (let spIdx = 0; spIdx < subParts.length; spIdx++) {
@@ -30006,7 +30147,7 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 		return String(str || "")
 			.normalize("NFKC")
 			.replace(/\[([^\]]*)\]/g, "")
-			.replace(/[\s\u3000。、．，！？!?・「」『』()（）"'\-—]/g, "")
+			.replace(/[\s\u3000。、．，.,;:~〜/・…！？!?・「」『』()（）\[\]"'“”‘’\-—]/g, "")
 			.replace(/[A-Z]/g, (c) => c.toLowerCase())
 			.trim();
 	}
@@ -30136,18 +30277,22 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 		if (!userNorm) return { phase: "idle" };
 		const targetHasAscii = /[A-Za-z]/.test(String(ex.jp || ""));
 		const forms = getAcceptedJpForms(ex.jp);
+		const convLive = convertMixedInputToHira(raw, true, targetHasAscii);
+		const livePreview = (convLive.hira || "") + (convLive.pending || "");
 		if (isComposing && !forceCheck) {
 			return {
 				phase: "typing",
 				matchedCount: 0,
 				targetLen: forms[0]?.norm.length || 0,
-				composingHint: true
+				composingHint: true,
+				livePreview,
+				isRomajiMode: convLive.hasRomaji
 			};
 		}
 		// 1. Exact Japanese (Kanji+Kana) match
 		for (const f of forms) {
 			if (userNorm === f.norm) {
-				return { phase: "correct", matchedByReading: false, matchedByRomaji: false, targetNorm: f.norm };
+				return { phase: "correct", matchedByReading: false, matchedByRomaji: false, targetNorm: f.norm, livePreview, isRomajiMode: false };
 			}
 		}
 		// 2. Convert input (Romaji, Kana, or mixed Kanji+Kana+Romaji) to Hiragana reading
@@ -30163,7 +30308,9 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 					phase: "correct",
 					matchedByReading: true,
 					matchedByRomaji: isRomajiMode,
-					targetNorm: f.norm
+					targetNorm: f.norm,
+					livePreview: convFull.hira || livePreview,
+					isRomajiMode
 				};
 			}
 			if (isRomajiMode && (f.collapsedVariants.includes(userCollapsed) || f.collapsedVariants.includes(userCollapsedLoose))) {
@@ -30171,13 +30318,14 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 					phase: "correct",
 					matchedByReading: true,
 					matchedByRomaji: true,
-					targetNorm: f.norm
+					targetNorm: f.norm,
+					livePreview: convFull.hira || livePreview,
+					isRomajiMode
 				};
 			}
 		}
 		// 3. Live typing prefix check (supports Kanji, Hiragana, AND live Romaji typing!)
 		if (!forceCheck) {
-			const convLive = convertMixedInputToHira(raw, true, targetHasAscii);
 			const livePhonetic = canonicalPhoneticHira(normalizeJpForCheck(convLive.hira));
 			const liveExpanded = expandChouonStr(livePhonetic);
 			const liveCollapsed = collapseLongVowelsForRomaji(livePhonetic);
@@ -30188,7 +30336,9 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 						phase: "typing",
 						matchedCount: userNorm.length,
 						targetLen: f.norm.length,
-						detectedScript: "jp"
+						detectedScript: "jp",
+						livePreview,
+						isRomajiMode
 					};
 				}
 				if (targetHasAscii && (f.hiraVariants.some((hv) => hv.startsWith(userNorm)) || f.collapsedVariants.some((cv) => cv.startsWith(userNorm)))) {
@@ -30196,7 +30346,9 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 						phase: "typing",
 						matchedCount: userNorm.length,
 						targetLen: f.hiraVariants[0]?.length || f.norm.length,
-						detectedScript: "romaji"
+						detectedScript: "romaji",
+						livePreview,
+						isRomajiMode: true
 					};
 				}
 				const matchedHiraPrefix = f.hiraVariants.find((hv) =>
@@ -30208,7 +30360,9 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 						phase: "typing",
 						matchedCount: livePhonetic.length,
 						targetLen: matchedHiraPrefix.length,
-						detectedScript: isRomajiMode ? "romaji" : "kana"
+						detectedScript: isRomajiMode ? "romaji" : "kana",
+						livePreview,
+						isRomajiMode
 					};
 				}
 				if (isRomajiMode && f.collapsedVariants.some((cv) =>
@@ -30219,10 +30373,34 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 						phase: "typing",
 						matchedCount: liveCollapsed.length,
 						targetLen: f.collapsedVariants[0]?.length || f.hira.length,
-						detectedScript: "romaji"
+						detectedScript: "romaji",
+						livePreview,
+						isRomajiMode: true
 					};
 				}
 			}
+			const pCompare = isRomajiMode ? liveCollapsed : userNorm;
+			let bestMatch = 0;
+			let bestTargetLen = forms[0]?.norm.length || 0;
+			for (const f of forms) {
+				const cands = isRomajiMode ? f.collapsedVariants : [f.norm];
+				for (const c of cands) {
+					let k = 0;
+					while (k < pCompare.length && k < c.length && pCompare[k] === c[k]) k++;
+					if (k >= bestMatch) {
+						bestMatch = k;
+						bestTargetLen = c.length;
+					}
+				}
+			}
+			return {
+				phase: "typing_mismatch",
+				matchedCount: bestMatch,
+				targetLen: bestTargetLen,
+				detectedScript: isRomajiMode ? "romaji" : "jp",
+				livePreview,
+				isRomajiMode
+			};
 		}
 		// 4. Mistake / incomplete analysis (works seamlessly for Kanji, Kana, and Romaji)
 		const useReadingCompare = isRomajiMode || /^[\u3040-\u309f\u30a0-\u30ff\u30fc0-9A-Za-z]+$/.test(userNorm);
@@ -30349,104 +30527,43 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 			]
 		});
 	}
-	function ExerciseVocabTranslationPanel({ ex, showEn, showUr, showSd, showFurigana }) {
-		const tokens = (0, import_react.useMemo)(() => tokenizeExerciseSentence(ex?.jp || ""), [ex?.jp]);
+	function ExerciseVocabTranslationPanel({ ex, showEn, showUr, showSd }) {
+		const words = (0, import_react.useMemo)(() => getExerciseVocabWords(ex?.jp || ""), [ex?.jp]);
 		const [selectedIdx, setSelectedIdx] = (0, import_react.useState)(null);
 		(0, import_react.useEffect)(() => {
 			setSelectedIdx(null);
 		}, [ex?.jp]);
-		const selectedTok = selectedIdx !== null ? tokens[selectedIdx] : null;
 		return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "ex-tr-vocab-panel",
 			children: [
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex flex-wrap items-center justify-between gap-2",
-					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-							className: "text-[11px] font-bold uppercase tracking-wider studio-subtle",
-							children: "Sentence Vocab & Translation · جملے کے الفاظ اور ترجمہ"
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							type: "button",
-							onClick: () => speakExerciseJapanese(ex.jp),
-							className: "studio-btn-secondary ex-tr-btn",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SpeakerIcon, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Listen Sentence" })]
-						})
-					]
-				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "ex-tr-correct-box space-y-2",
-					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-							className: "text-[11px] font-bold uppercase tracking-wider studio-success-text",
-							children: "Full Sentence Translation · جملے کا مکمل ترجمہ"
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							className: "text-lg font-bold studio-text",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RubyText, { text: ex.jp, showFurigana })
-						}),
-						showEn && ex.en && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "text-xs font-medium studio-text-body", children: ex.en }),
-						showUr && ex.ur && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-							dir: "rtl",
-							lang: "ur",
-							className: "text-right font-[var(--font-rtl)] text-[15.5px] leading-[1.9] studio-text",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "font-[var(--font-sans)] text-[11px] font-semibold studio-tag-ur ml-1.5", children: "اردو:" }), ex.ur]
-						}),
-						showSd && ex.sd && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-							dir: "rtl",
-							lang: "sd",
-							className: "text-right font-[var(--font-rtl)] text-[15.5px] leading-[1.9] studio-text",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "font-[var(--font-sans)] text-[11px] font-semibold studio-tag-sd ml-1.5", children: "سنڌي:" }), ex.sd]
-						})
-					]
-				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "flex flex-wrap items-center justify-between gap-2",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "text-[11px] font-bold uppercase tracking-wider studio-subtle",
+						children: "Vocabulary (Dictionary Form) · الفاظ اور معنی"
+					})
+				}),
+				words.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "text-xs studio-muted",
+					children: "Only grammar pattern words in this sentence."
+				}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 					className: "ex-tr-vocab-grid",
-					children: tokens.map((tok, tIdx) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					children: words.map((tok, tIdx) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 						type: "button",
 						onClick: () => {
 							setSelectedIdx(tIdx);
-							speakExerciseJapanese(tok.w);
+							speakExerciseJapanese(tok.r || tok.w);
 						},
 						className: `ex-tr-vocab-chip ${selectedIdx === tIdx ? "is-active" : ""}`,
 						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "flex items-baseline justify-between gap-2 w-full",
-								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "font-[var(--font-jp)] text-base font-bold studio-text", children: tok.w }),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "text-[10px] font-semibold uppercase tracking-wider studio-subtle", children: tok.pos })
-								]
-							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "font-[var(--font-jp)] text-base font-bold studio-text", children: tok.w }),
 							tok.r && tok.r !== tok.w && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "font-[var(--font-jp)] text-xs studio-link", children: tok.r }),
+							tok.ro && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "font-[var(--font-mono)] text-[11px] studio-subtle", children: tok.ro }),
 							showEn && tok.en && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "text-xs font-medium studio-text-body", children: tok.en }),
 							showUr && tok.ur && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { dir: "rtl", lang: "ur", className: "w-full text-right font-[var(--font-rtl)] text-[13.5px] studio-text", children: tok.ur }),
 							showSd && tok.sd && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { dir: "rtl", lang: "sd", className: "w-full text-right font-[var(--font-rtl)] text-[13.5px] studio-text", children: tok.sd })
 						]
 					}, `${tok.w}-${tIdx}`))
-				}),
-				selectedTok && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "ex-tr-explain-box text-xs space-y-1",
-					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex flex-wrap items-center gap-2 font-semibold studio-text",
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "font-[var(--font-jp)] text-sm studio-link", children: selectedTok.w }),
-								selectedTok.r && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "font-[var(--font-jp)] studio-muted", children: ["(", selectedTok.r, ")"] }),
-								selectedTok.ro && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "font-[var(--font-mono)] studio-subtle", children: selectedTok.ro }),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { "aria-hidden": "true", children: "·" }),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: selectedTok.en })
-							]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "studio-muted",
-							children: [
-								"In sentence: ",
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { className: "studio-text", children: ex.en }),
-								showUr && ex.ur ? ` · ${ex.ur}` : "",
-								showSd && ex.sd ? ` · ${ex.sd}` : ""
-							]
-						})
-					]
 				})
 			]
 		});
@@ -30495,6 +30612,21 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 							className: "studio-subtle",
 							children: analysis.detectedScript === "romaji" ? "Keep typing in Romaji or Japanese…" : "Keep typing Japanese or Romaji…"
+						})
+					]
+				}),
+				analysis.phase === "typing_mismatch" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "ex-tr-warn-box flex flex-wrap items-center justify-between gap-2",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "font-semibold studio-text",
+							children: analysis.isRomajiMode
+								? `Check Romaji / particle after ${analysis.matchedCount} kana — press Check or Enter to see exact feedback.`
+								: `Check spelling / particle after ${analysis.matchedCount} characters — press Check or Enter to inspect.`
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "text-[11px] studio-muted",
+							children: "Vocab & Hint available above"
 						})
 					]
 				}),
@@ -30676,48 +30808,87 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "ex-tr-input-row",
 					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-							type: "text",
-							lang: "ja",
-							value: inputText,
-							onCompositionStart: () => setIsComposing(true),
-							onCompositionEnd: (e) => {
-								setIsComposing(false);
-								setInputText(e.target.value);
-							},
-							onChange: (e) => {
-								setInputText(e.target.value);
-								setForceCheck(false);
-							},
-							onKeyDown: (e) => {
-								if (e.key === "Enter" && !isComposing) setForceCheck(true);
-							},
-							placeholder: "Type in Japanese or Romaji (日本語 / Romaji) — auto-detects as you type...",
-							className: "studio-input ex-tr-input"
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "ex-tr-input-box",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+									type: "text",
+									dir: "ltr",
+									inputMode: "text",
+									enterKeyHint: "done",
+									autoCapitalize: "none",
+									autoCorrect: "off",
+									autoComplete: "off",
+									spellCheck: false,
+									value: inputText,
+									onCompositionStart: () => setIsComposing(true),
+									onCompositionEnd: (e) => {
+										setIsComposing(false);
+										setInputText(e.target.value);
+									},
+									onChange: (e) => {
+										setInputText(e.target.value);
+										setForceCheck(false);
+									},
+									onKeyDown: (e) => {
+										if (e.key === "Enter" && !isComposing) setForceCheck(true);
+									},
+									placeholder: "Type Romaji or Japanese (e.g. sensei wa isogashii desu)...",
+									className: "studio-input ex-tr-input"
+								}),
+								inputText && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									"aria-label": "Clear input",
+									onClick: () => {
+										setInputText("");
+										setForceCheck(false);
+									},
+									className: "ex-tr-clear-btn",
+									children: "×"
+								})
+							]
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-							type: "button",
-							onClick: () => setForceCheck(true),
-							className: "studio-btn-primary ex-tr-btn",
-							children: "Check"
+						analysis.isRomajiMode && analysis.livePreview && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "ex-tr-kana-preview",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex flex-wrap items-center gap-2 min-w-0",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "text-[10.5px] font-bold uppercase tracking-wider studio-subtle shrink-0", children: "Romaji → かな" }),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "font-[var(--font-jp)] text-sm font-semibold studio-text break-all", children: analysis.livePreview })
+									]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "text-[11px] studio-muted shrink-0", children: "Live Kana" })
+							]
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-							type: "button",
-							onClick: () => setShowVocab((v) => !v),
-							className: `${showVocab ? "studio-pill-active" : "studio-btn-secondary"} ex-tr-btn`,
-							children: showVocab ? "Hide Vocab" : "Vocab"
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-							type: "button",
-							onClick: () => setShowHint((v) => !v),
-							className: "studio-btn-secondary ex-tr-btn",
-							children: showHint ? "Hide Hint" : "Hint"
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-							type: "button",
-							onClick: () => setShowAnswer((v) => !v),
-							className: "studio-btn-secondary ex-tr-btn",
-							children: showAnswer ? "Hide Answer" : "Show Answer"
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "ex-tr-actions",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									onClick: () => setForceCheck(true),
+									className: "studio-btn-primary ex-tr-btn",
+									children: "Check"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									onClick: () => setShowVocab((v) => !v),
+									className: `${showVocab ? "studio-pill-active" : "studio-btn-secondary"} ex-tr-btn`,
+									children: showVocab ? "Hide Vocab" : "Vocab"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									onClick: () => setShowHint((v) => !v),
+									className: "studio-btn-secondary ex-tr-btn",
+									children: showHint ? "Hide Hint" : "Hint"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									onClick: () => setShowAnswer((v) => !v),
+									className: "studio-btn-secondary ex-tr-btn",
+									children: showAnswer ? "Hide Answer" : "Show Answer"
+								})
+							]
 						})
 					]
 				}),
@@ -30797,19 +30968,19 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 			]
 		});
 	};
-	var ExerciseTranslationTrainer = ({ rule, explanationLang = "all", showFurigana = true, compact = false, defaultOpen = false }) => {
+	var ExerciseTranslationTrainer = ({ rule, explanationLang = "all", showFurigana = true, compact = false, defaultOpen = false, initialMode = "onebyone", initialCursor = 0, onOpenExercisePage = null }) => {
 		const exercises = Array.isArray(rule?.exercises) ? rule.exercises : [];
-		const [mode, setMode] = (0, import_react.useState)(defaultOpen ? "onebyone" : "closed");
-		const [cursor, setCursor] = (0, import_react.useState)(0);
+		const [mode, setMode] = (0, import_react.useState)(defaultOpen ? (initialMode || "onebyone") : "closed");
+		const [cursor, setCursor] = (0, import_react.useState)(initialCursor || 0);
 		const [promptLang, setPromptLang] = (0, import_react.useState)("all");
 		const [vocabOpenKey, setVocabOpenKey] = (0, import_react.useState)(null);
 		const [doneMap, setDoneMap] = (0, import_react.useState)(loadExerciseDoneMap);
 
 		(0, import_react.useEffect)(() => {
-			setMode(defaultOpen ? "onebyone" : "closed");
-			setCursor(0);
+			setMode(defaultOpen ? (initialMode || "onebyone") : "closed");
+			setCursor(initialCursor || 0);
 			setVocabOpenKey(null);
-		}, [rule?.id, defaultOpen]);
+		}, [rule?.id, defaultOpen, initialMode, initialCursor]);
 
 		(0, import_react.useEffect)(() => {
 			const sync = () => setDoneMap(loadExerciseDoneMap());
@@ -30867,13 +31038,23 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 						children: [
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 								type: "button",
-								onClick: () => setMode("onebyone"),
+								onClick: () => {
+									if (onOpenExercisePage) {
+										const nextTodo = exercises.findIndex((_, idx) => !doneMap[`${rule.id}::${idx}`]?.done);
+										onOpenExercisePage(rule.id, "onebyone", nextTodo >= 0 ? nextTodo : 0);
+									} else {
+										setMode("onebyone");
+									}
+								},
 								className: "studio-btn-primary ex-tr-btn",
 								children: completedCount > 0 && completedCount < exercises.length ? "Continue Exercise (One by One)" : "Exercise (One by One)"
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 								type: "button",
-								onClick: () => setMode("key"),
+								onClick: () => {
+									if (onOpenExercisePage) onOpenExercisePage(rule.id, "key", 0);
+									else setMode("key");
+								},
 								className: "studio-btn-secondary ex-tr-btn",
 								children: "Study List / Answer Key"
 							})
@@ -31297,14 +31478,11 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 	function formatCleanPattern$Detail(pattern) {
 		return pattern.replace(/\s*\([A-Za-z0-9\s/,'’~–—:&-]+\)$/, "").trim();
 	}
-	var RuleDetailView = ({ rule, positionIndex, totalCount, hasPrev, hasNext, onStepRule, onBack, backLabel = "Back to Grammar List", progress, showFurigana, explanationLang, onChangeExplanationLang, onToggleFurigana, onToggleMastered, onToggleBookmark, onRecordPractice, selectedPracticeRuleIds = [], onTogglePracticeRule }) => {
+	var RuleDetailView = ({ rule, positionIndex, totalCount, hasPrev, hasNext, onStepRule, onBack, backLabel = "Back to Grammar List", progress, showFurigana, explanationLang, onChangeExplanationLang, onToggleFurigana, onToggleMastered, onToggleBookmark, onRecordPractice, selectedPracticeRuleIds = [], onTogglePracticeRule, onOpenExercisePage }) => {
 		const [miniQuizAnswer, setMiniQuizAnswer] = (0, import_react.useState)(null);
 		const [showRomaji, setShowRomaji] = (0, import_react.useState)(true);
 		(0, import_react.useEffect)(() => {
 			setMiniQuizAnswer(null);
-			try {
-				window.scrollTo({ top: 0, behavior: "smooth" });
-			} catch {}
 		}, [rule?.id]);
 		if (!rule) return null;
 		const isMastered = progress.masteredIds.includes(rule.id);
@@ -31418,6 +31596,12 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 											onClick: () => onToggleMastered(rule.id),
 											className: `cursor-pointer inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold transition-all whitespace-nowrap ${isMastered ? "studio-btn-mastered" : "studio-btn-secondary"}`,
 											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: isMastered ? "Mastered" : "Mark Mastered" })]
+										}),
+										onOpenExercisePage && Array.isArray(rule.exercises) && rule.exercises.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+											type: "button",
+											onClick: () => onOpenExercisePage(rule.id, "onebyone", 0),
+											className: "studio-btn-accent cursor-pointer inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold transition-all whitespace-nowrap",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(BookOpen, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["Exercise (", rule.exercises.length, ")"] })]
 										}),
 										onTogglePracticeRule && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 											type: "button",
@@ -31718,7 +31902,8 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ExerciseTranslationTrainer, {
 						rule,
 						explanationLang,
-						showFurigana
+						showFurigana,
+						onOpenExercisePage
 					})
 				}),
 				(rule.tip || rule.tipUr || rule.tipSd) && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -31859,6 +32044,62 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 			]
 		});
 	};
+	function RuleExercisePage({ rule, initialMode = "onebyone", initialCursor = 0, explanationLang, showFurigana, onToggleFurigana, onBackToRule }) {
+		(0, import_react.useEffect)(() => {
+			try { window.scrollTo({ top: 0, behavior: "auto" }); } catch {}
+		}, [rule?.id]);
+		if (!rule) return null;
+		const cleanPattern = formatCleanPattern$Detail(rule.pattern);
+		return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "mx-auto max-w-[960px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8 space-y-5",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex flex-wrap items-center justify-between gap-3",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: onBackToRule,
+							className: "studio-btn-secondary cursor-pointer inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-semibold transition-all whitespace-nowrap",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowLeft, { className: "h-4 w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Back to Grammar Card" })]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: onToggleFurigana,
+							className: "studio-btn-secondary cursor-pointer inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-medium transition-all whitespace-nowrap",
+							children: [showFurigana ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Eye, { className: "h-3.5 w-3.5 studio-icon-eye" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(EyeOff, { className: "h-3.5 w-3.5 studio-subtle" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Furigana" })]
+						})
+					]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "studio-card rounded-3xl p-5 sm:p-7 space-y-2",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex flex-wrap items-center gap-2 text-xs font-medium studio-muted",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: `rounded-lg px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider studio-subpanel ${rule.level === "N5" ? "studio-n5" : "studio-n4"}`, children: ["JLPT ", rule.level] }),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "font-[var(--font-mono)] font-semibold studio-text tabular-nums", children: ["Lesson ", String(rule.lessonNumber).padStart(2, "0")] }),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { "aria-hidden": "true", children: "·" }),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Translation Practice" })
+							]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", { className: "font-[var(--font-jp)] text-2xl font-bold studio-text sm:text-3xl", children: cleanPattern }),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "text-sm studio-muted", children: rule.meaning })
+					]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("section", {
+					className: "studio-card rounded-3xl p-5 sm:p-7",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ExerciseTranslationTrainer, {
+						rule,
+						explanationLang,
+						showFurigana,
+						defaultOpen: true,
+						initialMode,
+						initialCursor
+					})
+				})
+			]
+		});
+	}
 	// src/components/GrammarDirectory.tsx
 	var PAGE_SIZE = 20;
 	var LANG_OPTIONS = [
@@ -32150,6 +32391,7 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 									const inPractice = selectedPracticeRuleIds.includes(rule.id);
 									const cleanPattern = formatCleanPattern$6(rule.pattern);
 									return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										"data-rule-id": rule.id,
 										className: `studio-card flex items-center gap-3 rounded-2xl p-4 transition-all sm:gap-4 sm:px-5 sm:py-4 ${isMastered ? "studio-card-memorized" : ""}`,
 										children: [
 											reorderMode && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -36883,6 +37125,8 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 	var SELECTED_RULES_STORAGE_KEY = "bunpou_studio_selected_rules_v1";
 	var RULE_ORDER_STORAGE_KEY = "bunpou_studio_rule_order_v3";
 	var THEME_STORAGE_KEY = "bunpou_studio_theme_v1";
+	var MAIN_THEME_STORAGE_KEY = "nihongo_studio_theme_v2";
+	var MAIN_CORE_STORAGE_KEY = "nihongo_main_core_settings_v1";
 	var DEFAULT_PROGRESS = {
 		masteredIds: [],
 		bookmarkedIds: [],
@@ -37109,7 +37353,7 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 													/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "text-xs font-semibold studio-text", children: "Color Palette" }),
 													/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 														className: "grid grid-cols-3 gap-1.5",
-														children: [["mocha", "Mocha"], ["indigo", "Indigo"], ["matcha", "Matcha"]].map(([id, label]) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+														children: [["amethyst", "Amethyst"], ["indigo", "Indigo"], ["matcha", "Matcha"], ["kintsugi", "Kintsugi"], ["sakura", "Sakura"], ["sumi", "Sumi"], ["mocha", "Mocha"]].map(([id, label]) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 															type: "button",
 															onClick: () => onUpdateSetting("palette", id),
 															className: `bs-seg-btn py-2 px-2 rounded-lg text-xs cursor-pointer ${settings.palette === id ? "is-active" : ""}`,
@@ -37258,7 +37502,7 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 		const [activeView, setActiveView] = (0, import_react.useState)("directory");
 		const [progress, setProgress] = (0, import_react.useState)(loadProgress);
 		const [ruleOrderIds, setRuleOrderIds] = (0, import_react.useState)(loadRuleOrder);
-		const [detailState, setDetailState] = (0, import_react.useState)(() => { try { const qRule = new URLSearchParams(window.location.search).get("rule"); if (qRule) { const found = ALL_GRAMMAR_RULES.find((r) => r.id === qRule); if (found) return { ruleId: found.id, source: "directory", listIds: ALL_GRAMMAR_RULES.map((r) => r.id) }; } } catch {} return null; });
+		const [detailState, setDetailState] = (0, import_react.useState)(() => { try { const qRule = (typeof window !== "undefined" && window.__BUNPO_INITIAL_RULE__) || new URLSearchParams(window.location.search).get("rule"); if (qRule) { const found = ALL_GRAMMAR_RULES.find((r) => r.id === qRule); if (found) return { ruleId: found.id, source: "directory", listIds: ALL_GRAMMAR_RULES.map((r) => r.id) }; } } catch {} return null; });
 		const [showFurigana, setShowFurigana] = (0, import_react.useState)(() => {
 			const saved = safeGetItem(FURIGANA_STORAGE_KEY);
 			return saved === null ? true : saved === "true";
@@ -37284,7 +37528,17 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 				return [];
 			}
 		});
-		const [isDark, setIsDark] = (0, import_react.useState)(() => safeGetItem(THEME_STORAGE_KEY) === "dark");
+		const [isDark, setIsDark] = (0, import_react.useState)(() => {
+			const mainT = safeGetItem(MAIN_THEME_STORAGE_KEY);
+			if (mainT === "dark" || mainT === "light") return mainT === "dark";
+			return safeGetItem(THEME_STORAGE_KEY) === "dark";
+		});
+		const [mainPalette, setMainPalette] = (0, import_react.useState)(() => {
+			try {
+				const mc = JSON.parse(safeGetItem(MAIN_CORE_STORAGE_KEY) || "{}");
+				return mc && mc.palette ? mc.palette : "amethyst";
+			} catch { return "amethyst"; }
+		});
 		(0, import_react.useEffect)(() => {
 			safeSetItem(PROGRESS_STORAGE_KEY, JSON.stringify(progress));
 		}, [progress]);
@@ -37303,7 +37557,40 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 		(0, import_react.useEffect)(() => {
 			document.documentElement.classList.toggle("dark", isDark);
 			safeSetItem(THEME_STORAGE_KEY, isDark ? "dark" : "light");
+			safeSetItem(MAIN_THEME_STORAGE_KEY, isDark ? "dark" : "light");
 		}, [isDark]);
+		(0, import_react.useEffect)(() => {
+			const syncExternalTheme = () => {
+				const mt = safeGetItem(MAIN_THEME_STORAGE_KEY);
+				if (mt === "dark" || mt === "light") setIsDark(mt === "dark");
+				try {
+					const mc = JSON.parse(safeGetItem(MAIN_CORE_STORAGE_KEY) || "{}");
+					if (mc && mc.palette) setMainPalette(mc.palette);
+				} catch {}
+			};
+			const onHostMessage = (ev) => {
+				try {
+					const data = ev && ev.data;
+					if (!data || data.type !== "nihongo-studio-sync") return;
+					if (data.theme === "dark" || data.theme === "light") setIsDark(data.theme === "dark");
+					if (data.palette) setMainPalette(data.palette);
+					if (typeof data.showFurigana === "boolean") setShowFurigana(data.showFurigana);
+					if (data.explanationLang) setExplanationLang(data.explanationLang);
+					if (data.ruleId) {
+						const found = ALL_GRAMMAR_RULES.find((r) => r.id === data.ruleId);
+						if (found) setDetailState({ ruleId: found.id, source: "directory", listIds: ALL_GRAMMAR_RULES.map((r) => r.id) });
+					}
+				} catch {}
+			};
+			window.addEventListener("storage", syncExternalTheme);
+			window.addEventListener("focus", syncExternalTheme);
+			window.addEventListener("message", onHostMessage);
+			return () => {
+				window.removeEventListener("storage", syncExternalTheme);
+				window.removeEventListener("focus", syncExternalTheme);
+				window.removeEventListener("message", onHostMessage);
+			};
+		}, []);
 		const orderedRules = (0, import_react.useMemo)(() => {
 			const ruleMap = new Map(ALL_GRAMMAR_RULES.map((r) => [r.id, r]));
 			return ruleOrderIds.map((id) => ruleMap.get(id)).filter(Boolean);
@@ -37380,6 +37667,9 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 		const handleResetProgress = (0, import_react.useCallback)(() => {
 			setProgress(DEFAULT_PROGRESS);
 		}, []);
+		const [exercisePageState, setExercisePageState] = (0, import_react.useState)(null);
+		const savedListScrollRef = (0, import_react.useRef)(0);
+		const savedDetailScrollRef = (0, import_react.useRef)(0);
 		const handleNavigate = (0, import_react.useCallback)((view) => {
 			if (view === "practice") setQuizLaunchConfig((prev) => ({
 				scope: "ALL",
@@ -37387,6 +37677,7 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 				autoStart: false,
 				nonce: prev.nonce + 1
 			}));
+			setExercisePageState(null);
 			setDetailState(null);
 			setActiveView(view);
 		}, []);
@@ -37406,14 +37697,54 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 				autoStart,
 				nonce: prev.nonce + 1
 			}));
+			setExercisePageState(null);
 			setDetailState(null);
 			setActiveView("practice");
 		}, []);
 		const handleOpenRuleDetail = (0, import_react.useCallback)((ruleId, source, listIds) => {
+			if (!detailState && !exercisePageState) {
+				savedListScrollRef.current = window.scrollY || window.pageYOffset || 0;
+			}
+			setExercisePageState(null);
 			setDetailState({
 				ruleId,
 				source,
 				listIds
+			});
+			window.requestAnimationFrame(() => {
+				try { window.scrollTo({ top: 0, behavior: "auto" }); } catch {}
+			});
+		}, [detailState, exercisePageState]);
+		const handleBackFromDetail = (0, import_react.useCallback)(() => {
+			const targetRuleId = detailState?.ruleId || null;
+			const targetY = savedListScrollRef.current || 0;
+			setDetailState(null);
+			window.requestAnimationFrame(() => {
+				window.requestAnimationFrame(() => {
+					try { window.scrollTo({ top: targetY, behavior: "auto" }); } catch {}
+					if (targetRuleId) {
+						const rowEl = document.querySelector(`[data-rule-id="${targetRuleId}"]`);
+						if (rowEl) {
+							const r = rowEl.getBoundingClientRect();
+							if (r.top < 72 || r.bottom > window.innerHeight - 20) {
+								rowEl.scrollIntoView({ block: "center", behavior: "auto" });
+							}
+						}
+					}
+				});
+			});
+		}, [detailState?.ruleId]);
+		const handleOpenExercisePage = (0, import_react.useCallback)((ruleId, mode = "onebyone", cursor = 0) => {
+			savedDetailScrollRef.current = window.scrollY || window.pageYOffset || 0;
+			setExercisePageState({ ruleId, mode, cursor });
+		}, []);
+		const handleBackFromExercisePage = (0, import_react.useCallback)(() => {
+			const targetY = savedDetailScrollRef.current || 0;
+			setExercisePageState(null);
+			window.requestAnimationFrame(() => {
+				window.requestAnimationFrame(() => {
+					try { window.scrollTo({ top: targetY, behavior: "auto" }); } catch {}
+				});
 			});
 		}, []);
 		const detailRuleContext = (0, import_react.useMemo)(() => {
@@ -37451,14 +37782,18 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 		(0, import_react.useEffect)(() => {
 			safeSetItem(BUNPO_SETTINGS_KEY, JSON.stringify(bunpoSettings));
 			const root = document.documentElement;
-			if (bunpoSettings.palette && bunpoSettings.palette !== "default") root.setAttribute("data-palette", bunpoSettings.palette);
-			else root.removeAttribute("data-palette");
+			const effectivePalette = (bunpoSettings.palette && bunpoSettings.palette !== "default") ? bunpoSettings.palette : (mainPalette || "amethyst");
+			root.setAttribute("data-palette", effectivePalette);
 			root.setAttribute("data-glow", bunpoSettings.glowColor || "blue");
 			root.setAttribute("data-washi", bunpoSettings.washiTexture ? "on" : "off");
 			root.setAttribute("data-motion", bunpoSettings.animations ? "on" : "off");
 			root.setAttribute("data-font-scale", bunpoSettings.fontScale || "normal");
 			root.setAttribute("data-density", bunpoSettings.cardDensity || "comfortable");
-		}, [bunpoSettings]);
+		}, [bunpoSettings, mainPalette]);
+		const exercisePageRule = (0, import_react.useMemo)(() => {
+			if (!exercisePageState) return null;
+			return orderedRules.find((r) => r.id === exercisePageState.ruleId) || null;
+		}, [exercisePageState, orderedRules]);
 		return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "relative min-h-screen flex flex-col studio-text transition-colors duration-200",
 			children: [
@@ -37483,14 +37818,23 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("main", {
 							className: "flex-1",
 							children: [
-								detailRuleContext ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RuleDetailView, {
+								exercisePageRule && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RuleExercisePage, {
+									rule: exercisePageRule,
+									initialMode: exercisePageState?.mode || "onebyone",
+									initialCursor: exercisePageState?.cursor || 0,
+									explanationLang,
+									showFurigana,
+									onToggleFurigana: () => setShowFurigana((v) => !v),
+									onBackToRule: handleBackFromExercisePage
+								}),
+								!exercisePageRule && detailRuleContext && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RuleDetailView, {
 									rule: detailRuleContext.rule,
 									positionIndex: detailRuleContext.idx,
 									totalCount: detailRuleContext.listIds.length,
 									hasPrev: detailRuleContext.hasPrev,
 									hasNext: detailRuleContext.hasNext,
 									onStepRule: handleStepDetailRule,
-									onBack: () => setDetailState(null),
+									onBack: handleBackFromDetail,
 									backLabel: detailRuleContext.backLabel,
 									progress,
 									showFurigana,
@@ -37501,8 +37845,11 @@ html.dark .ex-tr-vocab-chip { background: rgba(6, 22, 27, 0.72); }
 									onToggleBookmark: handleToggleBookmark,
 									onRecordPractice: handleRecordPractice,
 									selectedPracticeRuleIds,
-									onTogglePracticeRule: handleTogglePracticeRule
-								}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, {
+									onTogglePracticeRule: handleTogglePracticeRule,
+									onOpenExercisePage: handleOpenExercisePage
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									style: { display: (exercisePageRule || detailRuleContext) ? "none" : "block" },
 									children: [
 										activeView === "directory" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(GrammarDirectory, {
 											rules: orderedRules,

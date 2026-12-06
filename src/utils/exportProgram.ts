@@ -1,6 +1,7 @@
 import type { EnrichedGrammarRule } from "../types/grammar";
 import type { StudyProgress } from "../types/progress";
 import type { ChoukaiTrack, DokkaiPassage } from "../types/studio";
+import { getEmbeddedSubappByPublicPath } from "./embeddedSubapps";
 import {
   buildCategorizedPackageFiles,
   buildOfflineInteractiveStudioHtml,
@@ -443,6 +444,11 @@ function createZipBlob(
 }
 
 async function fetchHtmlAssetText(relPath: string): Promise<string | null> {
+  const embedded = getEmbeddedSubappByPublicPath(relPath);
+  if (embedded) return embedded;
+  if (typeof window !== "undefined" && window.location.protocol === "file:") {
+    return null;
+  }
   try {
     const res = await fetch(resolvePublicUrl(relPath));
     if (!res.ok) return null;

@@ -637,15 +637,19 @@ export default function App() {
         : "";
       return {
         key: `${BUNPO_SUBAPP.id}-${bunpoTargetRuleId || "default"}`,
+        subappId: "bunpou-studio" as const,
         src: `${BUNPO_SUBAPP.url}${ruleQuery}`,
         title: BUNPO_SUBAPP.badgeLabel,
+        targetRuleId: bunpoTargetRuleId,
       };
     }
     if (activeSection === "jft") {
       return {
         key: JFT_EXAM_SUBAPP.id,
+        subappId: "jft-exam" as const,
         src: JFT_EXAM_SUBAPP.url,
         title: JFT_EXAM_SUBAPP.badgeLabel,
+        targetRuleId: null,
       };
     }
     if (activeSection === "tango" && tangoSubApp) {
@@ -653,8 +657,10 @@ export default function App() {
         TANGO_SUBAPPS.find((a) => a.id === tangoSubApp) || TANGO_SUBAPPS[0];
       return {
         key: found.id,
+        subappId: found.id,
         src: found.url,
         title: found.badgeLabel,
+        targetRuleId: null,
       };
     }
     return null;
@@ -669,8 +675,14 @@ export default function App() {
         >
           <EmbeddedSubAppView
             appKey={embeddedApp.key}
+            subappId={embeddedApp.subappId}
             src={embeddedApp.src}
             title={embeddedApp.title}
+            targetRuleId={embeddedApp.targetRuleId}
+            isDark={isDark}
+            palette={mainCore.palette}
+            showFurigana={showFurigana}
+            explanationLang={explanationLang}
             onBackHome={() => openSection(null)}
             onFrameReady={releasePortalOut}
           />

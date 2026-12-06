@@ -94,11 +94,20 @@ type TopicFilter =
   | "MARKED"
   | "SAVED";
 
-type BookStatusFilter = "ALL" | "UNREAD" | "MARKED" | "SAVED";
 type SkmSubFilter = "ALL" | SkmUnitKey;
 type ReaderTextSize = "compact" | "comfortable" | "large";
 
 const READER_SIZE_KEY = "dokkai_reader_size_v1";
+
+const SKM_UNIT_ORDER: Record<SkmUnitKey, number> = {
+  UNIT1_SKILLS: 0,
+  UNIT2_STRATEGY: 1,
+  UNIT3_SHORT: 2,
+  UNIT3_MEDIUM: 3,
+  UNIT3_INFO: 4,
+  MOCK_EXAM: 5,
+  GRAMMAR_REF: 6,
+};
 
 const SKM_UNIT_TABS: Array<[SkmSubFilter, string]> = [
   ["ALL", "All Book Content"],
@@ -158,8 +167,6 @@ export function DokkaiStudio({
     "passages"
   );
   const [topicFilter, setTopicFilter] = useState<TopicFilter>("ALL");
-  const [bookStatusFilter, setBookStatusFilter] =
-    useState<BookStatusFilter>("ALL");
   const [skmSubFilter, setSkmSubFilter] = useState<SkmSubFilter>("ALL");
   const [genreFilter, setGenreFilter] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
@@ -306,13 +313,17 @@ export function DokkaiStudio({
     [enrichedPersonalDict]
   );
 
-  const scopedPassages = useMemo(
-    () =>
-      DOKKAI_PASSAGES.filter((s) =>
-        isBookMode ? s.sourceBook === "SKM_N4" : s.sourceBook !== "SKM_N4"
-      ),
-    [isBookMode]
-  );
+  const scopedPassages = useMemo(() => {
+    const list = DOKKAI_PASSAGES.filter((s) =>
+      isBookMode ? s.sourceBook === "SKM_N4" : s.sourceBook !== "SKM_N4"
+    );
+    if (!isBookMode) return list;
+    return [...list].sort((a, b) => {
+      const oa = a.skmUnit ? (SKM_UNIT_ORDER[a.skmUnit] ?? 99) : 99;
+      const ob = b.skmUnit ? (SKM_UNIT_ORDER[b.skmUnit] ?? 99) : 99;
+      return oa - ob;
+    });
+  }, [isBookMode]);
 
   const rankedStories = useMemo(
     () => scopedPassages.map((story, idx) => ({ story, rank: idx + 1 })),
@@ -334,39 +345,10 @@ export function DokkaiStudio({
     };
   }, [scopedPassages, completedSet, savedSet]);
 
-  const skmSubCounts = useMemo(() => {
-    const skmList = DOKKAI_PASSAGES.filter((s) => s.sourceBook === "SKM_N4");
-    const counts: Record<SkmSubFilter, number> = {
-      ALL: skmList.length,
-      UNIT1_SKILLS: 0,
-      UNIT2_STRATEGY: 0,
-      UNIT3_SHORT: 0,
-      UNIT3_MEDIUM: 0,
-      UNIT3_INFO: 0,
-      MOCK_EXAM: 0,
-      GRAMMAR_REF: 0,
-    };
-    for (const s of skmList) {
-      if (s.skmUnit) counts[s.skmUnit] += 1;
-    }
-    return counts;
-  }, []);
-
-  const firstUnreadChapter = useMemo(() => {
-    return (
-      scopedPassages.find((s) => !completedSet.has(s.id)) ||
-      scopedPassages[0] ||
-      null
-    );
-  }, [scopedPassages, completedSet]);
-
   const filteredStories = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return rankedStories.filter(({ story }) => {
       if (isBookMode) {
-        if (bookStatusFilter === "SAVED" && !savedSet.has(story.id)) return false;
-        if (bookStatusFilter === "MARKED" && !completedSet.has(story.id)) return false;
-        if (bookStatusFilter === "UNREAD" && completedSet.has(story.id)) return false;
         if (skmSubFilter !== "ALL" && story.skmUnit !== skmSubFilter) {
           return false;
         }
@@ -392,7 +374,6 @@ export function DokkaiStudio({
   }, [
     rankedStories,
     isBookMode,
-    bookStatusFilter,
     topicFilter,
     skmSubFilter,
     genreFilter,
@@ -1806,7 +1787,7 @@ export function DokkaiStudio({
         }
       : null;
 
-    if (selectedKanjiChar && activeKanjiInfo) {
+    if (!isBookMode && selectedKanjiChar && activeKanjiInfo) {
       return (
         <>
           {renderKanjiDetailView(
@@ -1823,7 +1804,7 @@ export function DokkaiStudio({
       );
     }
 
-    if (activeDictEntry) {
+    if (!isBookMode && activeDictEntry) {
       const stemBase = activeDictEntry.word.replace(/[\u3040-\u309F]+$/, "");
       const passageMatches = allSentences.filter((s) => {
         const plain = stripFuriganaBrackets(s.jp);
@@ -1869,15 +1850,15 @@ export function DokkaiStudio({
       });
     };
 
-    const renderClickableSentence = (sentence: DokkaiSentence, sIdx: number) => {
+    const renderClickableJpText = (jpText: string) => {
       const tokens = tokenizeSentenceWithFurigana(
-        sentence.jp,
+        jpText,
         explicitVocab,
         personalDict
       );
 
       return (
-        <span key={sIdx} className="inline">
+        <>
           {tokens.map((tok, tIdx) => {
             if (tok.isPunctuation) {
               return (
@@ -1889,7 +1870,7 @@ export function DokkaiStudio({
             const isActiveToken =
               tappedWordPopup?.token.surface === tok.surface &&
               tappedWordPopup?.token.rawJp === tok.rawJp;
-            const isSavedWord = personalWordSet.has(tok.surface);
+            const isSavedWord = !isBookMode && personalWordSet.has(tok.surface);
 
             return (
               <span
@@ -1907,7 +1888,11 @@ export function DokkaiStudio({
                     openTokenPopup(tok, e.currentTarget);
                   }
                 }}
-                title="Tap for meaning & details"
+                title={
+                  isBookMode
+                    ? "Tap for word meaning"
+                    : "Tap for meaning & details"
+                }
                 className="inline cursor-pointer rounded-[4px] px-[1px] transition-colors hover:bg-indigo-500/12 focus:outline-none focus-visible:ring-1 focus-visible:ring-indigo-400"
                 style={{
                   borderBottom: isSavedWord
@@ -1922,19 +1907,29 @@ export function DokkaiStudio({
               </span>
             );
           })}
-          <button
-            type="button"
-            onClick={() => {
-              setIsPlayingPassage(false);
-              speakJapanese(stripFuriganaBrackets(sentence.jp));
-            }}
-            aria-label="Listen to this sentence"
-            title="Listen to this sentence"
-            className="ml-1 mr-2 inline-flex cursor-pointer items-center justify-center rounded-full p-1 align-middle opacity-40 transition-opacity hover:opacity-100"
-            style={{ color: "var(--lj-accent)" }}
-          >
-            <SpeakerGlyph className="h-3.5 w-3.5" />
-          </button>
+        </>
+      );
+    };
+
+    const renderClickableSentence = (sentence: DokkaiSentence, sIdx: number) => {
+      return (
+        <span key={sIdx} className="inline">
+          {renderClickableJpText(sentence.jp)}
+          {!isBookMode && (
+            <button
+              type="button"
+              onClick={() => {
+                setIsPlayingPassage(false);
+                speakJapanese(stripFuriganaBrackets(sentence.jp));
+              }}
+              aria-label="Listen to this sentence"
+              title="Listen to this sentence"
+              className="ml-1 mr-2 inline-flex cursor-pointer items-center justify-center rounded-full p-1 align-middle opacity-40 transition-opacity hover:opacity-100"
+              style={{ color: "var(--lj-accent)" }}
+            >
+              <SpeakerGlyph className="h-3.5 w-3.5" />
+            </button>
+          )}
         </span>
       );
     };
@@ -1958,73 +1953,122 @@ export function DokkaiStudio({
               className="lj-tab-btn whitespace-nowrap"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              <span>{isSkmPassage ? "All Chapters" : "All Passages"}</span>
+              <span>{isBookMode ? "All Chapters" : "All Passages"}</span>
             </button>
             <span
               className="text-xs font-semibold tabular-nums"
               style={{ color: "var(--lj-muted)" }}
             >
-              {isSkmPassage ? "Ch." : "#"}
-              {String(rank).padStart(isSkmPassage ? 2 : 3, "0")} /{" "}
+              {isBookMode ? "Ch." : "#"}
+              {String(rank).padStart(isBookMode ? 2 : 3, "0")} /{" "}
               {activeEntry.total}
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={openMyDictionary}
-              className="lj-tab-btn whitespace-nowrap"
-            >
-              <BookMarked className="h-3.5 w-3.5" />
-              <span>My Dictionary ({personalDict.length})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => toggleSaveStory(activeStory.id)}
-              aria-label={isSaved ? "Remove bookmark" : "Bookmark passage"}
-              className="lj-tab-btn whitespace-nowrap"
-            >
-              <Star
-                className={`h-3.5 w-3.5 ${isSaved ? "fill-amber-400 text-amber-400" : ""}`}
-              />
-              <span>{isSaved ? "Saved" : "Save"}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => toggleMarkCompleted(activeStory.id)}
-              aria-pressed={isRead}
-              className={`ns-tick-btn ${isRead ? "checked" : ""}`}
-              style={
-                isRead
-                  ? {
-                      background: "#10B981",
-                      borderColor: "#059669",
-                      color: "#FFFFFF",
-                      width: "auto",
-                      paddingLeft: "0.75rem",
-                      paddingRight: "0.85rem",
-                      gap: "0.35rem",
+          {isBookMode ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={onToggleFurigana}
+                className={`lj-tab-btn whitespace-nowrap ${showFurigana ? "lj-tab-btn--active" : ""}`}
+              >
+                <span className="font-[var(--font-jp)] font-bold">あ</span>
+                <span>{showFurigana ? "Furigana On" : "Furigana Off"}</span>
+              </button>
+              <div
+                className="inline-flex items-center rounded-xl border p-0.5"
+                style={{
+                  borderColor: "var(--lj-border)",
+                  background: "var(--lj-surface)",
+                }}
+                role="group"
+                aria-label="Reading text size"
+              >
+                {(
+                  [
+                    ["compact", "A-"],
+                    ["comfortable", "A"],
+                    ["large", "A+"],
+                  ] as Array<[ReaderTextSize, string]>
+                ).map(([sizeId, label]) => (
+                  <button
+                    key={sizeId}
+                    type="button"
+                    onClick={() => handleChangeReaderSize(sizeId)}
+                    className="cursor-pointer rounded-lg px-2.5 py-1 text-xs font-bold transition-colors"
+                    style={
+                      readerSize === sizeId
+                        ? {
+                            background: "var(--lj-accent)",
+                            color: "#ffffff",
+                          }
+                        : {
+                            color: "var(--lj-muted)",
+                          }
                     }
-                  : {
-                      width: "auto",
-                      paddingLeft: "0.75rem",
-                      paddingRight: "0.85rem",
-                      gap: "0.35rem",
-                    }
-              }
-              title={
-                isRead
-                  ? "Marked as Read & Understood — click to untick"
-                  : "Tick when you finish reading & understanding"
-              }
-            >
-              <Check className="h-3.5 w-3.5" />
-              <span className="text-xs font-bold whitespace-nowrap">
-                {isRead ? "Read" : "Mark Read"}
-              </span>
-            </button>
-          </div>
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={openMyDictionary}
+                className="lj-tab-btn whitespace-nowrap"
+              >
+                <BookMarked className="h-3.5 w-3.5" />
+                <span>My Dictionary ({personalDict.length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => toggleSaveStory(activeStory.id)}
+                aria-label={isSaved ? "Remove bookmark" : "Bookmark passage"}
+                className="lj-tab-btn whitespace-nowrap"
+              >
+                <Star
+                  className={`h-3.5 w-3.5 ${isSaved ? "fill-amber-400 text-amber-400" : ""}`}
+                />
+                <span>{isSaved ? "Saved" : "Save"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => toggleMarkCompleted(activeStory.id)}
+                aria-pressed={isRead}
+                className={`ns-tick-btn ${isRead ? "checked" : ""}`}
+                style={
+                  isRead
+                    ? {
+                        background: "#10B981",
+                        borderColor: "#059669",
+                        color: "#FFFFFF",
+                        width: "auto",
+                        paddingLeft: "0.75rem",
+                        paddingRight: "0.85rem",
+                        gap: "0.35rem",
+                      }
+                    : {
+                        width: "auto",
+                        paddingLeft: "0.75rem",
+                        paddingRight: "0.85rem",
+                        gap: "0.35rem",
+                      }
+                }
+                title={
+                  isRead
+                    ? "Marked as Read & Understood — click to untick"
+                    : "Tick when you finish reading & understanding"
+                }
+              >
+                <Check className="h-3.5 w-3.5" />
+                <span className="text-xs font-bold whitespace-nowrap">
+                  {isRead ? "Read" : "Mark Read"}
+                </span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Calm Article Header */}
@@ -2044,23 +2088,33 @@ export function DokkaiStudio({
                 <span>{activeStory.skmSectionNumber}</span>
               </>
             )}
-            <span style={{ color: "var(--lj-muted)" }}>·</span>
-            <span style={{ color: "var(--lj-muted)" }}>
-              {activeStory.genres.join(" / ")} · {mcqs.length} MCQs
-            </span>
+            {!isBookMode && (
+              <>
+                <span style={{ color: "var(--lj-muted)" }}>·</span>
+                <span style={{ color: "var(--lj-muted)" }}>
+                  {activeStory.genres.join(" / ")} · {mcqs.length} MCQs
+                </span>
+              </>
+            )}
           </div>
           <h2
             className="font-[var(--font-jp)] text-2xl sm:text-3xl font-bold leading-snug"
             style={{ color: "var(--lj-text)" }}
           >
-            <RubyText text={activeStory.titleJp} showFurigana={showFurigana} />
+            {isBookMode ? (
+              renderClickableJpText(activeStory.titleJp)
+            ) : (
+              <RubyText text={activeStory.titleJp} showFurigana={showFurigana} />
+            )}
           </h2>
-          <p
-            className="text-sm sm:text-base font-medium"
-            style={{ color: "var(--lj-muted)" }}
-          >
-            {activeStory.titleEn}
-          </p>
+          {!isBookMode && (
+            <p
+              className="text-sm sm:text-base font-medium"
+              style={{ color: "var(--lj-muted)" }}
+            >
+              {activeStory.titleEn}
+            </p>
+          )}
         </header>
 
         {/* Single Breathable Reading Canvas */}
@@ -2068,127 +2122,145 @@ export function DokkaiStudio({
           aria-label="Reading Passage"
           className="rounded-2xl border overflow-hidden"
           style={{
-            borderColor: isRead
-              ? "rgba(16, 185, 129, 0.45)"
-              : "var(--lj-border)",
+            borderColor:
+              !isBookMode && isRead
+                ? "rgba(16, 185, 129, 0.45)"
+                : "var(--lj-border)",
             background: "var(--neu-surface-grad)",
             boxShadow: "var(--neu-raised-sm)",
             color: "var(--lj-text)",
           }}
         >
           {/* Slim Control Bar */}
-          <div
-            className="flex flex-wrap items-center justify-between gap-2.5 border-b px-5 py-3 sm:px-8"
-            style={{
-              borderColor: "var(--lj-border)",
-              background: "var(--lj-inset)",
-            }}
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={handleToggleFullPassage}
-                className={`lj-tab-btn whitespace-nowrap ${isPlayingPassage ? "lj-tab-btn--active" : ""}`}
-              >
-                {isPlayingPassage ? (
-                  <Square className="h-3.5 w-3.5" />
-                ) : (
-                  <SpeakerGlyph className="h-3.5 w-3.5" />
-                )}
-                <span>{isPlayingPassage ? "Stop" : "Listen"}</span>
-              </button>
-              <button
-                type="button"
-                onClick={onToggleFurigana}
-                className={`lj-tab-btn whitespace-nowrap ${showFurigana ? "lj-tab-btn--active" : ""}`}
-              >
-                <span className="font-[var(--font-jp)] font-bold">あ</span>
-                <span>{showFurigana ? "Furigana On" : "Furigana Off"}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowTranslation((v) => !v)}
-                className={`lj-tab-btn whitespace-nowrap ${showTranslation ? "lj-tab-btn--active" : ""}`}
-              >
-                {showTranslation ? (
-                  <EyeOff className="h-3.5 w-3.5" />
-                ) : (
-                  <Eye className="h-3.5 w-3.5" />
-                )}
-                <span>{showTranslation ? "Hide Meaning" : "Translation"}</span>
-              </button>
-            </div>
-
-            {/* Reader Text Size Stepper */}
+          {!isBookMode && (
             <div
-              className="inline-flex items-center rounded-xl border p-0.5"
+              className="flex flex-wrap items-center justify-between gap-2.5 border-b px-5 py-3 sm:px-8"
               style={{
                 borderColor: "var(--lj-border)",
-                background: "var(--lj-surface)",
+                background: "var(--lj-inset)",
               }}
-              role="group"
-              aria-label="Reading text size"
             >
-              {(
-                [
-                  ["compact", "A-"],
-                  ["comfortable", "A"],
-                  ["large", "A+"],
-                ] as Array<[ReaderTextSize, string]>
-              ).map(([sizeId, label]) => (
+              <div className="flex flex-wrap items-center gap-2">
                 <button
-                  key={sizeId}
                   type="button"
-                  onClick={() => handleChangeReaderSize(sizeId)}
-                  className="cursor-pointer rounded-lg px-2.5 py-1 text-xs font-bold transition-colors"
-                  style={
-                    readerSize === sizeId
-                      ? {
-                          background: "var(--lj-accent)",
-                          color: "#ffffff",
-                        }
-                      : {
-                          color: "var(--lj-muted)",
-                        }
-                  }
+                  onClick={handleToggleFullPassage}
+                  className={`lj-tab-btn whitespace-nowrap ${isPlayingPassage ? "lj-tab-btn--active" : ""}`}
                 >
-                  {label}
+                  {isPlayingPassage ? (
+                    <Square className="h-3.5 w-3.5" />
+                  ) : (
+                    <SpeakerGlyph className="h-3.5 w-3.5" />
+                  )}
+                  <span>{isPlayingPassage ? "Stop" : "Listen"}</span>
                 </button>
-              ))}
+                <button
+                  type="button"
+                  onClick={onToggleFurigana}
+                  className={`lj-tab-btn whitespace-nowrap ${showFurigana ? "lj-tab-btn--active" : ""}`}
+                >
+                  <span className="font-[var(--font-jp)] font-bold">あ</span>
+                  <span>{showFurigana ? "Furigana On" : "Furigana Off"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowTranslation((v) => !v)}
+                  className={`lj-tab-btn whitespace-nowrap ${showTranslation ? "lj-tab-btn--active" : ""}`}
+                >
+                  {showTranslation ? (
+                    <EyeOff className="h-3.5 w-3.5" />
+                  ) : (
+                    <Eye className="h-3.5 w-3.5" />
+                  )}
+                  <span>{showTranslation ? "Hide Meaning" : "Translation"}</span>
+                </button>
+              </div>
+
+              {/* Reader Text Size Stepper */}
+              <div
+                className="inline-flex items-center rounded-xl border p-0.5"
+                style={{
+                  borderColor: "var(--lj-border)",
+                  background: "var(--lj-surface)",
+                }}
+                role="group"
+                aria-label="Reading text size"
+              >
+                {(
+                  [
+                    ["compact", "A-"],
+                    ["comfortable", "A"],
+                    ["large", "A+"],
+                  ] as Array<[ReaderTextSize, string]>
+                ).map(([sizeId, label]) => (
+                  <button
+                    key={sizeId}
+                    type="button"
+                    onClick={() => handleChangeReaderSize(sizeId)}
+                    className="cursor-pointer rounded-lg px-2.5 py-1 text-xs font-bold transition-colors"
+                    style={
+                      readerSize === sizeId
+                        ? {
+                            background: "var(--lj-accent)",
+                            color: "#ffffff",
+                          }
+                        : {
+                            color: "var(--lj-muted)",
+                          }
+                    }
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Open Paper Reading Surface */}
           <div className="px-5 py-6 sm:px-9 sm:py-8 space-y-6">
-            {activeStory.strategyTip && (
-              <div
-                className="rounded-xl px-4 py-3 text-xs leading-relaxed space-y-1"
-                style={{
-                  background: "rgba(99, 102, 241, 0.08)",
-                  color: "var(--lj-text)",
-                }}
-              >
+            {isBookMode ? (
+              activeStory.strategyTip?.jp && (
                 <div
-                  className="font-bold text-[11px]"
-                  style={{ color: "var(--lj-accent)" }}
+                  className="rounded-xl border px-4 py-3 font-[var(--font-jp)] text-sm font-medium leading-loose"
+                  style={{
+                    borderColor: "var(--lj-border)",
+                    background: "var(--lj-inset)",
+                    color: "var(--lj-text)",
+                  }}
                 >
-                  Reading Tip
+                  {renderClickableJpText(activeStory.strategyTip.jp)}
                 </div>
-                {activeStory.strategyTip.jp && (
-                  <div className="font-[var(--font-jp)] font-semibold">
-                    <RubyText
-                      text={activeStory.strategyTip.jp}
-                      showFurigana={showFurigana}
-                    />
+              )
+            ) : (
+              activeStory.strategyTip && (
+                <div
+                  className="rounded-xl px-4 py-3 text-xs leading-relaxed space-y-1"
+                  style={{
+                    background: "rgba(99, 102, 241, 0.08)",
+                    color: "var(--lj-text)",
+                  }}
+                >
+                  <div
+                    className="font-bold text-[11px]"
+                    style={{ color: "var(--lj-accent)" }}
+                  >
+                    Reading Tip
                   </div>
-                )}
-                <div>{activeStory.strategyTip.en}</div>
-                {activeStory.strategyTip.urRo && (
-                  <div style={{ color: "var(--lj-muted)" }}>
-                    {activeStory.strategyTip.urRo}
-                  </div>
-                )}
-              </div>
+                  {activeStory.strategyTip.jp && (
+                    <div className="font-[var(--font-jp)] font-semibold">
+                      <RubyText
+                        text={activeStory.strategyTip.jp}
+                        showFurigana={showFurigana}
+                      />
+                    </div>
+                  )}
+                  <div>{activeStory.strategyTip.en}</div>
+                  {activeStory.strategyTip.urRo && (
+                    <div style={{ color: "var(--lj-muted)" }}>
+                      {activeStory.strategyTip.urRo}
+                    </div>
+                  )}
+                </div>
+              )
             )}
 
             {readerSections.map((section, pIdx) => {
@@ -2204,14 +2276,18 @@ export function DokkaiStudio({
                           color: "var(--lj-accent)",
                         }}
                       >
-                        <RubyText
-                          text={section.heading}
-                          showFurigana={showFurigana}
-                        />
+                        {isBookMode ? (
+                          renderClickableJpText(section.heading)
+                        ) : (
+                          <RubyText
+                            text={section.heading}
+                            showFurigana={showFurigana}
+                          />
+                        )}
                       </div>
                     )}
 
-                  {paraSentences.length > 0 && !showTranslation && (
+                  {paraSentences.length > 0 && (isBookMode || !showTranslation) && (
                     <p
                       className={`font-[var(--font-jp)] font-medium ${readerTextClass}`}
                       style={{ color: "var(--lj-text)" }}
@@ -2222,7 +2298,7 @@ export function DokkaiStudio({
                     </p>
                   )}
 
-                  {paraSentences.length > 0 && showTranslation && (
+                  {!isBookMode && paraSentences.length > 0 && showTranslation && (
                     <div className="space-y-4">
                       {paraSentences.map((sentence, sIdx) => (
                         <div key={sIdx} className="space-y-1.5">
@@ -2305,10 +2381,14 @@ export function DokkaiStudio({
                             color: "var(--lj-accent)",
                           }}
                         >
-                          <RubyText
-                            text={section.structuredTable.title}
-                            showFurigana={showFurigana}
-                          />
+                          {isBookMode ? (
+                            renderClickableJpText(section.structuredTable.title)
+                          ) : (
+                            <RubyText
+                              text={section.structuredTable.title}
+                              showFurigana={showFurigana}
+                            />
+                          )}
                         </div>
                       )}
                       <table className="w-full border-collapse text-left text-xs sm:text-sm">
@@ -2328,10 +2408,14 @@ export function DokkaiStudio({
                                       className="px-3.5 py-2 font-[var(--font-jp)] font-bold whitespace-nowrap"
                                       style={{ color: "var(--lj-accent)" }}
                                     >
-                                      <RubyText
-                                        text={hCell}
-                                        showFurigana={showFurigana}
-                                      />
+                                      {isBookMode ? (
+                                        renderClickableJpText(hCell)
+                                      ) : (
+                                        <RubyText
+                                          text={hCell}
+                                          showFurigana={showFurigana}
+                                        />
+                                      )}
                                     </th>
                                   )
                                 )}
@@ -2357,10 +2441,14 @@ export function DokkaiStudio({
                                   className="px-3.5 py-2.5 font-[var(--font-jp)] align-top leading-relaxed"
                                   style={{ color: "var(--lj-text)" }}
                                 >
-                                  <RubyText
-                                    text={cell}
-                                    showFurigana={showFurigana}
-                                  />
+                                  {isBookMode ? (
+                                    renderClickableJpText(cell)
+                                  ) : (
+                                    <RubyText
+                                      text={cell}
+                                      showFurigana={showFurigana}
+                                    />
+                                  )}
                                 </td>
                               ))}
                             </tr>
@@ -2373,16 +2461,91 @@ export function DokkaiStudio({
               );
             })}
 
-            <div
-              className="pt-2 text-[11px]"
-              style={{ color: "var(--lj-muted)" }}
-            >
-              Tip: Tap any word in the passage to view meaning and save it to My Dictionary.
-            </div>
+            {!isBookMode && (
+              <div
+                className="pt-2 text-[11px]"
+                style={{ color: "var(--lj-muted)" }}
+              >
+                Tip: Tap any word in the passage to view meaning and save it to My Dictionary.
+              </div>
+            )}
           </div>
         </section>
 
         {/* Clean Comprehension Questions */}
+        {isBookMode ? (
+          <section
+            aria-label="問題"
+            className="rounded-2xl border p-5 sm:p-8"
+            style={{
+              borderColor: "var(--lj-border)",
+              background: "var(--neu-surface-grad)",
+              boxShadow: "var(--neu-raised-sm)",
+            }}
+          >
+            <div
+              className="mb-5 border-b pb-3"
+              style={{ borderColor: "var(--lj-border)" }}
+            >
+              <h3
+                className="font-[var(--font-jp)] text-sm font-bold tracking-wider"
+                style={{ color: "var(--lj-accent)" }}
+              >
+                問題
+              </h3>
+            </div>
+
+            <div className="divide-y" style={{ borderColor: "var(--lj-border)" }}>
+              {mcqs.map((q, qIdx) => (
+                <div
+                  key={q.id}
+                  className={qIdx > 0 ? "pt-6 mt-6" : ""}
+                  style={{ borderColor: "var(--lj-border)" }}
+                >
+                  <h4
+                    className="font-[var(--font-jp)] text-base font-bold leading-relaxed sm:text-[1.08rem]"
+                    style={{ color: "var(--lj-text)" }}
+                  >
+                    <span
+                      className="mr-2 font-[var(--font-mono)] text-sm tabular-nums"
+                      style={{ color: "var(--lj-accent)" }}
+                    >
+                      {qIdx + 1}.
+                    </span>
+                    {renderClickableJpText(q.question)}
+                  </h4>
+
+                  <div className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    {q.options.map((opt, optIdx) => (
+                      <div
+                        key={optIdx}
+                        className="flex min-h-[46px] items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left text-sm font-medium"
+                        style={{
+                          borderColor: "var(--lj-border)",
+                          background: "var(--lj-inset)",
+                          color: "var(--lj-text)",
+                        }}
+                      >
+                        <span
+                          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-bold tabular-nums"
+                          style={{
+                            color: "var(--lj-muted)",
+                            background: "var(--lj-surface)",
+                          }}
+                        >
+                          {optIdx + 1}
+                        </span>
+                        <span className="flex-1 font-[var(--font-jp)] leading-relaxed">
+                          {renderClickableJpText(opt)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        ) : (
         <section
           aria-label="Comprehension Questions"
           className="rounded-2xl border p-5 sm:p-8"
@@ -2661,8 +2824,10 @@ export function DokkaiStudio({
             )}
           </div>
         </section>
+        )}
 
         {/* Clean Passage Vocabulary List */}
+        {!isBookMode && (
         <section
           ref={dictSectionRef}
           aria-label="Passage Vocabulary"
@@ -2864,6 +3029,7 @@ export function DokkaiStudio({
             </div>
           )}
         </section>
+        )}
 
         {/* Bottom Chapter/Passage Navigation */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
@@ -2876,21 +3042,21 @@ export function DokkaiStudio({
             className="lj-tab-btn disabled:cursor-not-allowed disabled:opacity-45"
           >
             <ChevronLeft className="h-4 w-4" />
-            <span>{isSkmPassage ? "Previous Chapter" : "Previous Passage"}</span>
+            <span>{isBookMode ? "Previous Chapter" : "Previous Passage"}</span>
           </button>
 
           <span
             className="text-xs font-semibold tabular-nums"
             style={{ color: "var(--lj-muted)" }}
           >
-            {isSkmPassage ? "Chapter" : "Passage"} {rank} of {activeEntry.total}
+            {isBookMode ? "Chapter" : "Passage"} {rank} of {activeEntry.total}
           </span>
 
           <button
             type="button"
             onClick={() => {
               stopJapaneseSpeech();
-              if (!completedSet.has(activeStory.id)) {
+              if (!isBookMode && !completedSet.has(activeStory.id)) {
                 setMarkCompleted(activeStory.id, true);
               }
               if (nextStory) {
@@ -2902,10 +3068,12 @@ export function DokkaiStudio({
             className="lj-cta-btn"
           >
             <span>
-              {nextStory
-                ? isSkmPassage
-                  ? "Finish & Next Chapter"
-                  : "Finish & Next Passage"
+              {isBookMode
+                ? nextStory
+                  ? "Next Chapter"
+                  : "All Chapters"
+                : nextStory
+                ? "Finish & Next Passage"
                 : "Finish & Mark Read"}
             </span>
             {nextStory && <ChevronRight className="h-4 w-4" />}
@@ -2918,6 +3086,7 @@ export function DokkaiStudio({
         showFurigana={showFurigana}
         showRomaji={showRomaji}
         explanationLang={explanationLang}
+        simpleMeaningOnly={isBookMode}
         isSavedInDict={Boolean(
           tappedWordPopup?.token &&
             (personalWordSet.has(tappedWordPopup.token.surface) ||
@@ -2952,13 +3121,13 @@ export function DokkaiStudio({
         onOpenKanji={(kanjiChar) => openKanjiDetailPage(kanjiChar)}
         onOnlineWordResolved={handleOnlineWordResolved}
       />
-      {renderAddWordModal({ id: activeStory.id, title: activeStory.titleEn })}
+      {!isBookMode && renderAddWordModal({ id: activeStory.id, title: activeStory.titleEn })}
       </>
     );
   }
 
   // Personal Dictionary Word & Kanji Detail Pages (when browsing My Dictionary)
-  if (dokkaiTab === "dictionary" && (selectedKanjiChar || selectedDictWord)) {
+  if (!isBookMode && dokkaiTab === "dictionary" && (selectedKanjiChar || selectedDictWord)) {
     const selectedIdx = selectedDictWord
       ? personalDictEntries.findIndex((d) => d.word === selectedDictWord)
       : -1;
@@ -3040,48 +3209,46 @@ export function DokkaiStudio({
     <>
     <div className="lj-container space-y-5">
       {/* Top Studio Bar */}
-      <div
-        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3.5 sm:px-5"
-        style={{
-          borderColor: "var(--lj-border)",
-          background: "var(--neu-surface-grad)",
-          boxShadow: "var(--neu-raised-sm)",
-        }}
-      >
-        <div className="lj-tab-row">
+      {!isBookMode && (
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3.5 sm:px-5"
+          style={{
+            borderColor: "var(--lj-border)",
+            background: "var(--neu-surface-grad)",
+            boxShadow: "var(--neu-raised-sm)",
+          }}
+        >
+          <div className="lj-tab-row">
+            <button
+              type="button"
+              onClick={() => setDokkaiTab("passages")}
+              className={`lj-tab-btn whitespace-nowrap ${dokkaiTab === "passages" ? "lj-tab-btn--active" : ""}`}
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              <span>Passages ({stats.ALL})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setDokkaiTab("dictionary")}
+              className={`lj-tab-btn whitespace-nowrap ${dokkaiTab === "dictionary" ? "lj-tab-btn--active" : ""}`}
+            >
+              <BookMarked className="h-3.5 w-3.5" />
+              <span>My Dictionary ({personalDict.length})</span>
+            </button>
+          </div>
+
           <button
             type="button"
-            onClick={() => setDokkaiTab("passages")}
-            className={`lj-tab-btn whitespace-nowrap ${dokkaiTab === "passages" ? "lj-tab-btn--active" : ""}`}
+            onClick={() => openAddWordModal()}
+            className="lj-cta-btn"
           >
-            <BookOpen className="h-3.5 w-3.5" />
-            <span>
-              {isBookMode
-                ? `Book Chapters (${stats.ALL})`
-                : `Passages (${stats.ALL})`}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setDokkaiTab("dictionary")}
-            className={`lj-tab-btn whitespace-nowrap ${dokkaiTab === "dictionary" ? "lj-tab-btn--active" : ""}`}
-          >
-            <BookMarked className="h-3.5 w-3.5" />
-            <span>My Dictionary ({personalDict.length})</span>
+            <Plus className="h-3.5 w-3.5" />
+            <span>Add Word to Dictionary</span>
           </button>
         </div>
+      )}
 
-        <button
-          type="button"
-          onClick={() => openAddWordModal()}
-          className="lj-cta-btn"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          <span>Add Word to Dictionary</span>
-        </button>
-      </div>
-
-      {dokkaiTab === "dictionary" ? (
+      {!isBookMode && dokkaiTab === "dictionary" ? (
         <DokkaiDictionaryView
           words={enrichedPersonalDict}
           showFurigana={showFurigana}
@@ -3098,22 +3265,22 @@ export function DokkaiStudio({
         />
       ) : isBookMode ? (
         <>
-          {/* Dedicated Book Shelf Header */}
+          {/* Clean Textbook Header & Unit Navigation */}
           <div
-            className="rounded-2xl border p-5 sm:p-6 space-y-5"
+            className="rounded-2xl border p-5 sm:p-6 space-y-4"
             style={{
               borderColor: "var(--lj-border)",
               background: "var(--neu-surface-grad)",
               boxShadow: "var(--neu-raised-sm)",
             }}
           >
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="space-y-1.5 max-w-xl">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-1">
                 <div
                   className="text-[11px] font-bold uppercase tracking-widest"
                   style={{ color: "var(--lj-accent)" }}
                 >
-                  書籍 · JLPT N4 Reading Textbook
+                  書籍 · JLPT N4 · 全{stats.ALL}課
                 </div>
                 <h2
                   className="font-[var(--font-jp)] text-xl sm:text-2xl font-bold"
@@ -3121,72 +3288,6 @@ export function DokkaiStudio({
                 >
                   新完全マスター 読解 日本語能力試験 N4
                 </h2>
-                <p
-                  className="text-xs sm:text-sm leading-relaxed"
-                  style={{ color: "var(--lj-muted)" }}
-                >
-                  Complete 58-chapter structured textbook: reading skills, strategy tips, short &amp; medium passages, info search, mock exams, and grammar reference.
-                </p>
-              </div>
-
-              {firstUnreadChapter && (
-                <button
-                  type="button"
-                  onClick={() => openStory(firstUnreadChapter.id)}
-                  className="lj-cta-btn shrink-0"
-                >
-                  <BookOpen className="h-4 w-4" />
-                  <span>
-                    {stats.MARKED > 0 ? "Continue Reading" : "Start Chapter 01"}
-                  </span>
-                </button>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="ns-progress-track">
-                <div
-                  className="ns-progress-fill-blue"
-                  style={{ width: `${pctRead}%` }}
-                />
-              </div>
-              <div
-                className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium"
-                style={{ color: "var(--lj-muted)" }}
-              >
-                <span>
-                  {filteredStories.length} chapter
-                  {filteredStories.length === 1 ? "" : "s"} in view
-                </span>
-                <span className="tabular-nums">
-                  {stats.MARKED} / {stats.ALL} Completed ({pctRead}%)
-                </span>
-              </div>
-            </div>
-
-            {/* Book Unit Filter & Chapter Search */}
-            <div
-              className="flex flex-wrap items-center justify-between gap-3 border-t pt-4"
-              style={{ borderColor: "var(--lj-border)" }}
-            >
-              <div className="flex flex-wrap items-center gap-1.5">
-                {(
-                  [
-                    ["ALL", `All (${stats.ALL})`],
-                    ["UNREAD", `Unread (${stats.UNREAD})`],
-                    ["MARKED", `Read ✓ (${stats.MARKED})`],
-                    ["SAVED", `Saved ★ (${stats.SAVED})`],
-                  ] as Array<[BookStatusFilter, string]>
-                ).map(([sId, sLabel]) => (
-                  <button
-                    key={sId}
-                    type="button"
-                    onClick={() => setBookStatusFilter(sId)}
-                    className={`lj-tab-btn text-xs ${bookStatusFilter === sId ? "lj-tab-btn--active" : ""}`}
-                  >
-                    {sLabel}
-                  </button>
-                ))}
               </div>
 
               <div
@@ -3220,13 +3321,13 @@ export function DokkaiStudio({
                   onClick={() => setSkmSubFilter(subId)}
                   className={`lj-tab-btn text-[11px] ${skmSubFilter === subId ? "lj-tab-btn--active" : ""}`}
                 >
-                  {subLabel} ({skmSubCounts[subId]})
+                  {subLabel}
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Clean Chapter List */}
+          {/* Clean Textbook Chapter List */}
           {filteredStories.length === 0 ? (
             <div
               className="rounded-2xl border p-8 text-center text-sm"
@@ -3241,133 +3342,45 @@ export function DokkaiStudio({
           ) : (
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {filteredStories.map(({ story, rank }) => {
-                const isRead = completedSet.has(story.id);
-                const isSaved = savedSet.has(story.id);
-                const mcqCount = story.mcqs?.length || 1;
                 const cleanJp = stripFuriganaBrackets(story.titleJp);
 
                 return (
-                  <article
+                  <button
                     key={story.id}
-                    className={`flex flex-col justify-between gap-3 rounded-2xl border p-4 sm:p-5 transition-colors ${isRead ? "memorized" : ""}`}
+                    type="button"
+                    onClick={() => openStory(story.id)}
+                    className="flex cursor-pointer flex-col justify-between gap-2 rounded-2xl border p-4 sm:p-5 text-left transition-transform hover:-translate-y-0.5"
                     style={{
-                      borderColor: isRead
-                        ? "rgba(16, 185, 129, 0.55)"
-                        : "var(--lj-border)",
-                      background: isRead
-                        ? "rgba(16, 185, 129, 0.06)"
-                        : "var(--neu-surface-grad)",
+                      borderColor: "var(--lj-border)",
+                      background: "var(--neu-surface-grad)",
                       boxShadow: "var(--neu-raised-sm)",
                     }}
                   >
-                    <button
-                      type="button"
-                      onClick={() => openStory(story.id)}
-                      className="flex-1 cursor-pointer space-y-2 text-left"
+                    <div
+                      className="font-[var(--font-mono)] text-xs font-bold tabular-nums"
+                      style={{ color: "var(--lj-accent)" }}
                     >
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span
-                          className="font-[var(--font-mono)] font-bold tabular-nums"
-                          style={{
-                            color: isRead ? "#059669" : "var(--lj-accent)",
-                          }}
-                        >
-                          Ch. {String(rank).padStart(2, "0")} ·{" "}
-                          {story.skmSectionNumber ||
-                            story.skmUnitLabel ||
-                            "SKM N4"}
-                        </span>
-                        <span
-                          className="tabular-nums"
-                          style={{ color: "var(--lj-muted)" }}
-                        >
-                          {mcqCount} Qs
-                        </span>
-                      </div>
+                      Ch. {String(rank).padStart(2, "0")} ·{" "}
+                      {story.skmSectionNumber ||
+                        story.skmUnitLabel ||
+                        "SKM N4"}
+                    </div>
 
-                      <div>
-                        <h3
-                          className="font-[var(--font-jp)] text-base sm:text-lg font-bold leading-snug"
-                          style={{ color: "var(--lj-text)" }}
-                        >
-                          {cleanJp}
-                        </h3>
-                        <div
-                          className="mt-0.5 text-sm font-semibold"
-                          style={{ color: "var(--lj-text)" }}
-                        >
-                          {story.titleEn}
-                        </div>
-                      </div>
-
-                      <p
-                        className="line-clamp-2 text-xs leading-relaxed"
+                    <div>
+                      <h3
+                        className="font-[var(--font-jp)] text-base sm:text-lg font-bold leading-snug"
+                        style={{ color: "var(--lj-text)" }}
+                      >
+                        {cleanJp}
+                      </h3>
+                      <div
+                        className="mt-0.5 text-xs font-medium"
                         style={{ color: "var(--lj-muted)" }}
                       >
-                        {story.description}
-                      </p>
-                    </button>
-
-                    <div
-                      className="flex items-center justify-between gap-2 border-t pt-3"
-                      style={{ borderColor: "var(--lj-border)" }}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => openStory(story.id)}
-                        className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-bold"
-                        style={{ color: "var(--lj-accent)" }}
-                      >
-                        <BookOpen className="h-3.5 w-3.5" />
-                        <span>{isRead ? "Review Chapter" : "Read Chapter"}</span>
-                      </button>
-
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => speakJapanese(cleanJp)}
-                          aria-label={`Listen to ${cleanJp}`}
-                          title="Listen"
-                          className="ns-mini-btn"
-                        >
-                          <SpeakerGlyph className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => toggleSaveStory(story.id)}
-                          aria-label={isSaved ? "Unsave chapter" : "Save chapter"}
-                          title={isSaved ? "Saved" : "Save chapter"}
-                          className={`ns-mini-btn ${isSaved ? "saved" : ""}`}
-                        >
-                          <Star
-                            className={`h-3.5 w-3.5 ${isSaved ? "fill-amber-400" : ""}`}
-                          />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => toggleMarkCompleted(story.id)}
-                          aria-label={
-                            isRead
-                              ? "Unmark chapter as read"
-                              : "Mark chapter as read"
-                          }
-                          title={isRead ? "Completed ✓" : "Mark as Read"}
-                          className={`ns-tick-btn ${isRead ? "checked" : ""}`}
-                          style={
-                            isRead
-                              ? {
-                                  background: "#10B981",
-                                  borderColor: "#059669",
-                                  color: "#FFFFFF",
-                                }
-                              : undefined
-                          }
-                        >
-                          <Check className="h-3.5 w-3.5" />
-                        </button>
+                        {story.titleEn}
                       </div>
                     </div>
-                  </article>
+                  </button>
                 );
               })}
             </div>

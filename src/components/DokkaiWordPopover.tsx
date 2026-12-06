@@ -41,6 +41,7 @@ interface DokkaiWordPopoverProps {
   onOpenKanji: (kanjiChar: string) => void;
   onOnlineWordResolved?: () => void;
   portalContainer?: HTMLElement | null;
+  simpleMeaningOnly?: boolean;
 }
 
 const IDLE_ONLINE_LOOKUP = {
@@ -64,6 +65,7 @@ export function DokkaiWordPopover({
   onOpenKanji,
   onOnlineWordResolved,
   portalContainer,
+  simpleMeaningOnly = false,
 }: DokkaiWordPopoverProps) {
   const [onlineLookup, setOnlineLookup] = useState<{
     word: string;
@@ -214,45 +216,47 @@ export function DokkaiWordPopover({
         {/* Top Row: Word + Reading + Close */}
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5 mb-1">
-              {displayPos && (
-                <span
-                  className="rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
-                  style={{
-                    borderColor: "var(--lj-border)",
-                    background: "var(--lj-inset)",
-                    color: "var(--lj-accent)",
-                  }}
-                >
-                  {displayPos}
-                </span>
-              )}
-              {resolvedOnline && (
-                <span
-                  className="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-bold"
-                  style={{
-                    borderColor: "var(--lj-border)",
-                    background: "var(--lj-inset)",
-                    color: "var(--lj-muted)",
-                  }}
-                >
-                  <Globe className="h-2.5 w-2.5" />
-                  Online Dict
-                </span>
-              )}
-              {isSavedInDict && (
-                <span
-                  className="rounded-md border px-2 py-0.5 text-[10px] font-bold"
-                  style={{
-                    borderColor: "rgba(16, 185, 129, 0.45)",
-                    background: "rgba(16, 185, 129, 0.14)",
-                    color: "#059669",
-                  }}
-                >
-                  In My Dictionary ✓
-                </span>
-              )}
-            </div>
+            {!simpleMeaningOnly && (
+              <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                {displayPos && (
+                  <span
+                    className="rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+                    style={{
+                      borderColor: "var(--lj-border)",
+                      background: "var(--lj-inset)",
+                      color: "var(--lj-accent)",
+                    }}
+                  >
+                    {displayPos}
+                  </span>
+                )}
+                {resolvedOnline && (
+                  <span
+                    className="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-bold"
+                    style={{
+                      borderColor: "var(--lj-border)",
+                      background: "var(--lj-inset)",
+                      color: "var(--lj-muted)",
+                    }}
+                  >
+                    <Globe className="h-2.5 w-2.5" />
+                    Online Dict
+                  </span>
+                )}
+                {isSavedInDict && (
+                  <span
+                    className="rounded-md border px-2 py-0.5 text-[10px] font-bold"
+                    style={{
+                      borderColor: "rgba(16, 185, 129, 0.45)",
+                      background: "rgba(16, 185, 129, 0.14)",
+                      color: "#059669",
+                    }}
+                  >
+                    In My Dictionary ✓
+                  </span>
+                )}
+              </div>
+            )}
 
             <div className="font-[var(--font-jp)] text-2xl font-bold leading-snug">
               {showFurigana && entry.reading && entry.reading !== entry.word ? (
@@ -305,57 +309,61 @@ export function DokkaiWordPopover({
           </div>
 
           <div className="flex shrink-0 items-center gap-1">
-            <button
-              type="button"
-              onClick={() => onToggleSave(entry)}
-              title={
-                isSavedInDict
-                  ? "Added to My Dictionary (tap to remove)"
-                  : "Add to My Dictionary"
-              }
-              aria-label={
-                isSavedInDict
-                  ? `Added ${entry.word} to My Dictionary`
-                  : `Add ${entry.word} to My Dictionary`
-              }
-              className="ns-mini-btn transition-all"
-              style={
-                isSavedInDict
-                  ? {
-                      borderColor: "#10B981",
-                      background: "rgba(16, 185, 129, 0.18)",
-                      color: "#059669",
-                    }
-                  : {
-                      borderColor: "var(--lj-accent)",
-                      color: "var(--lj-accent)",
-                    }
-              }
-            >
-              {isSavedInDict ? (
-                <Check className="h-3.5 w-3.5 stroke-[2.6]" />
-              ) : (
-                <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => speakJapanese(entry.word, 0.72)}
-              title="Speak slowly"
-              aria-label={`Speak ${entry.word} slowly`}
-              className="ns-mini-btn text-[10px] font-bold px-2 w-auto"
-            >
-              0.7×
-            </button>
-            <button
-              type="button"
-              onClick={() => speakJapanese(entry.word)}
-              title="Pronounce word"
-              aria-label={`Pronounce ${entry.word}`}
-              className="ns-mini-btn"
-            >
-              <SpeakerGlyph className="h-3.5 w-3.5" />
-            </button>
+            {!simpleMeaningOnly && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onToggleSave(entry)}
+                  title={
+                    isSavedInDict
+                      ? "Added to My Dictionary (tap to remove)"
+                      : "Add to My Dictionary"
+                  }
+                  aria-label={
+                    isSavedInDict
+                      ? `Added ${entry.word} to My Dictionary`
+                      : `Add ${entry.word} to My Dictionary`
+                  }
+                  className="ns-mini-btn transition-all"
+                  style={
+                    isSavedInDict
+                      ? {
+                          borderColor: "#10B981",
+                          background: "rgba(16, 185, 129, 0.18)",
+                          color: "#059669",
+                        }
+                      : {
+                          borderColor: "var(--lj-accent)",
+                          color: "var(--lj-accent)",
+                        }
+                  }
+                >
+                  {isSavedInDict ? (
+                    <Check className="h-3.5 w-3.5 stroke-[2.6]" />
+                  ) : (
+                    <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => speakJapanese(entry.word, 0.72)}
+                  title="Speak slowly"
+                  aria-label={`Speak ${entry.word} slowly`}
+                  className="ns-mini-btn text-[10px] font-bold px-2 w-auto"
+                >
+                  0.7×
+                </button>
+                <button
+                  type="button"
+                  onClick={() => speakJapanese(entry.word)}
+                  title="Pronounce word"
+                  aria-label={`Pronounce ${entry.word}`}
+                  className="ns-mini-btn"
+                >
+                  <SpeakerGlyph className="h-3.5 w-3.5" />
+                </button>
+              </>
+            )}
             <button
               type="button"
               onClick={onClose}
@@ -426,7 +434,9 @@ export function DokkaiWordPopover({
           ) : (
             <div className="space-y-2">
               <div className="text-xs" style={{ color: "var(--lj-muted)" }}>
-                Meaning not found in built-in or online dictionary — check Kanji below or add your own meaning.
+                {simpleMeaningOnly
+                  ? "Meaning not found in built-in or online dictionary."
+                  : "Meaning not found in built-in or online dictionary — check Kanji below or add your own meaning."}
               </div>
               <button
                 type="button"
@@ -440,7 +450,7 @@ export function DokkaiWordPopover({
           )}
         </div>
 
-        {savedNote && (
+        {!simpleMeaningOnly && savedNote && (
           <div
             className="rounded-xl border px-3 py-2 text-xs leading-relaxed"
             style={{
@@ -455,7 +465,7 @@ export function DokkaiWordPopover({
         )}
 
         {/* Kanji Breakdown inside Popup */}
-        {entry.kanjiDetails.length > 0 && (
+        {!simpleMeaningOnly && entry.kanjiDetails.length > 0 && (
           <div className="space-y-1.5">
             <div
               className="text-[10px] font-bold uppercase tracking-wider"
@@ -508,59 +518,61 @@ export function DokkaiWordPopover({
         )}
 
         {/* Footer Actions */}
-        <div
-          className="flex flex-wrap items-center justify-between gap-2 border-t pt-2.5"
-          style={{ borderColor: "var(--lj-border)" }}
-        >
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onToggleSave(entry)}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-all"
-              style={
-                isSavedInDict
-                  ? {
-                      borderColor: "#10B981",
-                      background: "rgba(16, 185, 129, 0.16)",
-                      color: "#059669",
-                    }
-                  : {
-                      borderColor: "var(--lj-accent)",
-                      background: "var(--lj-inset)",
-                      color: "var(--lj-accent)",
-                    }
-              }
-            >
-              {isSavedInDict ? (
-                <Check className="h-3.5 w-3.5 stroke-[2.6]" />
-              ) : (
-                <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
-              )}
-              <span>
-                {isSavedInDict ? "Added to Dictionary" : "Add to Dictionary"}
-              </span>
-            </button>
-
-            {(!hasMeaning || isSavedInDict) && (
+        {!simpleMeaningOnly && (
+          <div
+            className="flex flex-wrap items-center justify-between gap-2 border-t pt-2.5"
+            style={{ borderColor: "var(--lj-border)" }}
+          >
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => onOpenAddCustom(entry.word, entry.reading)}
-                className="lj-tab-btn text-xs whitespace-nowrap"
+                onClick={() => onToggleSave(entry)}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-all"
+                style={
+                  isSavedInDict
+                    ? {
+                        borderColor: "#10B981",
+                        background: "rgba(16, 185, 129, 0.16)",
+                        color: "#059669",
+                      }
+                    : {
+                        borderColor: "var(--lj-accent)",
+                        background: "var(--lj-inset)",
+                        color: "var(--lj-accent)",
+                      }
+                }
               >
-                <span>Edit Meaning</span>
+                {isSavedInDict ? (
+                  <Check className="h-3.5 w-3.5 stroke-[2.6]" />
+                ) : (
+                  <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
+                )}
+                <span>
+                  {isSavedInDict ? "Added to Dictionary" : "Add to Dictionary"}
+                </span>
               </button>
-            )}
-          </div>
 
-          <button
-            type="button"
-            onClick={() => onOpenFullWord(entry)}
-            className="lj-tab-btn text-xs whitespace-nowrap"
-          >
-            <span>Full Details</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </button>
-        </div>
+              {(!hasMeaning || isSavedInDict) && (
+                <button
+                  type="button"
+                  onClick={() => onOpenAddCustom(entry.word, entry.reading)}
+                  className="lj-tab-btn text-xs whitespace-nowrap"
+                >
+                  <span>Edit Meaning</span>
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onOpenFullWord(entry)}
+              className="lj-tab-btn text-xs whitespace-nowrap"
+            >
+              <span>Full Details</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
       </div>
     </div>,
     portalContainer || document.body

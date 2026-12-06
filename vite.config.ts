@@ -2,127 +2,66 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
-import {defineConfig} from 'vite';
-import {VitePWA} from 'vite-plugin-pwa';
+import {defineConfig, type Plugin} from 'vite';
+import {viteSingleFile} from 'vite-plugin-singlefile';
 
-function resolveBuildBase(): string {
-  const raw = (process.env.VITE_BASE_PATH || '').trim();
-  if (
-    raw &&
-    !/^(true|false|1|0|yes|no)$/i.test(raw) &&
-    (raw.startsWith('/') ||
-      raw.startsWith('./') ||
-      raw.startsWith('../') ||
-      /^https?:\/\//i.test(raw))
-  ) {
-    return raw.endsWith('/') ? raw : `${raw}/`;
-  }
-  return './';
+const VIRTUAL_SUBAPPS_ID = 'virtual:embedded-subapps';
+const RESOLVED_VIRTUAL_SUBAPPS_ID = `\0${VIRTUAL_SUBAPPS_ID}`;
+
+const SUBAPP_SOURCE_FILES: Record<string, string> = {
+  'bunpou-studio': 'public/subapps/bunpou-studio.html',
+  kanjikaku: 'public/subapps/kanjikaku.html',
+  core2000: 'public/subapps/core2000.html',
+  'jft-exam': 'public/assets/aistudio/jft-basic-offline-prep_3b6af2f4.html',
+};
+
+function embeddedSubappsPlugin(command: 'serve' | 'build'): Plugin {
+  return {
+    name: 'embedded-subapps-virtual-module',
+    resolveId(id: string) {
+      if (id === VIRTUAL_SUBAPPS_ID) {
+        return RESOLVED_VIRTUAL_SUBAPPS_ID;
+      }
+      return null;
+    },
+    load(id: string) {
+      if (id !== RESOLVED_VIRTUAL_SUBAPPS_ID) {
+        return null;
+      }
+      if (command === 'serve') {
+        return 'export const EMBEDDED_SUBAPPS_B64 = null;';
+      }
+      const rootDir = import.meta.dirname;
+      const encoded: Record<string, string> = {};
+      for (const [key, relPath] of Object.entries(SUBAPP_SOURCE_FILES)) {
+        const absPath = path.resolve(rootDir, relPath);
+        if (fs.existsSync(absPath)) {
+          encoded[key] = fs.readFileSync(absPath).toString('base64');
+        }
+      }
+      return `export const EMBEDDED_SUBAPPS_B64 = ${JSON.stringify(encoded)};`;
+    },
+  };
 }
 
 export default defineConfig(({command}) => {
   return {
-    base: command === 'serve' ? '/' : resolveBuildBase(),
+    base: command === 'serve' ? '/' : './',
     plugins: [
       react(),
       tailwindcss(),
-      VitePWA({
-        registerType: 'autoUpdate',
-        includeAssets: [
-          'favicon.ico',
-          'apple-touch-icon.png',
-          'icon.svg',
-          'pwa-192x192.png',
-          'pwa-512x512.png',
-          'pwa-maskable-512x512.png',
-        ],
-        manifest: {
-          id: '/',
-          name: 'Nihongo Studio',
-          short_name: 'Nihongo',
-          description:
-            'Offline Japanese studio for Bunpo grammar, Tango vocabulary, 300 Dokkai stories, and Choukai listening.',
-          theme_color: '#10002B',
-          background_color: '#10002B',
-          display: 'standalone',
-          start_url: '/',
-          scope: '/',
-          icons: [
-            {
-              src: 'pwa-192x192.png',
-              sizes: '192x192',
-              type: 'image/png',
-              purpose: 'any',
-            },
-            {
-              src: 'pwa-512x512.png',
-              sizes: '512x512',
-              type: 'image/png',
-              purpose: 'any',
-            },
-            {
-              src: 'pwa-maskable-512x512.png',
-              sizes: '512x512',
-              type: 'image/png',
-              purpose: 'maskable',
-            },
-          ],
-        },
-        workbox: {
-          maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
-          globPatterns: ['**/*.{js,css,html,ico,png,jpg,jpeg,webp,svg,woff,woff2,txt}'],
-          globIgnores: ['nihongo-studio-offline.html'],
-          cleanupOutdatedCaches: true,
-          clientsClaim: true,
-          skipWaiting: true,
-          runtimeCaching: [
-            {
-              urlPattern: /^https:\/\/fonts\.(?:googleapis|gstatic)\.com\/.*/i,
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'google-fonts-cache',
-                expiration: {
-                  maxEntries: 30,
-                  maxAgeSeconds: 60 * 60 * 24 * 365,
-                },
-                cacheableResponse: {
-                  statuses: [0, 200],
-                },
-              },
-            },
-          ],
-        },
-        devOptions: {
-          enabled: false,
-        },
+      embeddedSubappsPlugin(command),
+      viteSingleFile({
+        removeViteModuleLoader: true,
+        deleteInlinedFiles: true,
       }),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
-      {
-        name: 'copy-unbundled-src-assets',
-        apply: 'build',
-        closeBundle(error?: Error): void {
-          if (error) {
-            return;
-          }
-          const distDir = path.resolve(import.meta.dirname, 'dist');
-          const srcAssets = path.resolve(import.meta.dirname, 'src/assets');
-          const distAssets = path.resolve(distDir, 'src/assets');
-          if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
-          }
-          const offlineSrc = path.resolve(import.meta.dirname, 'nihongo-studio-offline.html');
-          const offlineDist = path.resolve(distDir, 'nihongo-studio-offline.html');
-          if (fs.existsSync(distDir) && fs.existsSync(offlineSrc)) {
-            const offlineHtml = fs
-              .readFileSync(offlineSrc, 'utf8')
-              .replace('"subappBasePath":"public/subapps/"', '"subappBasePath":"subapps/"');
-            fs.writeFileSync(offlineDist, offlineHtml, 'utf8');
-          }
-        },
-      },
     ],
+    build: {
+      assetsInlineLimit: 100 * 1024 * 1024,
+      chunkSizeWarningLimit: 100 * 1024 * 1024,
+      cssCodeSplit: false,
+      copyPublicDir: false,
+    },
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),
