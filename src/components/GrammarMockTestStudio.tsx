@@ -407,7 +407,7 @@ function extractMockRuleSlots(
   }
 
   const partRe =
-    /(\]|[ァ-ヶー]|の|わたし|あなた|かれ|かのじょ|ここ|そこ|あそこ|どこ|これ|それ|あれ|どれ|ごはん)(は|が|を|に|で|へ|と|も)(?=[^\]]*(?:$|。|、|？|！|[\u4E00-\u9FAF]|[ァ-ヶー]|[ぁ-ん]))/g;
+    /(\]|[\u4E00-\u9FAF]|[ァ-ヶー]|の|わたし|あなた|かれ|かのじょ|ここ|そこ|あそこ|どこ|これ|それ|あれ|どれ|ごはん)(は|が|を|に|で|へ|と|も)(?=[^\]]*(?:$|。|、|？|！|[\u4E00-\u9FAF]|[ァ-ヶー]|[ぁ-ん]))/g;
   let pm: RegExpExecArray | null;
   while ((pm = partRe.exec(jpWithRuby)) !== null) {
     const tok = pm[2];
@@ -981,21 +981,41 @@ function ruleToTenMockQuestions(
   const s0 = extractMockRuleSlots(ex0.jp, correctOpt, wrongOpts);
   const s1 = extractMockRuleSlots(ex1.jp, correctOpt, wrongOpts);
   const s3 = extractMockRuleSlots(sentenceThree.jp, correctOpt, wrongOpts);
-  const allSlots = [...s0, ...s1, ...s3];
-  const slotA = s0[0] || s1[0];
+  const extraSentences = [
+    ...(rule.examples || []).slice(2),
+    ...(rule.exercises || []).slice(0, 6),
+  ];
+  const extraSlots = extraSentences.flatMap((ex) =>
+    extractMockRuleSlots(ex.jp, correctOpt, wrongOpts)
+  );
+  const basePromptSplit = splitPromptAroundBlank(basePrompt, correctOpt);
+  const fallbackSlot: MockRuleSlot = {
+    beforeRuby: basePromptSplit.before,
+    afterRuby: basePromptSplit.after,
+    answer: correctOpt,
+    kind: "rule",
+    priority: 1,
+    needsContext: true,
+    blankWrongs: wrongOpts.filter((x) => x !== correctOpt),
+    errorWrongs: wrongOpts.filter((x) => x !== correctOpt),
+    fullPlain: `${toPlainJp(basePromptSplit.before)}${correctOpt}${toPlainJp(basePromptSplit.after)}`,
+  };
+  const allSlots = [...s0, ...s1, ...s3, ...extraSlots, fallbackSlot];
+  const slotA = s0[0] || s1[0] || extraSlots[0] || fallbackSlot;
   const slotB =
-    s1.find((s) => s.kind !== slotA?.kind || s.answer !== slotA?.answer) ||
+    s1.find((s) => s.kind !== slotA.kind || s.answer !== slotA.answer) ||
     s1[0] ||
+    extraSlots.find((s) => s.kind !== slotA.kind || s.answer !== slotA.answer) ||
     s0[1] ||
     slotA;
   const slotC =
     s3.find(
-      (s) => s.fullPlain !== slotA?.fullPlain || s.answer !== slotA?.answer
+      (s) => s.fullPlain !== slotA.fullPlain || s.answer !== slotA.answer
     ) ||
     allSlots.find(
       (s) =>
-        (s.beforeRuby !== slotA?.beforeRuby || s.answer !== slotA?.answer) &&
-        (s.beforeRuby !== slotB?.beforeRuby || s.answer !== slotB?.answer)
+        (s.beforeRuby !== slotA.beforeRuby || s.answer !== slotA.answer) &&
+        (s.beforeRuby !== slotB.beforeRuby || s.answer !== slotB.answer)
     ) ||
     s0[1] ||
     s1[1] ||

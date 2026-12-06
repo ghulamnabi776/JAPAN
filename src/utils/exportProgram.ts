@@ -68,13 +68,29 @@ export function buildOfflineStudyBookHtml(
   const cardsHtml = rules
     .map((rule, idx) => {
       const cleanPattern = formatCleanPattern(rule.pattern);
+      const formLabel = rule.formLabel || "Form of Verb";
+      const exercises = rule.exercises || [];
       const examplesHtml = rule.examples
         .map(
           (ex) => `
           <div class="example">
             <div class="ex-jp">${convertFuriganaToRubyHtml(ex.jp)}</div>
-            <div class="ex-romaji">${escapeHtml(ex.romaji)}</div>
+            ${ex.romaji ? `<div class="ex-romaji">${escapeHtml(ex.romaji)}</div>` : ""}
             <div class="ex-en">${escapeHtml(ex.en)}</div>
+            ${ex.ur ? `<div class="ex-rtl" dir="rtl" lang="ur"><span class="tag-ur">اردو:</span> ${escapeHtml(ex.ur)}</div>` : ""}
+            ${ex.sd ? `<div class="ex-rtl" dir="rtl" lang="sd"><span class="tag-sd">سنڌي:</span> ${escapeHtml(ex.sd)}</div>` : ""}
+          </div>`
+        )
+        .join("");
+
+      const exercisesHtml = exercises
+        .map(
+          (ex, exIdx) => `
+          <div class="example">
+            <div class="ex-badge">${ex.kind === "homework" ? "Homework" : "Exercise"} ${exIdx + 1}</div>
+            <div class="ex-jp">${convertFuriganaToRubyHtml(ex.jp)}</div>
+            ${ex.romaji ? `<div class="ex-romaji">${escapeHtml(ex.romaji)}</div>` : ""}
+            ${ex.en ? `<div class="ex-en">${escapeHtml(ex.en)}</div>` : ""}
             ${ex.ur ? `<div class="ex-rtl" dir="rtl" lang="ur"><span class="tag-ur">اردو:</span> ${escapeHtml(ex.ur)}</div>` : ""}
             ${ex.sd ? `<div class="ex-rtl" dir="rtl" lang="sd"><span class="tag-sd">سنڌي:</span> ${escapeHtml(ex.sd)}</div>` : ""}
           </div>`
@@ -101,7 +117,7 @@ export function buildOfflineStudyBookHtml(
         </div>
         <div class="meta-grid">
           <div class="meta-box">
-            <div class="sec-label">Form of Verb</div>
+            <div class="sec-label">${escapeHtml(formLabel)}</div>
             <div class="jp-val">${escapeHtml(rule.verbForm || rule.formation)}</div>
           </div>
           <div class="meta-box">
@@ -113,6 +129,14 @@ export function buildOfflineStudyBookHtml(
           <div class="sec-label">Examples (${rule.examples.length})</div>
           ${examplesHtml}
         </div>
+        ${
+          exercises.length > 0
+            ? `<div class="section">
+          <div class="sec-label">Exercise (${exercises.length})</div>
+          ${exercisesHtml}
+        </div>`
+            : ""
+        }
       </article>`;
     })
     .join("\n");
@@ -191,9 +215,10 @@ export function buildOfflineStudyBookHtml(
       border-radius: 12px;
       padding: 12px 14px;
     }
-    .jp-val { font-size: 14px; font-weight: 600; color: #0F172A; }
+    .jp-val { font-size: 14px; font-weight: 600; color: #0F172A; white-space: pre-line; }
     .example { padding: 10px 0; border-bottom: 1px dashed #E2E8F0; }
     .example:last-child { border-bottom: none; padding-bottom: 0; }
+    .ex-badge { display: inline-block; font-size: 11px; font-weight: 700; color: #6D28D9; background: rgba(109, 40, 217, 0.08); padding: 1px 7px; border-radius: 6px; margin-bottom: 4px; }
     .ex-jp { font-size: 18px; font-weight: 500; color: #0F172A; }
     ruby rt { font-size: 0.56em; color: #475569; }
     .ex-romaji { font-size: 12px; color: #64748B; margin-top: 2px; }

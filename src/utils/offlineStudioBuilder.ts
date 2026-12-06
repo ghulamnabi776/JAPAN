@@ -57,7 +57,9 @@ function buildCompactDataset(payload: OfflineStudioPayload) {
       explanationSd: r.explanationSd || "",
       formation: r.formation,
       verbForm: r.verbForm || "",
+      formLabel: r.formLabel || "Form of Verb",
       examples: r.examples,
+      exercises: r.exercises || [],
     })),
     subappBasePath: payload.subappBasePath || "subapps/",
     animeThumbs: ANIME_THUMB_DATA_URIS,
@@ -341,6 +343,20 @@ body {
   border-top: 1px dashed var(--border);
   padding-top: 8px;
   margin-top: 6px;
+}
+
+.ns-pre {
+  white-space: pre-line;
+  margin-top: 3px;
+}
+
+.ns-ex-sec-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin: 10px 0 4px;
 }
 
 .ns-ex-jp {
@@ -925,20 +941,45 @@ const OFFLINE_STUDIO_JS_BODY = `
     var showUr = state.lang === "all" || state.lang === "ur";
     var showSd = state.lang === "all" || state.lang === "sd";
 
-    var exHtml = (r.examples || []).map(function (ex, exIdx) {
+    var exHtml = (r.examples || []).map(function (ex) {
       return (
         '<div class="ns-ex">' +
           '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">' +
             '<div class="ns-ex-jp">' + formatRuby(ex.jp, state.furigana) + '</div>' +
             '<button type="button" class="ns-btn-sm" data-speak="' + esc(stripFurigana(ex.jp)) + '" title="Listen">Audio</button>' +
           '</div>' +
-          '<div class="ns-sub">' + esc(ex.romaji) + '</div>' +
-          (showEn ? '<div style="font-size:13px;margin-top:2px;">' + esc(ex.en) + '</div>' : '') +
+          (ex.romaji ? '<div class="ns-sub">' + esc(ex.romaji) + '</div>' : '') +
+          (showEn && ex.en ? '<div style="font-size:13px;margin-top:2px;">' + esc(ex.en) + '</div>' : '') +
           (showUr && ex.ur ? '<div class="ns-rtl" dir="rtl" lang="ur">' + esc(ex.ur) + '</div>' : '') +
           (showSd && ex.sd ? '<div class="ns-rtl" dir="rtl" lang="sd">' + esc(ex.sd) + '</div>' : '') +
         '</div>'
       );
     }).join("");
+
+    var exerList = r.exercises || [];
+    var exerHtml = exerList.length
+      ? '<div class="ns-ex-sec-title">Exercise (' + exerList.length + ')</div>' +
+        exerList.map(function (ex, exIdx) {
+          var kindLabel = ex.kind === "homework" ? "Homework" : "Exercise";
+          return (
+            '<div class="ns-ex">' +
+              '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">' +
+                '<div style="flex:1;">' +
+                  '<div class="ns-sub" style="font-size:11px;font-weight:700;margin-bottom:2px;">' + kindLabel + ' ' + (exIdx + 1) + '</div>' +
+                  '<div class="ns-ex-jp">' + formatRuby(ex.jp, state.furigana) + '</div>' +
+                '</div>' +
+                '<button type="button" class="ns-btn-sm" data-speak="' + esc(stripFurigana(ex.jp)) + '" title="Listen">Audio</button>' +
+              '</div>' +
+              (ex.romaji ? '<div class="ns-sub">' + esc(ex.romaji) + '</div>' : '') +
+              (showEn && ex.en ? '<div style="font-size:13px;margin-top:2px;">' + esc(ex.en) + '</div>' : '') +
+              (showUr && ex.ur ? '<div class="ns-rtl" dir="rtl" lang="ur">' + esc(ex.ur) + '</div>' : '') +
+              (showSd && ex.sd ? '<div class="ns-rtl" dir="rtl" lang="sd">' + esc(ex.sd) + '</div>' : '') +
+            '</div>'
+          );
+        }).join("")
+      : "";
+
+    var formLbl = r.formLabel || "Form of Verb";
 
     return (
       '<article class="ns-card">' +
@@ -957,13 +998,13 @@ const OFFLINE_STUDIO_JS_BODY = `
         (showUr && r.meaningUr ? '<div class="ns-rtl" dir="rtl" lang="ur">' + esc(r.meaningUr) + '</div>' : '') +
         (showSd && r.meaningSd ? '<div class="ns-rtl" dir="rtl" lang="sd">' + esc(r.meaningSd) + '</div>' : '') +
         '<div class="ns-box">' +
-          '<div><strong>Form:</strong> ' + esc(r.verbForm || r.formation) + '</div>' +
-          '<div><strong>Pattern:</strong> ' + esc(r.formation) + '</div>' +
+          '<div class="ns-pre"><strong>' + esc(formLbl) + ':</strong>\n' + esc(r.verbForm || r.formation) + '</div>' +
+          '<div class="ns-pre" style="margin-top:6px;"><strong>Grammar Pattern:</strong>\n' + esc(r.formation) + '</div>' +
           (showEn ? '<p style="margin:6px 0 0;">' + esc(r.explanation) + '</p>' : '') +
           (showUr && r.explanationUr ? '<p class="ns-rtl" dir="rtl" lang="ur" style="margin:4px 0 0;">' + esc(r.explanationUr) + '</p>' : '') +
           (showSd && r.explanationSd ? '<p class="ns-rtl" dir="rtl" lang="sd" style="margin:4px 0 0;">' + esc(r.explanationSd) + '</p>' : '') +
         '</div>' +
-        '<div>' + exHtml + '</div>' +
+        '<div><div class="ns-ex-sec-title">Examples (' + (r.examples ? r.examples.length : 0) + ')</div>' + exHtml + exerHtml + '</div>' +
         '<div class="ns-actions">' +
           '<button type="button" class="ns-btn-sm ' + (mastered ? 'is-on' : '') + '" data-master="' + esc(r.id) + '">' + (mastered ? 'Mastered' : 'Mark Mastered') + '</button>' +
           '<button type="button" class="ns-btn-sm ' + (selected ? 'is-on' : '') + '" data-practice="' + esc(r.id) + '">' + (selected ? 'In My Practice' : '+ My Practice') + '</button>' +

@@ -10,6 +10,15 @@ export interface GrammarExample {
   sd?: string;
 }
 
+export interface GrammarExerciseItem {
+  jp: string;
+  en: string;
+  ur?: string;
+  sd?: string;
+  romaji?: string;
+  kind?: "exercise" | "homework";
+}
+
 export interface GrammarQuiz {
   prompt: string;
   promptEn: string;
@@ -28,9 +37,12 @@ export interface RawGrammarRule {
   romaji: string;
   meaning: string;
   category: string;
+  verbForm?: string;
+  formLabel?: string;
   formation: string;
   explanation: string;
   examples: GrammarExample[];
+  exercises?: GrammarExerciseItem[];
   quiz: GrammarQuiz;
 }
 
@@ -68,4 +80,6 @@ export interface EnrichedGrammarRule extends RawGrammarRule {
   tipUr?: string;
   tipSd?: string;
   verbForm: string;
+  formLabel?: string;
+  exercises?: GrammarExerciseItem[];
 }

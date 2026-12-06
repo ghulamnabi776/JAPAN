@@ -82,14 +82,14 @@ export const N4_TRANSLATIONS_UR_SD: Record<string, GrammarTranslationUrSd> = {
     "tipSd": "つもり پنهنجي ارادي لاءِ اچي ٿو؛ موسم يا قدرتي واقعن لاءِ ڪڏهن به つもり نه لڳايو."
   },
   "n4-r09": {
-    "meaningUr": "حد سے زیادہ [صفت] (صفت + すぎる)",
-    "meaningSd": "حد کان وڌيڪ [صفت] (صفت + すぎる)",
-    "explanationEn": "Used with い-adjectives and な-adjectives to say a quality is excessive ('too expensive', 'too quiet', 'too big'). Drop い or な, then add すぎる.",
-    "explanationUr": "جب بتانا ہو کہ کوئی صفت حد سے زیادہ ہے (جیسے بہت زیادہ مہنگا، بہت زیادہ خاموش، یا بہت بڑا) تو い یا な ہٹا کر すぎる لگایا جاتا ہے۔",
-    "explanationSd": "جڏهن ٻڌائڻو هجي ته ڪا صفت حد کان وڌيڪ آهي (جيئن تمام گهڻو مهانگو يا تمام گهڻو ماٺيڻو) ته い يا な هٽائي すぎる لڳائبو آهي.",
-    "tipEn": "Irregular adjectives take さ before すぎる: いい (good) → よさすぎる (or よすぎる), ない (none) → なさすぎる.",
-    "tipUr": "بے قاعدہ صفتوں میں さ آتا ہے: いい سے よすぎる/よさすぎる اور ない سے なさすぎる۔",
-    "tipSd": "بي قاعدي صفتن ۾ さ ايندو آهي: いい مان よすぎる/よさすぎる ۽ ない مان なさすぎる."
+    "meaningUr": "[صفت] بنانا / کر دینا (صفت + する)",
+    "meaningSd": "[صفت] بڻائڻ / ڪرڻ (صفت + する)",
+    "explanationEn": "Used with い-adjectives and な-adjectives to say someone makes or changes something into a state ('make the room bright', 'make the coffee sweet'). Change い → く + する for い-adjectives, and add に + する for な-adjectives.",
+    "explanationUr": "جب بتانا ہو کہ کوئی شخص یا چیز کسی دوسری چیز کو کسی حالت میں بدل دیتی یا بنا دیتی ہے (جیسے کمرہ روشن کرنا، کافی میٹھی کرنا، آواز بلند کرنا) تو い-صفت کا い ہٹا کر く + する اور な-صفت کے ساتھ に + する لگاتے ہیں۔",
+    "explanationSd": "جڏهن ٻڌائڻو هجي ته ڪو ماڻهو يا شيءِ ٻي شيءِ کي ڪنهن حالت ۾ تبديل ڪري يا بڻائي ٿي (جيئن ڪمرو روشن ڪرڻ، ڪافي مٺي ڪرڻ، آواز وڏو ڪرڻ) ته い-صفت جو い هٽائي く + する ۽ な-صفت سان に + する لڳائبو آهي.",
+    "tipEn": "Contrast Adjective + なる ('becomes ~ naturally') with Adjective + する ('intentionally makes ~'). Example: 部屋がきれいになる vs 部屋をきれいにする.",
+    "tipUr": "فرق یاد رکھیں: なる خود بخود ہو جانے کے لیے اور する جان بوجھ کر بنانے/کرنے کے لیے آتا ہے۔",
+    "tipSd": "فرق ياد رکو: なる پاڻمرادو ٿيڻ لاءِ ۽ する پنهنجي عمل سان بڻائڻ لاءِ ايندو آهي."
   },
   "n4-34": {
     "meaningUr": "کوئی کام شروع کرنا / ہونے لگنا (〜はじめる)",

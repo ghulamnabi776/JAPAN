@@ -28,7 +28,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-12": {
-    "verbForm": "Polite Sentence (〜ます / 〜です) + か",
+    "verbForm": "Polite Sentence (〜ます) + か\nPolite Sentence (〜です) + か",
     "examples": [
       {
         "ur": "آپ کا نام کیا ہے؟",
@@ -41,7 +41,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-03": {
-    "verbForm": "Noun + を + Transitive Verb (ます / Plain)",
+    "verbForm": "Noun + を + Transitive Verb (ます form)\nNoun + を + Transitive Verb (Plain form)",
     "examples": [
       {
         "ur": "میں ناشتہ کھاتا ہوں۔",
@@ -54,7 +54,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-r05": {
-    "verbForm": "Noun (Object / Path / Exit) + を + Verb",
+    "verbForm": "Noun (Object・Path・Exit) + を + Verb",
     "examples": [
       {
         "ur": "میں ہر صبح پارک میں چہل قدمی کرتا ہوں۔",
@@ -67,7 +67,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-21": {
-    "verbForm": "Stem + ます / ません / ました / ませんでした",
+    "verbForm": "Stem + ます\nStem + ません\nStem + ました\nStem + ませんでした",
     "examples": [
       {
         "ur": "میں نے کل ٹی وی نہیں دیکھا۔",
@@ -80,7 +80,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-04": {
-    "verbForm": "Time / Place / Person + に (with Verb)",
+    "verbForm": "Time・Place・Person + に (with Verb)",
     "examples": [
       {
         "ur": "میں 7 بجے اٹھتا ہوں۔",
@@ -119,7 +119,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-r10": {
-    "verbForm": "Tool / Transport / Language + で",
+    "verbForm": "Tool・Transport・Language + で",
     "examples": [
       {
         "ur": "میں روز بس کے ذریعے دفتر جاتا ہوں۔",
@@ -132,7 +132,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-68": {
-    "verbForm": "Place / Means / Group / Limit + で",
+    "verbForm": "Place・Means・Group・Limit + で",
     "examples": [
       {
         "ur": "میں نے دوست کے ساتھ مل کر دو لوگوں میں فلم دیکھی۔",
@@ -158,7 +158,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-52": {
-    "verbForm": "あまり / ぜんぜん + Negative",
+    "verbForm": "あまり + Negative\nぜんぜん + Negative",
     "examples": [
       {
         "ur": "آج کل میں زیادہ ٹی وی نہیں دیکھتا۔",
@@ -236,7 +236,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-r19": {
-    "verbForm": "Numbered Time / Day / Date + に",
+    "verbForm": "Numbered Time・Day・Date + に",
     "examples": [
       {
         "ur": "میں ہر صبح ساڑھے چھ بجے اٹھتا ہوں۔",
@@ -262,7 +262,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-r21": {
-    "verbForm": "Number + 月 (がつ) / Day (にち・か)",
+    "verbForm": "Number + 月 (がつ)\nNumber + Day (にち・か)",
     "examples": [
       {
         "ur": "میرا جنم دن پانچ مئی ہے۔",
@@ -275,7 +275,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-r22": {
-    "verbForm": "今日 / 昨日 / 明日 / 毎日 + (no に)",
+    "verbForm": "今日・昨日・明日・毎日 + (no に)",
     "examples": [
       {
         "ur": "آج میرا دوست میرے گھر آ رہا ہے۔",
@@ -288,7 +288,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-r23": {
-    "verbForm": "〜時間 / 〜日間 / 〜週間 / 〜か月",
+    "verbForm": "〜時間\n〜日間\n〜週間\n〜か月",
     "examples": [
       {
         "ur": "میں روزانہ تقریباً دو گھنٹے جاپانی پڑھتا ہوں۔",
@@ -314,7 +314,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-19": {
-    "verbForm": "Thing が あります (ある)  |  Person/Animal が います (いる)",
+    "verbForm": "Thing が あります (ある)\nPerson・Animal が います (いる)",
     "examples": [
       {
         "ur": "میز کے اوپر جاپانی زبان کی کتاب ہے۔",
@@ -340,7 +340,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-r27": {
-    "verbForm": "Have (〜があります・います) / Event (Place で 〜があります)",
+    "verbForm": "Have (〜があります・います)\nEvent (Place で 〜があります)",
     "examples": [
       {
         "ur": "اس ہفتے کے دن پارٹی ہے۔",
@@ -353,7 +353,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-08": {
-    "verbForm": "Noun / Pronoun + も (replaces は / が / を)",
+    "verbForm": "Noun・Pronoun + も (replaces は・が・を)",
     "examples": [
       {
         "ur": "میں بھی دفتری ملازم ہوں۔",
@@ -366,7 +366,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-r29": {
-    "verbForm": "Noun + の + 上/下/前/後ろ/中/外/隣",
+    "verbForm": "Noun + の + 上・下・前・後ろ・中・外・隣",
     "examples": [
       {
         "ur": "میز کے اوپر کیمرہ ہے۔",
@@ -405,7 +405,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-16": {
-    "verbForm": "Demonstrative Pronoun (これ / それ / あれ / どれ)",
+    "verbForm": "Demonstrative Pronoun\nこれ・それ・あれ・どれ",
     "examples": [
       {
         "ur": "یہ کتنے کا ہے؟",
@@ -418,7 +418,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-17": {
-    "verbForm": "Demonstrative Modifier (この / その / あの / どの) + Noun",
+    "verbForm": "Demonstrative Modifier + Noun\nこの・その・あの・どの + Noun",
     "examples": [
       {
         "ur": "یہ کتاب بہت دلچسپ ہے۔",
@@ -431,7 +431,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-18": {
-    "verbForm": "Location Pronoun (ここ / そこ / あそこ / どこ)",
+    "verbForm": "Location Pronoun\nここ・そこ・あそこ・どこ",
     "examples": [
       {
         "ur": "واش روم کہاں ہے؟",
@@ -444,7 +444,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-23": {
-    "verbForm": "い-Adjective Stem (keep い / drop い → くない・かった)",
+    "verbForm": "い-Adjective Stem (keep い)\nい-Adjective Stem (drop い → くない・かった)",
     "examples": [
       {
         "ur": "کل کی فلم بہت دلچسپ تھی۔",
@@ -457,7 +457,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-24": {
-    "verbForm": "な-Adjective Stem (+ な before Noun / + です)",
+    "verbForm": "な-Adjective Stem + な (before Noun)\nな-Adjective Stem + です",
     "examples": [
       {
         "ur": "نارا ایک پرسکون شہر ہے۔",
@@ -470,7 +470,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-r37": {
-    "verbForm": "い-Adj + N  /  な-Adj + な + N",
+    "verbForm": "い-Adj + Noun\nな-Adj + な + Noun",
     "examples": [
       {
         "ur": "کیوٹو ایک پرسکون اور مشہور شہر ہے۔",
@@ -496,7 +496,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-46": {
-    "verbForm": "Clause から / Plain (+ な) ので",
+    "verbForm": "Clause + から\nPlain (+ な) + ので",
     "examples": [
       {
         "ur": "بارش ہو رہی ہے اس لیے میں چھتری لے کر جاؤں گا۔",
@@ -509,7 +509,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-25": {
-    "verbForm": "って / んで / いて / いで / して / て",
+    "verbForm": "って・んで・いて・いで・して・て",
     "examples": [
       {
         "ur": "میں لغت خرید کر جاپانی پڑھوں گا۔",
@@ -548,7 +548,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-r43": {
-    "verbForm": "V₁て、V₂て、V₃ます / ました",
+    "verbForm": "V₁て、V₂て、V₃ます\nV₁て、V₂て、V₃ました",
     "examples": [
       {
         "ur": "میں ہر صبح چھ بجے اٹھتا ہوں، نہاتا ہوں اور ناشتہ کرتا ہوں۔",
@@ -561,7 +561,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-30": {
-    "verbForm": "Vてもいい / Vてはいけない",
+    "verbForm": "Vてもいい\nVてはいけない",
     "examples": [
       {
         "ur": "کیا میں یہاں تصویر کھینچ سکتا ہوں؟",
@@ -626,7 +626,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-26": {
-    "verbForm": "い-Adjective くて-form / な-Adjective & Noun で-form",
+    "verbForm": "い-Adjective くて-form\nな-Adjective・Noun で-form",
     "examples": [
       {
         "ur": "یہ کمرہ کشادہ اور روشن ہے۔",
@@ -639,7 +639,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-54": {
-    "verbForm": "Verb Dictionary Form + のが + 好き / 上手 / 下手",
+    "verbForm": "Verb Dictionary Form + のが + 好き・上手・下手",
     "examples": [
       {
         "ur": "مجھے کھانا بنانا پسند ہے۔",
@@ -652,7 +652,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-r51": {
-    "verbForm": "何か / だれか / どこか vs 何も / だれも + ない",
+    "verbForm": "何か・だれか・どこか\n何も・だれも + ない",
     "examples": [
       {
         "ur": "مجھے بھوک لگی ہے اس لیے کچھ کھانا چاہتا ہوں۔",
@@ -678,7 +678,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-r53": {
-    "verbForm": "あ-stem + ない / る→ない / しない・こない",
+    "verbForm": "あ-stem + ない\nる → ない\nしない・こない",
     "examples": [
       {
         "ur": "آج میں مشروب نہیں پیوں گا۔",
@@ -717,7 +717,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-32": {
-    "verbForm": "Vない + といけない / なければならない",
+    "verbForm": "Vない + といけない\nVない + なければならない",
     "examples": [
       {
         "ur": "کل میرا ٹیسٹ ہے اس لیے مجھے پڑھنا ہو گا۔",
@@ -769,7 +769,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-72": {
-    "verbForm": "A のほうが B より / どちらが",
+    "verbForm": "A のほうが B より\nどちらが",
     "examples": [
       {
         "ur": "بس کے مقابلے میں ٹرین زیادہ تیز ہے۔",
@@ -795,7 +795,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-66": {
-    "verbForm": "い-Adjective / な-Adj + な / Plain Verb + の",
+    "verbForm": "い-Adjective + の\nな-Adj + な + の\nPlain Verb + の",
     "examples": [
       {
         "ur": "براہِ کرم مجھے تین لال والے دیں۔",
@@ -821,7 +821,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-r64": {
-    "verbForm": "った / んだ / いた / いだ / した / た",
+    "verbForm": "った・んだ・いた・いだ・した・た",
     "examples": [
       {
         "ur": "کل رات میں جلدی سو گیا۔",
@@ -860,7 +860,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-r67": {
-    "verbForm": "Vた / Vない + ほうがいい",
+    "verbForm": "Vた + ほうがいい\nVない + ほうがいい",
     "examples": [
       {
         "ur": "آپ کو نزلہ ہے اس لیے جلدی سو جانا بہتر ہوگا۔",
@@ -873,7 +873,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-44": {
-    "verbForm": "Verb Plain (Dict/た) / い-Adj / な-Adj+な / Noun+の + 時",
+    "verbForm": "Verb Plain (Dict・た) + 時\nい-Adj + 時\nな-Adj + な + 時\nNoun + の + 時",
     "examples": [
       {
         "ur": "جاپان جاتے وقت میں نے کیمرہ خریدا۔",
@@ -899,7 +899,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-40": {
-    "verbForm": "Noun / な-Adj + になる | い-Adj stem + くなる",
+    "verbForm": "Noun・な-Adj + になる\nい-Adj stem + くなる",
     "examples": [
       {
         "ur": "بہار آ گئی اور موسم گرم ہو گیا ہے۔",
@@ -912,7 +912,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-55": {
-    "verbForm": "Plain Form Clause (Verb / Adj / Noun+だ) + と思う",
+    "verbForm": "Plain Form Clause (Verb・Adj・Noun + だ) + と思う",
     "examples": [
       {
         "ur": "میرا خیال ہے کل بارش ہوگی۔",
@@ -964,7 +964,7 @@ export const N5_FORMS_AND_EXAMPLES: Record<string, GrammarFormAndExampleTrans> =
     ]
   },
   "n5-37": {
-    "verbForm": "Noun が できます / V辞書形 + ことができます",
+    "verbForm": "Noun が できます\nV辞書形 + ことができます",
     "examples": [
       {
         "ur": "میں تھوڑی جاپانی بول سکتا ہوں۔",

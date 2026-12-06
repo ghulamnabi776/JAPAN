@@ -42,9 +42,9 @@ export const PURE_DEFINITIONS_N4: Record<string, PureDefinitionEntry> = {
     "sd": "اهو مستقبل لاءِ پنهنجو پڪو ارادو يا منصوبو ٻڌائڻ لاءِ استعمال ٿئي ٿو — جيئن \"منهنجو ايندڙ سال يونيورسٽيءَ وڃڻ جو ارادو آهي\"."
   },
   "n4-r09": {
-    "en": "Used with い-adjectives and な-adjectives to say a quality is excessive ('too expensive', 'too quiet', 'too big'). Drop い or な, then add すぎる.",
-    "ur": "جب بتانا ہو کہ کوئی صفت حد سے زیادہ ہے (جیسے بہت زیادہ مہنگا، بہت زیادہ خاموش، یا بہت بڑا) تو い یا な ہٹا کر すぎる لگایا جاتا ہے۔",
-    "sd": "جڏهن ٻڌائڻو هجي ته ڪا صفت حد کان وڌيڪ آهي (جيئن تمام گهڻو مهانگو يا تمام گهڻو ماٺيڻو) ته い يا な هٽائي すぎる لڳائبو آهي."
+    "en": "Used with い-adjectives and な-adjectives to say someone makes or changes something into a state ('make the room bright', 'make the coffee sweet'). Change い → く + する for い-adjectives, and add に + する for な-adjectives.",
+    "ur": "جب بتانا ہو کہ کوئی شخص یا چیز کسی دوسری چیز کو کسی حالت میں بدل دیتی یا بنا دیتی ہے (جیسے کمرہ روشن کرنا، کافی میٹھی کرنا، آواز بلند کرنا) تو い-صفت کا い ہٹا کر く + する اور な-صفت کے ساتھ に + する لگاتے ہیں۔",
+    "sd": "جڏهن ٻڌائڻو هجي ته ڪو ماڻهو يا شيءِ ٻي شيءِ کي ڪنهن حالت ۾ تبديل ڪري يا بڻائي ٿي (جيئن ڪمرو روشن ڪرڻ، ڪافي مٺي ڪرڻ، آواز وڏو ڪرڻ) ته い-صفت جو い هٽائي く + する ۽ な-صفت سان に + する لڳائبو آهي."
   },
   "n4-34": {
     "en": "Used when an action or event starts taking place — attach 始める to the verb stem, like 'started raining' (降り始めた) or 'began reading' (読み始めた).",

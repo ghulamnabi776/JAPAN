@@ -45,7 +45,7 @@ function enrichWithTranslations(rules: RawGrammarRule[]): EnrichedGrammarRule[] 
       tip: tr?.tipEn,
       tipUr: tr?.tipUr,
       tipSd: tr?.tipSd,
-      verbForm: extra?.verbForm ?? rule.formation,
+      verbForm: rule.verbForm ?? extra?.verbForm ?? rule.formation,
       examples: rule.examples.map((ex, idx) => ({
         ...ex,
         ur: extra?.examples[idx]?.ur,
