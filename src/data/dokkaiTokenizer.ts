@@ -144,13 +144,32 @@ const GRAMMAR_AND_COMMON_WORDS: GrammarLexEntry[] = [
   { word: "んです", reading: "んです", meaning: "it is that (explanation)", meaningUrRo: "baat yeh hai", urduMeaning: "بات یہ ہے", sindhiMeaning: "ڳالهه اها آهي", pos: "Grammar" },
   { word: "のですか", reading: "のですか", meaning: "is it that ...?", meaningUrRo: "kya baat yeh hai?", urduMeaning: "کیا یہ بات ہے؟", sindhiMeaning: "ڇا ڳالهه اها آهي؟", pos: "Grammar" },
   { word: "んですか", reading: "んですか", meaning: "is it that ...?", meaningUrRo: "kya aisa hai?", urduMeaning: "کیا ایسا ہے؟", sindhiMeaning: "ڇا ائين آهي؟", pos: "Grammar" },
+  { word: "お知らせ", reading: "おしらせ", meaning: "notice / notification", meaningUrRo: "ittila / notice", urduMeaning: "اطلاع / نوٹس", sindhiMeaning: "اطلاع / نوٽيس", pos: "Noun" },
+  { word: "引っ越し", reading: "ひっこし", meaning: "moving (house / office)", meaningUrRo: "ghar tabdeel karna / muntaqili", urduMeaning: "گھر تبدیل کرنا / منتقلی", sindhiMeaning: "لڏپلاڻ / گهر تبديل ڪرڻ", pos: "Noun" },
+  { word: "申し込み", reading: "もうしこみ", meaning: "application / registration", meaningUrRo: "darkhwast / registration", urduMeaning: "درخواست / رجسٹریشن", sindhiMeaning: "درخواست / رجسٽريشن", pos: "Noun" },
+  { word: "受け付け", reading: "うけつけ", meaning: "reception / acceptance", meaningUrRo: "reception / istaqbalia", urduMeaning: "استقبالیہ / وصولی", sindhiMeaning: "استقباليه / وصولي", pos: "Noun" },
+  { word: "振り込み", reading: "ふりこみ", meaning: "bank transfer / remittance", meaningUrRo: "bank transfer", urduMeaning: "بینک ٹرانسفر", sindhiMeaning: "بئنڪ ٽرانسفر", pos: "Noun" },
+  { word: "問い合わせ", reading: "といあわせ", meaning: "inquiry / contact", meaningUrRo: "maloomat / rabta", urduMeaning: "استفسار / رابطہ", sindhiMeaning: "معلومات / رابطو", pos: "Noun" },
+  { word: "打ち合わせ", reading: "うちあわせ", meaning: "meeting / arrangement", meaningUrRo: "meeting / mashwara", urduMeaning: "میٹنگ / مشاورت", sindhiMeaning: "ميٽنگ / مشورو", pos: "Noun" },
+  { word: "片付け", reading: "かたづけ", meaning: "tidying up / cleaning", meaningUrRo: "safai / sametna", urduMeaning: "صفائی / سمیٹنا", sindhiMeaning: "صفائي / سهيڙڻ", pos: "Noun" },
+  { word: "持ち物", reading: "もちもの", meaning: "belongings / items to bring", meaningUrRo: "saath laane ka saman", urduMeaning: "ساتھ لانے کا سامان", sindhiMeaning: "کڻي اچڻ جون شيون", pos: "Noun" },
+  { word: "手続き", reading: "てつづき", meaning: "procedure / formalities", meaningUrRo: "karwai / tareeqa", urduMeaning: "طریقہ کار / کارروائی", sindhiMeaning: "طريقيڪار / ڪارروائي", pos: "Noun" },
+  { word: "お休み", reading: "おやすみ", meaning: "holiday / day off / closed", meaningUrRo: "chhutti / band", urduMeaning: "چھٹی / بند", sindhiMeaning: "موڪل / بند", pos: "Noun" },
+  { word: "とくに", reading: "とくに", meaning: "especially / in particular", meaningUrRo: "khaas taur par", urduMeaning: "خاص طور پر", sindhiMeaning: "خاص طور تي", pos: "Adverb" },
+  { word: "よろしく", reading: "よろしく", meaning: "best regards / please", meaningUrRo: "meharbani / salam", urduMeaning: "براہ کرم / نیک تمنائیں", sindhiMeaning: "مهرباني / نيڪ تمنائون", pos: "Expression" },
+  { word: "ふつう", reading: "ふつう", meaning: "usually / ordinary / normal", meaningUrRo: "aam taur par", urduMeaning: "عام طور پر / معمولی", sindhiMeaning: "عام طور تي / معمولي", pos: "Noun/Adverb" },
+  { word: "だいたい", reading: "だいたい", meaning: "mostly / approximately", meaningUrRo: "taqreeban / zyada tar", urduMeaning: "تقریباً / زیادہ تر", sindhiMeaning: "تقريباً / گهڻو ڪري", pos: "Adverb" },
+  { word: "できるだけ", reading: "できるだけ", meaning: "as much as possible", meaningUrRo: "jitna mumkin ho", urduMeaning: "جتنا ممکن ہو", sindhiMeaning: "جيترو ممڪن هجي", pos: "Adverb" },
+  { word: "なるべく", reading: "なるべく", meaning: "as much as possible / preferably", meaningUrRo: "jahan tak mumkin ho", urduMeaning: "جہاں تک ممکن ہو", sindhiMeaning: "جيتري قدر ممڪن هجي", pos: "Adverb" },
+  { word: "かならず", reading: "かならず", meaning: "always / without fail", meaningUrRo: "zaroor / hamesha", urduMeaning: "ضرور / لازمی", sindhiMeaning: "ضرور / لازمي", pos: "Adverb" },
+  { word: "それぞれ", reading: "それぞれ", meaning: "each / respectively", meaningUrRo: "har aik / alag alag", urduMeaning: "ہر ایک / الگ الگ", sindhiMeaning: "هر هڪ / الڳ الڳ", pos: "Noun/Adverb" },
 ];
 
 const GRAMMAR_BY_WORD = new Map<string, GrammarLexEntry>(
   GRAMMAR_AND_COMMON_WORDS.map((g) => [g.word, g])
 );
 
-const PUNCTUATION_RE = /^[\s\u3000-\u3004\u3006-\u303F「」『』（）()【】、。！？・,.!?;:"'~〜]+$/;
+const PUNCTUATION_RE = /^[\s\u3000-\u3004\u3006-\u303F「」『』（）()【】［］\[\]、。！？・：；,.!?;:"'~〜※+\-＝=/\\￥$%#@&*\uFF01-\uFF0F\uFF1A-\uFF20\uFF3B-\uFF40\uFF5B-\uFF65\u2000-\u206F]+$/;
 const KANJI_CHAR_RE = /[\u4e00-\u9faf\u3400-\u4dbf\u3005]/;
 const HIRAGANA_CHAR_RE = /[\u3040-\u309F]/;
 const KATAKANA_CHAR_RE = /[\u30A0-\u30FFー]/;
@@ -162,7 +181,7 @@ interface AnnotatedUnit {
 }
 
 const RUBY_SEGMENT_RE =
-  /((?:[\u4e00-\u9faf\u3400-\u4dbf々]+[\u3040-\u309F]{0,3})|[\u30A0-\u30FFーA-Za-z0-9]+)\[([^\]]+)\]/g;
+  /((?:[0-9\uFF10-\uFF19]*[\u4e00-\u9faf\u3400-\u4dbf々]+[\u3040-\u309F]{0,3})|[0-9\uFF10-\uFF19]+[\u3040-\u309F]{1,3}|[\u30A0-\u30FFーA-Za-z0-9]+)\[([^\]]+)\]/g;
 
 function parseAnnotatedUnits(jpWithBrackets: string): AnnotatedUnit[] {
   const units: AnnotatedUnit[] = [];
@@ -635,7 +654,7 @@ function resolveNumericCounterWord(
 }
 
 const CONJUGATION_FOLLOWERS =
-  /^(?:ていただけませんか|ていただけますか|ていただけないでしょうか|ていただきたい|ていただきました|ていただく|てもらえませんか|てもらえますか|てもらいました|てもらいたい|てもらう|てくれませんか|てくれますか|てください|て下さい|ていませんでした|ていません|ていなかった|ていなくて|ていない|ていました|ています|ていた|ている|ておりました|ております|ており|ていて|てくれました|てくれます|てくれた|てくれて|てくれる|てみました|てみます|てみた|てみて|てみる|てしまいました|てしまいます|てしまった|てしまう|てきました|てきます|てきた|てきて|てくる|ていきました|ていきます|ていった|ていく|ておきました|ておきます|ておいた|ておきたい|ておく|られてきました|られてきます|られてきた|られてきて|られています|られていました|られていた|られている|れてきました|れてきます|れてきた|れてきて|れていました|れています|れていた|れている|なければなりません|なければならない|なければいけない|なければいけません|なければ|なくては|ないでおきたい|ないでください|ないで|ませんでした|ましょうか|ましょう|ませんか|ました|ません|ますか|ます|ちゃいました|ちゃった|じゃった|ちゃう|られました|られます|られた|られて|られる|れました|れます|れた|れて|れる|させました|させます|させた|させて|させる|せました|せます|せた|せて|せる|たかった|たくない|たかったり|たく|たい|なかった|なくても|なくて|なく|ない|ずに|ず|ながら|かった|ければ|れば|くない|くて|そうに|そうな|そうです|そうだ|そう|て|た|ば|よう|ろう|な)/;
+  /^(?:ていただけませんか|ていただけますか|ていただけないでしょうか|ていただきたい|ていただきました|ていただく|てもらえませんか|てもらえますか|てもらいました|てもらいたい|てもらう|てくれませんか|てくれますか|てください|て下さい|ていませんでした|ていません|ていなかった|ていなくて|ていない|ていました|ています|ていた|ている|ておりました|ております|ており|ていて|てくれました|てくれます|てくれた|てくれて|てくれる|てみました|てみます|てみた|てみて|てみる|てしまいました|てしまいます|てしまった|てしまう|てきました|てきます|てきた|てきて|てくる|ていきました|ていきます|ていった|ていく|ておきました|ておきます|ておいた|ておきたい|ておく|られてきました|られてきます|られてきた|られてきて|られています|られていました|られていた|られている|れてきました|れてきます|れてきた|れてきて|れていました|れています|れていた|れている|なければなりません|なければならない|なければいけない|なければいけません|なければ|なくては|ないでおきたい|ないでください|ないで|ませんでした|ましょうか|ましょう|ませんか|ました|ません|ますか|ます|ちゃいました|ちゃった|じゃった|ちゃう|られました|られます|られた|られて|られる|れました|れます|れた|れて|れる|させました|させます|させた|させて|させる|せました|せます|せた|せて|せる|たかった|たくない|たかったり|たく|たい|なかった|なくても|なくて|なく|ない|ずに|ず|ながら|かった|ければ|れば|くない|くて|そうに|そうな|そうです|そうだ|そう|たら|たり|て|た|ば|よう|ろう|な)/;
 
 const ONE_KANJI_ICHIDAN = new Set([
   "見る",
@@ -664,9 +683,9 @@ function isValidBareStemBoundary(nextChar: string | undefined): boolean {
 }
 
 const TE_CHAIN_TAIL =
-  "(?:ていただけませんか|ていただけますか|ていただけないでしょうか|ていただきたい|ていただきました|ていただく|てもらえませんか|てもらえますか|てもらいました|てもらいたい|てもらう|てくれませんか|てくれますか|てください|て下さい|ていませんでした|ていません|ていなかった|ていなくて|ていない|ていました|ています|ていた|ている|ておりました|ております|ており|ていて|てくれました|てくれます|てくれた|てくれて|てくれる|てみました|てみます|てみた|てみて|てみる|てしまいました|てしまいます|てしまった|てしまう|てきました|てきます|てきた|てきて|てくる|ていきました|ていきます|ていった|ていく|ておきました|ておきます|ておいた|ておきたい|ておく|ちゃいました|ちゃった|て|た)";
+  "(?:ていただけませんか|ていただけますか|ていただけないでしょうか|ていただきたい|ていただきました|ていただく|てもらえませんか|てもらえますか|てもらいました|てもらいたい|てもらう|てくれませんか|てくれますか|てください|て下さい|ていませんでした|ていません|ていなかった|ていなくて|ていない|ていました|ています|ていた|ている|ておりました|ております|ており|ていて|てくれました|てくれます|てくれた|てくれて|てくれる|てみました|てみます|てみた|てみて|てみる|てしまいました|てしまいます|てしまった|てしまう|てきました|てきます|てきた|てきて|てくる|ていきました|ていきます|ていった|ていく|ておきました|ておきます|ておいた|ておきたい|ておく|ちゃいました|ちゃった|たら|たり|て|た)";
 const DE_CHAIN_TAIL =
-  "(?:でいただけませんか|でいただけますか|でいただきたい|でいただきました|でいただく|でもらえませんか|でもらえますか|でもらいました|でもらいたい|でもらう|でくれませんか|でくれますか|でください|で下さい|でいませんでした|でいません|でいなかった|でいなくて|でいない|でいました|でいます|でいた|でいる|でおりました|でおります|でおり|でいて|でくれました|でくれます|でくれた|でくれて|でくれる|でみました|でみます|でみた|でみて|でみる|でしまいました|でしまいます|でしまった|でしまう|できました|できます|できた|できて|でくる|でいきました|でいきます|でいった|でいく|でおきました|でおきます|でおいた|でおきたい|でおく|じゃいました|じゃった|で|だ)";
+  "(?:でいただけませんか|でいただけますか|でいただきたい|でいただきました|でいただく|でもらえませんか|でもらえますか|でもらいました|でもらいたい|でもらう|でくれませんか|でくれますか|でください|で下さい|でいませんでした|でいません|でいなかった|でいなくて|でいない|でいました|でいます|でいた|でいる|でおりました|でおります|でおり|でいて|でくれました|でくれます|でくれた|でくれて|でくれる|でみました|でみます|でみた|でみて|でみる|でしまいました|でしまいます|でしまった|でしまう|できました|できます|できた|できて|でくる|でいきました|でいきます|でいった|でいく|でおきました|でおきます|でおいた|でおきたい|でおく|じゃいました|じゃった|だら|だり|で|だ)";
 const GODAN_A_SUFFIX =
   "(?:なければなりません|なければならない|なければいけない|なければいけません|なければ|なくては|ないでおきたい|ないでください|ないで|なかった|なくても|なくて|なく|ない|ずに|ず|られ(?:ました|ます|ませんでした|ません|ていました|ています|ていた|ている|てきた|てくる|た|て|る|ない)|れ(?:ました|ます|ませんでした|ません|ていました|ています|ていた|ている|てきた|てくる|た|て|る|ない)|され(?:ました|ます|ませんでした|ません|た|て|る|ない)|させ(?:ました|ます|た|て|る|られる|ない)|せ(?:ました|ます|てみた|てみる|てくれた|てね|た|て|る|ない)|ん)";
 const GODAN_I_SUFFIX =
@@ -699,7 +718,7 @@ function matchInflectedVerbOrAdj(
       // Irregular verb 来る (くる)
       if (cand.word === "来る") {
         const kuruTail = rest.match(
-          /^(?:(?:き|こ)?(?:ていませんでした|ていません|ていなかった|ていなくて|ていない|ていました|ています|ていた|ている|ており|てくれた|てくれて|てくれ|てみた|てみて|てみる|てしまった|てしまう|てきた|てきて|てくる|ていった|ていく|ておいた|ておく|て|た|ました|ません|ませんでした|ましょう|ます|たい|たかった|ながら|なければ|ない|なかった|なくて|なく|られる|られた|られて|れて|れる|れば|よう)|くる|くれば)/
+          /^(?:(?:き|こ)?(?:ていませんでした|ていません|ていなかった|ていなくて|ていない|ていました|ています|ていた|ている|ており|てくれた|てくれて|てくれ|てみた|てみて|てみる|てしまった|てしまう|てきた|てきて|てくる|ていった|ていく|ておいた|ておく|たら|たり|て|た|ました|ません|ませんでした|ましょう|ます|たい|たかった|ながら|なければ|ない|なかった|なくて|なく|られる|られた|られて|れて|れる|れば|よう)|くる|くれば)/
         );
         if (kuruTail && kuruTail[0].length >= 1) {
           return {
@@ -1019,6 +1038,142 @@ export function tokenizeSentenceWithFurigana(
       }
     }
 
+    // 3b. Arabic/fullwidth numeral + counter or standalone number (e.g. 11月, 19日, 1つ, 8階, 30)
+    if (/[0-9\uFF10-\uFF19]/.test(ch)) {
+      let numEnd = i + 1;
+      while (numEnd < plainChars.length && /[0-9\uFF10-\uFF19.,]/.test(plainChars[numEnd])) {
+        numEnd += 1;
+      }
+      const restAfterNum = plainChars.slice(numEnd).join("");
+      const counterMatch = restAfterNum.match(
+        /^(時間後|時間|週間後|週間|分間|分後|年後|時半|時|分|日|か月|ヶ月|月|年|歳|円|枚|個|本|冊|回|度|段|両|組|皿|階|人|つ)/
+      );
+      if (counterMatch) {
+        const tokenEnd = numEnd + counterMatch[1].length;
+        const { surface, rawJp, reading } = getSliceInfo(i, tokenEnd);
+        const numVal = Number(
+          plainChars
+            .slice(i, numEnd)
+            .join("")
+            .replace(/[\uFF10-\uFF19]/g, (d) => String(d.charCodeAt(0) - 0xff10))
+            .replace(/,/g, "")
+        );
+        const c = counterMatch[1];
+        let meaning = surface;
+        if (!Number.isNaN(numVal)) {
+          if (c === "月" && numVal >= 1 && numVal <= 12) {
+            meaning = MONTH_NAMES[numVal] || `${numVal} month(s)`;
+          } else if (c === "日") {
+            meaning = `Day ${numVal} / ${numVal} day(s)`;
+          } else if (c === "時") {
+            meaning = `${numVal} o'clock`;
+          } else if (c === "時半") {
+            meaning = `${numVal}:30`;
+          } else if (c === "分" || c === "分間") {
+            meaning = `${numVal} minute(s)`;
+          } else if (c === "時間") {
+            meaning = `${numVal} hour(s)`;
+          } else if (c === "年") {
+            meaning = numVal >= 1900 ? `year ${numVal}` : `${numVal} year(s)`;
+          } else if (c === "円") {
+            meaning = `${numVal} yen`;
+          } else if (c === "階") {
+            meaning = `${numVal}F / floor ${numVal}`;
+          } else if (c === "人") {
+            meaning = `${numVal} person(s)`;
+          } else if (c === "つ") {
+            meaning = `${numVal} item(s)`;
+          } else if (c === "回") {
+            meaning = `${numVal} time(s)`;
+          } else if (c === "枚") {
+            meaning = `${numVal} sheet(s)`;
+          } else if (c === "本") {
+            meaning = `${numVal} long item(s)`;
+          } else if (c === "個") {
+            meaning = `${numVal} piece(s)`;
+          } else if (c === "歳") {
+            meaning = `${numVal} years old`;
+          }
+        }
+        tokens.push({
+          surface,
+          rawJp,
+          reading,
+          romaji: kanaToRomaji(reading),
+          isPunctuation: false,
+          partOfSpeech: "Number / Counter",
+          entry: {
+            word: surface,
+            reading,
+            romaji: kanaToRomaji(reading),
+            meaning,
+            scriptType: detectScriptType(surface),
+            kanjiDetails: extractKanjiDetails(surface),
+          },
+        });
+        i = tokenEnd;
+        continue;
+      }
+      // Standalone number (e.g. 1, 00, 19) -> keep non-error punctuation/number
+      const { surface, rawJp, reading } = getSliceInfo(i, numEnd);
+      tokens.push({
+        surface,
+        rawJp,
+        reading,
+        romaji: surface,
+        isPunctuation: true,
+        entry: null,
+      });
+      i = numEnd;
+      continue;
+    }
+
+    // 3c. Latin / ASCII words (e.g. Wi-Fi, OK, ATM, e-mail, QR)
+    if (/[A-Za-z\uFF21-\uFF3A\uFF41-\uFF5A]/.test(ch)) {
+      let asciiEnd = i + 1;
+      while (asciiEnd < plainChars.length) {
+        const cur = plainChars[asciiEnd];
+        if (/[A-Za-z0-9\uFF21-\uFF3A\uFF41-\uFF5A\uFF10-\uFF19]/.test(cur)) {
+          asciiEnd += 1;
+          continue;
+        }
+        if (
+          (cur === "-" || cur === "_" || cur === "/") &&
+          asciiEnd + 1 < plainChars.length &&
+          /[A-Za-z0-9\uFF21-\uFF3A\uFF41-\uFF5A\uFF10-\uFF19]/.test(
+            plainChars[asciiEnd + 1]
+          )
+        ) {
+          asciiEnd += 1;
+          continue;
+        }
+        break;
+      }
+      const { surface, rawJp, reading } = getSliceInfo(i, asciiEnd);
+      const hit = localMap.get(surface) || knownMap.get(surface);
+      const entry: PassageDictEntry = hit
+        ? hit.entry
+        : {
+            word: surface,
+            reading,
+            romaji: surface.toLowerCase(),
+            meaning: "",
+            scriptType: detectScriptType(surface),
+            kanjiDetails: [],
+          };
+      tokens.push({
+        surface,
+        rawJp,
+        reading,
+        romaji: entry.romaji,
+        isPunctuation: false,
+        partOfSpeech: hit?.pos || "Term",
+        entry,
+      });
+      i = asciiEnd;
+      continue;
+    }
+
     // 4. Single-char exact match (nouns like 春, 山, 家, or particles like は, が, を, に)
     const singleLocal = localMap.get(ch);
     const singleGlobal = knownMap.get(ch);
@@ -1196,7 +1351,7 @@ export function tokenizeSentenceWithFurigana(
       continue;
     }
 
-    // 7. Remaining hiragana/latin run (stop before punctuation, kanji, katakana, or known multi-char word/particle)
+    // 7. Remaining hiragana/latin run (stop before punctuation, kanji, katakana, digits, or known multi-char word/particle)
     let end = i + 1;
     while (end < plainChars.length) {
       const nextCh = plainChars[end];
@@ -1204,6 +1359,7 @@ export function tokenizeSentenceWithFurigana(
         PUNCTUATION_RE.test(nextCh) ||
         KANJI_CHAR_RE.test(nextCh) ||
         KATAKANA_CHAR_RE.test(nextCh) ||
+        /[0-9\uFF10-\uFF19]/.test(nextCh) ||
         GRAMMAR_BY_WORD.has(nextCh)
       ) {
         break;

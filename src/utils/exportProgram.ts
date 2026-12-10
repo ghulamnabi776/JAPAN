@@ -199,11 +199,12 @@ export function buildOfflineStudyBookHtml(
       margin-top: 6px;
       font-family: "Noto Naskh Arabic", Tahoma, Arial, sans-serif;
     }
+    .exp-rtl { white-space: pre-line; }
     .tag-ur { color: #6D28D9; font-weight: 700; font-size: 12px; margin-left: 6px; }
     .tag-sd { color: #7C3AED; font-weight: 700; font-size: 12px; margin-left: 6px; }
     .section { margin-top: 16px; padding-top: 14px; border-top: 1px solid #E2E8F0; }
     .sec-label { font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 6px; }
-    .exp-en { margin: 0 0 8px; font-size: 14.5px; color: #334155; }
+    .exp-en { margin: 0 0 8px; font-size: 14.5px; color: #334155; white-space: pre-line; }
     .meta-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

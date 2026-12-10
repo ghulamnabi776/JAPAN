@@ -151,22 +151,33 @@ export function DokkaiAddWordModal({
     if (!clean || onlineLoading) return;
     setOnlineLoading(true);
     setError("");
+    const hasJp = /[\u3040-\u309f\u30a0-\u30ff\u3400-\u4dbf\u4e00-\u9faf\u3005]/.test(clean);
     const res = await lookupWordOnline(clean, {
       includeUrdu: true,
       includeSindhi: true,
       forceRetry: true,
+      fallbackReading: hasJp ? reading.trim() || undefined : undefined,
     });
     setOnlineLoading(false);
     if (!res) {
-      setError("Could not find that word online. You can enter your own meaning below.");
+      const isOffline =
+        typeof navigator !== "undefined" && navigator.onLine === false;
+      setError(
+        isOffline
+          ? "You appear to be offline — connect to the internet or enter your own meaning below."
+          : "Could not find that word online. You can enter your own meaning below."
+      );
       return;
+    }
+    if (!hasJp && res.entry.word && res.entry.word !== clean) {
+      setWord(res.entry.word);
     }
     setReading(res.entry.reading || reading);
     setRomaji(res.entry.romaji || romaji);
     setMeaning(res.entry.meaning || meaning);
     if (res.entry.urduMeaning) setUrduMeaning(res.entry.urduMeaning);
     if (res.entry.sindhiMeaning) setSindhiMeaning(res.entry.sindhiMeaning);
-    if (res.entry.urduMeaning || res.entry.sindhiMeaning) {
+    if (res.entry.urduMeaning || res.entry.sindhiMeaning || res.entry.romaji) {
       setShowMoreFields(true);
     }
   };

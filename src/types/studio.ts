@@ -1,5 +1,5 @@
 export type StudioSectionId = "bunpo" | "tango" | "dokkai" | "books" | "choukai" | "mocktest" | "jft";
-export type TangoSubAppId = "kanjikaku" | "core2000";
+export type TangoSubAppId = "kanjikaku" | "core2000" | "anki";
 export type BunpoSubMode = "studio" | "mocktest";
 export type BunpoView = "directory" | "practice" | "mock-test" | "flashcards" | "progress";
 

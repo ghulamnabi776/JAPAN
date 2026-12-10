@@ -6,3 +6,8 @@ declare module "virtual:embedded-subapps" {
     string
   > | null;
 }
+
+declare module "*.wasm?url" {
+  const src: string;
+  export default src;
+}

@@ -12,22 +12,28 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Easy to do ~",
     "category": "Adjectives & Modifiers",
     "formation": "Verb (ます-stem) + やすい",
-    "explanation": "Attaches to a verb's ます-stem to mean 'easy to do ~' or 'tends to ~ naturally'. Once formed, it behaves just like an い-adjective (やすかった, やすくない, やすい Noun).",
+    "explanation": "Say an action is easy or comfortable to do by dropping ます and adding やすい — e.g. 書きやすい ('easy to write') or 分かりやすい ('easy to understand'). Because 〜やすい turns into an い-adjective, you can easily say 使いやすかった ('was easy to use') or 使いやすくない ('not easy to use').",
     "examples": [
       {
         "jp": "食べやすい。",
-        "romaji": "",
-        "en": "Easy to eat."
+        "romaji": "Tabeyasui.",
+        "en": "Easy to eat.",
+        "ur": "کھانے میں آسان ہے۔",
+        "sd": "کائڻ ۾ سولو آهي."
       },
       {
         "jp": "この靴は歩きやすいです。",
-        "romaji": "",
-        "en": "These shoes are easy to walk in."
+        "romaji": "Kono kutsu wa arukiyasui desu.",
+        "en": "These shoes are easy to walk in.",
+        "ur": "یہ جوتے چلنے میں آرام دہ اور آسان ہیں۔",
+        "sd": "هي بوٽ هلڻ ۾ تمام سولا ۽ آرامده آهن."
       },
       {
         "jp": "このペンは書きやすいです。",
-        "romaji": "",
-        "en": "This pen is easy to write with."
+        "romaji": "Kono pen wa kakiyasui desu.",
+        "en": "This pen is easy to write with.",
+        "ur": "یہ قلم لکھنے میں بہت آسان ہے۔",
+        "sd": "هي قلم لکڻ ۾ تمام سولو آهي."
       }
     ],
     "quiz": {
@@ -99,22 +105,28 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Difficult / Hard to do ~",
     "category": "Adjectives & Modifiers",
     "formation": "Verb (ます-stem) + にくい",
-    "explanation": "The direct opposite of 〜やすい. Attaches to a verb's ます-stem to show that an action is physically difficult, awkward, or reluctant to happen (e.g. 'hard to read', 'unlikely to break').",
+    "explanation": "The opposite of 〜やすい: attach にくい to the verb ます-stem to say something is hard, awkward, or tough to do — like 読みにくい ('hard to read') or 覚えにくい ('hard to memorize'). It conjugates just like an い-adjective (覚えにくかった).",
     "examples": [
       {
         "jp": "この漢字は、覚えにくい。",
-        "romaji": "",
-        "en": "This kanji is difficult to remember."
+        "romaji": "Kono kanji wa, oboenikui.",
+        "en": "This kanji is difficult to remember.",
+        "ur": "یہ کانجی یاد کرنا مشکل ہے۔",
+        "sd": "هيءَ ڪانجي ياد ڪرڻ ڏکي آهي."
       },
       {
         "jp": "このかんじは、よみにくいです。",
-        "romaji": "",
-        "en": "This kanji is hard to read."
+        "romaji": "Kono kanji wa, yominikui desu.",
+        "en": "This kanji is hard to read.",
+        "ur": "یہ کانجی پڑھنا مشکل ہے۔",
+        "sd": "هيءَ ڪانجي پڙهڻ ڏکي آهي."
       },
       {
         "jp": "このドアは、あけにくいです。",
-        "romaji": "",
-        "en": "This door is hard to open."
+        "romaji": "Kono doa wa, akenikui desu.",
+        "en": "This door is hard to open.",
+        "ur": "یہ دروازہ کھولنا مشکل ہے۔",
+        "sd": "هي دروازو کولڻ ڏکيو آهي."
       }
     ],
     "quiz": {
@@ -186,22 +198,28 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Maybe ~ / It is possible that ~",
     "category": "Conjecture & Appearance",
     "formation": "Verb (plain form) + かもしれない\ni-Adjective (plain form) + かもしれない\nNa-Adjective (plain form) + かもしれない\nNoun (plain form) + かもしれない",
-    "explanation": "Indicates uncertain possibility. Unlike だろう/はずだ, the speaker does not have strong confidence.",
+    "explanation": "Express an uncertain possibility ('maybe / might') by adding かもしれない (polite かもしれません) right onto ANY plain form — NO だ needed after nouns or な-adjectives! E.g. 明日雨が降るかもしれない ('It might rain tomorrow') or 彼は学生かもしれない ('He might be a student').",
     "examples": [
       {
         "jp": "彼は有名かもしれない。",
-        "romaji": "",
-        "en": "He might be famous."
+        "romaji": "Kare wa yuumei kamoshirenai.",
+        "en": "He might be famous.",
+        "ur": "شاید وہ مشہور ہو۔",
+        "sd": "شايد هو مشهور هجي."
       },
       {
         "jp": "あした、ゆきがふるかもしれない。",
-        "romaji": "",
-        "en": "It might snow tomorrow."
+        "romaji": "Ashita, yuki ga furu kamoshirenai.",
+        "en": "It might snow tomorrow.",
+        "ur": "کل شاید برف باری ہو سکتی ہے۔",
+        "sd": "سڀاڻي شايد برف پوي."
       },
       {
         "jp": "このほんはむずかしいかもしれません。",
-        "romaji": "",
-        "en": "This book might be difficult."
+        "romaji": "Kono hon wa muzukashii kamoshiremasen.",
+        "en": "This book might be difficult.",
+        "ur": "یہ کتاب شاید مشکل ہو سکتی ہے۔",
+        "sd": "هي ڪتاب شايد ڏکيو هجي."
       }
     ],
     "quiz": {
@@ -273,52 +291,70 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Overdo ~ / Do ~ too much",
     "category": "Verb Forms & Aspect",
     "formation": "Verb (ます-stem) + すぎる\ni-Adjective (drop い) + すぎる\nNa-Adjective + すぎる",
-    "explanation": "Attaches to a verb's ます-stem to show doing an action excessively or beyond a healthy limit ('eat too much', 'work too much'). Often expresses regret or criticism, and conjugates as a Group 2 verb.",
+    "explanation": "Say someone overdid something ('too much / way too...') by dropping ます from verbs or い from い-adjectives and adding すぎる — e.g. 食べすぎる ('eat too much'), 暑すぎる ('too hot'), or 簡単すぎる ('too easy'). Just watch out for the one special case: いい becomes よすぎる ('too good')!",
     "examples": [
       {
         "jp": "たべすぎる。",
-        "romaji": "",
-        "en": "I eat too much."
+        "romaji": "Tabesugiru.",
+        "en": "I eat too much.",
+        "ur": "ضرورت سے زیادہ کھاتا ہوں۔",
+        "sd": "گهڻو کائيندو آهيان."
       },
       {
         "jp": "あるきすぎた。",
-        "romaji": "",
-        "en": "I walked too much."
+        "romaji": "Arukisugita.",
+        "en": "I walked too much.",
+        "ur": "بہت زیادہ پیدل چل لیا۔",
+        "sd": "گهڻو پنڌ هليس."
       },
       {
         "jp": "べんきょうしすぎた。",
-        "romaji": "",
-        "en": "I studied too much."
+        "romaji": "Benkyoushisugita.",
+        "en": "I studied too much.",
+        "ur": "بہت زیادہ پڑھائی کر لی۔",
+        "sd": "گهڻي پڙهائي ڪري ڇڏي."
       },
       {
         "jp": "さむすぎる。",
-        "romaji": "",
-        "en": "It's too cold."
+        "romaji": "Samusugiru.",
+        "en": "It's too cold.",
+        "ur": "حد سے زیادہ ٹھنڈ ہے۔",
+        "sd": "تمام گهڻي ٿڌ آهي."
       },
       {
         "jp": "からすぎる。",
-        "romaji": "",
-        "en": "It's too spicy."
+        "romaji": "Karasugiru.",
+        "en": "It's too spicy.",
+        "ur": "حد سے زیادہ مرچ ہے۔",
+        "sd": "تمام گهڻو تيز آهي."
       },
       {
         "jp": "おもすぎる。",
-        "romaji": "",
-        "en": "It's too heavy."
+        "romaji": "Omosugiru.",
+        "en": "It's too heavy.",
+        "ur": "حد سے زیادہ بھاری ہے۔",
+        "sd": "تمام گهڻو ڳرو آهي."
       },
       {
         "jp": "すきすぎる。",
-        "romaji": "",
-        "en": "I like it too much."
+        "romaji": "Sukisugiru.",
+        "en": "I like it too much.",
+        "ur": "حد سے زیادہ پسند ہے۔",
+        "sd": "تمام گهڻو پسند آهي."
       },
       {
         "jp": "へんすぎる。",
-        "romaji": "",
-        "en": "I'm too strange."
+        "romaji": "Hensugiru.",
+        "en": "I'm too strange.",
+        "ur": "کچھ زیادہ ہی عجیب ہے۔",
+        "sd": "تمام گهڻو عجيب آهي."
       },
       {
         "jp": "きけんすぎる。",
-        "romaji": "",
-        "en": "It's too dangerous."
+        "romaji": "Kikensugiru.",
+        "en": "It's too dangerous.",
+        "ur": "حد سے زیادہ خطرناک ہے۔",
+        "sd": "تمام گهڻو خطرناڪ آهي."
       }
     ],
     "quiz": {
@@ -390,17 +426,21 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Try doing ~ (to see what happens)",
     "category": "Verb Forms & Aspect",
     "formation": "Verb (て-form) + みる (to try doing something)",
-    "explanation": "Indicates trying something out to experience or test it (trying food, trying on clothes, attempting a task).",
+    "explanation": "Attach みる to a て-form verb to say 'try doing X to see what happens / how it feels' — like 新しいアプリを使ってみた ('I tried out a new app') or 食べてみてください ('Please try tasting it'). Compare with 〜ようとする (trying hard to physically attempt something).",
     "examples": [
       {
         "jp": "新しいアプリを使ってみた。",
-        "romaji": "",
-        "en": "I tried using a new app."
+        "romaji": "Atarashii apuri o tsukatte mita.",
+        "en": "I tried using a new app.",
+        "ur": "میں نے نئی ایپ استعمال کر کے دیکھی۔",
+        "sd": "مون نئين ايپ استعمال ڪري ڏٺي."
       },
       {
         "jp": "馬に乗ってみたい。",
-        "romaji": "",
-        "en": "I want to try riding a horse."
+        "romaji": "Uma ni notte mitai.",
+        "en": "I want to try riding a horse.",
+        "ur": "میں گھوڑے کی سواری کر کے دیکھنا چاہتا ہوں۔",
+        "sd": "مان گهوڙي تي سواري ڪري ڏسڻ چاهيان ٿو."
       }
     ],
     "quiz": {
@@ -486,22 +526,28 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "In order to ~ / For the sake of ~ / Because of ~",
     "category": "Connectors & Sentence Enders",
     "formation": "Verb (dictionary form) + ために\nNoun + の + ために",
-    "explanation": "With intentional verbs, means \"in order to / for the benefit of\". With nouns or past/non-volitional states, can mean \"because of\" (e.g., 台風のために).",
+    "explanation": "Use ために ('in order to / for the sake of') to show a clear conscious goal OR for whose benefit you act: put it right after a dictionary verb (買うために 'in order to buy') or a Noun + の (健康のために 'for my health'). Unlike 〜ように, both halves of a purpose sentence share the same active subject.",
     "examples": [
       {
         "jp": "試験に合格するために、毎日勉強しています。",
-        "romaji": "",
-        "en": "I study every day in order to pass the exam."
+        "romaji": "Shiken ni goukaku suru tame ni, mainichi benkyou shite imasu.",
+        "en": "I study every day in order to pass the exam.",
+        "ur": "امتحان پاس کرنے کے لیے، میں روزانہ پڑھائی کر رہا ہوں۔",
+        "sd": "امتحان پاس ڪرڻ لاءِ، مان روزانو پڙهي رهيو آهيان."
       },
       {
         "jp": "健康のためによくジョギングします。",
-        "romaji": "",
-        "en": "I often go jogging for my health."
+        "romaji": "Kenkou no tame ni yoku jogingu shimasu.",
+        "en": "I often go jogging for my health.",
+        "ur": "صحت کے لیے میں اکثر جاگنگ کرتا ہوں۔",
+        "sd": "صحت لاءِ مان گهڻو ڪري جاگنگ ڪندو آهيان."
       },
       {
         "jp": "車を買うために、貯金しています。",
-        "romaji": "",
-        "en": "I'm saving money to buy a car."
+        "romaji": "Kuruma o kau tame ni, chokin shite imasu.",
+        "en": "I'm saving money to buy a car.",
+        "ur": "گاڑی خریدنے کے لیے میں پیسے جمع کر رہا ہوں۔",
+        "sd": "گاڏي خريد ڪرڻ لاءِ مان پئسا گڏ ڪري رهيو آهيان."
       }
     ],
     "quiz": {
@@ -573,32 +619,42 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Finish doing completely / End up doing (regret)",
     "category": "Verb Forms & Aspect",
     "formation": "Verb (て-form) + しまう (casual)\nVerb (て-form) + しまいます (polite)",
-    "explanation": "Conveys either full completion of an action (\"finished reading\") or an accidental/regrettable outcome (\"accidentally forgot\").",
+    "explanation": "Add しまう to a て-form verb for two very common feelings: (1) finishing something 100% completely (全部食べてしまった 'I finished eating all of it'), OR (2) accidental regret ('oops, I accidentally dropped my wallet!' — 落としてしまいました). In casual chat, てしまう shrinks to ちゃう and でしまう shrinks to じゃう!",
     "examples": [
       {
         "jp": "まんがをぜんぶ読んでしまいました。",
-        "romaji": "",
-        "en": "I finished reading all the manga."
+        "romaji": "Manga o zenbu yonde shimaimashita.",
+        "en": "I finished reading all the manga.",
+        "ur": "میں نے ساری مانگا پڑھ کر ختم کر دی۔",
+        "sd": "مون سڄي مانگا پڙهي پوري ڪئي."
       },
       {
         "jp": "コップをわってしまいました。",
-        "romaji": "",
-        "en": "I accidentally broke the cup."
+        "romaji": "Koppu o watte shimaimashita.",
+        "en": "I accidentally broke the cup.",
+        "ur": "غلطی سے مجھ سے گلاس ٹوٹ گیا۔",
+        "sd": "غلطيءَ سان مون کان گلاس ڀڄي پيو."
       },
       {
         "jp": "さいふをどこかに落としてしまいました。",
-        "romaji": "",
-        "en": "I dropped my wallet somewhere."
+        "romaji": "Saifu o dokoka ni otoshite shimaimashita.",
+        "en": "I dropped my wallet somewhere.",
+        "ur": "میں نے کہیں اپنا بٹوہ گرا دیا۔",
+        "sd": "مون پنهنجو بٽوئو ڪٿي ڪيرائي ڇڏيو."
       },
       {
         "jp": "ともだちとけんかしてしまいました。",
-        "romaji": "",
-        "en": "I ended up fighting with my friend."
+        "romaji": "Tomodachi to kenka shite shimaimashita.",
+        "en": "I ended up fighting with my friend.",
+        "ur": "بدقسمتی سے دوست سے جھگڑا ہو گیا۔",
+        "sd": "افسوس جو دوست سان جهيڙو ٿي پيو."
       },
       {
         "jp": "ねぼうしてしまいました。",
-        "romaji": "",
-        "en": "I overslept (unfortunately)."
+        "romaji": "Nebou shite shimaimashita.",
+        "en": "I overslept (unfortunately).",
+        "ur": "آج میری آنکھ دیر سے کھلی (افسوس)۔",
+        "sd": "اڄ دير تائين سمهجي ويس."
       }
     ],
     "quiz": {
@@ -677,32 +733,42 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Plan to ~ / Intend to ~",
     "category": "Desire, Intent & Ability",
     "formation": "Verb (dictionary form) + つもり\nVerb (ない-form) + つもり",
-    "explanation": "Expresses a firm intention or personal plan for the future.",
+    "explanation": "Put つもりです after a dictionary verb ('plan to...') or ない-form verb ('plan NOT to...') to state a firm personal intention — e.g. 日本に行くつもりです ('I intend to go to Japan') or 出かけないつもりです ('I plan not to go out'). Use this for YOUR own firm plans rather than casual guesses.",
     "examples": [
       {
         "jp": "今日は遅くまで勉強するつもりです。",
-        "romaji": "",
-        "en": "I plan to study until late today."
+        "romaji": "Kyou wa osoku made benkyou suru tsumori desu.",
+        "en": "I plan to study until late today.",
+        "ur": "آج میرا دیر تک پڑھنے کا ارادہ ہے۔",
+        "sd": "اڄ منهنجو دير تائين پڙهڻ جو ارادو آهي."
       },
       {
         "jp": "明日は雨なので、出かけないつもりです。",
-        "romaji": "",
-        "en": "Since it will rain tomorrow, I don't plan to go out."
+        "romaji": "Ashita wa ame nanode, dekakenai tsumori desu.",
+        "en": "Since it will rain tomorrow, I don't plan to go out.",
+        "ur": "کل بارش ہے، اس لیے باہر نہ جانے کا ارادہ ہے۔",
+        "sd": "سڀاڻي برسات آهي، تنهنڪري ٻاهر نه وڃڻ جو ارادو اٿم."
       },
       {
         "jp": "日本に行くつもりです。",
-        "romaji": "",
-        "en": "I'm planning to go to Japan."
+        "romaji": "Nihon ni iku tsumori desu.",
+        "en": "I'm planning to go to Japan.",
+        "ur": "میرا جاپان جانے کا ارادہ ہے۔",
+        "sd": "منهنجو جاپان وڃڻ جو ارادو آهي."
       },
       {
         "jp": "今日は何もしないつもりです。",
-        "romaji": "",
-        "en": "I don't intend to do anything today."
+        "romaji": "Kyou wa nani mo shinai tsumori desu.",
+        "en": "I don't intend to do anything today.",
+        "ur": "آج کچھ نہ کرنے کا ارادہ ہے۔",
+        "sd": "اڄ ڪجھ به نه ڪرڻ جو ارادو آهي."
       },
       {
         "jp": "たばこを吸わないつもりです。",
-        "romaji": "",
-        "en": "I plan not to smoke anymore."
+        "romaji": "Tabako o suwanai tsumori desu.",
+        "en": "I plan not to smoke anymore.",
+        "ur": "میرا سگریٹ نہ پینے کا ارادہ ہے۔",
+        "sd": "منهنجو سگريٽ نه پيئڻ جو ارادو آهي."
       }
     ],
     "quiz": {
@@ -795,32 +861,42 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Make ~ [adjective] / Turn ~ into [adjective]",
     "category": "Adjectives & Modifiers",
     "formation": "い-adjective (drop い + く) + する\nな-adjective + に + する",
-    "explanation": "Attaches する to adjectives to express actively making or changing something into a certain state ('make the room bright', 'make the coffee sweet', 'make life convenient'). For い-adjectives, change い to く + する; for な-adjectives, add に + する.",
+    "explanation": "When someone actively CHANGES something into a new state ('make the room bright', 'make coffee sweet'), swap い → く + する on い-adjectives (明るくします) and add に + する on な-adjectives or nouns (きれいにします). Contrast: 〜なる means it becomes that way naturally; 〜する means someone deliberately made it so!",
     "examples": [
       {
         "jp": "へやをあかるくします。",
-        "romaji": "",
-        "en": "I make the room bright."
+        "romaji": "Heya o akaruku shimasu.",
+        "en": "I make the room bright.",
+        "ur": "میں کمرے کو روشن کرتا ہوں۔",
+        "sd": "مان ڪمري کي روشن ڪريان ٿو."
       },
       {
         "jp": "へやをきれいにします。",
-        "romaji": "",
-        "en": "I make the room clean."
+        "romaji": "Heya o kirei ni shimasu.",
+        "en": "I make the room clean.",
+        "ur": "میں کمرے کو صاف ستھرا کرتا ہوں۔",
+        "sd": "مان ڪمري کي صاف سٿرو ڪريان ٿو."
       },
       {
         "jp": "コーヒーをあまくします。",
-        "romaji": "",
-        "en": "I make the coffee sweet."
+        "romaji": "Koohii o amaku shimasu.",
+        "en": "I make the coffee sweet.",
+        "ur": "میں کافی کو میٹھا کرتا ہوں۔",
+        "sd": "مان ڪافي کي مٺو ڪريان ٿو."
       },
       {
         "jp": "音をおおきくしてください。",
-        "romaji": "",
-        "en": "Please make the volume louder."
+        "romaji": "Oto o ookiku shite kudasai.",
+        "en": "Please make the volume louder.",
+        "ur": "براہِ کرم آواز تیز کر دیجیے۔",
+        "sd": "مهرباني ڪري آواز وڏو ڪريو."
       },
       {
         "jp": "スマホはせいかつをべんりにしました。",
-        "romaji": "",
-        "en": "Smartphones made life convenient."
+        "romaji": "Sumaho wa seikatsu o benri ni shimashita.",
+        "en": "Smartphones made life convenient.",
+        "ur": "اسمارٹ فون نے زندگی کو آسان بنا دیا۔",
+        "sd": "اسمارٽ فون زندگي کي سولو بڻائي ڇڏيو."
       }
     ],
     "quiz": {
@@ -899,32 +975,42 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Begin to ~ / Start ~ing",
     "category": "Verb Forms & Aspect",
     "formation": "Verb (ます-stem) + 始める\nVerb (ます-stem) + 始めます",
-    "explanation": "Attaches to a verb's ます-stem to indicate that an action or natural phenomenon begins (e.g. 'start raining', 'begin studying'). Emphasizes the initial onset of the action.",
+    "explanation": "Attach 始める (はじめる) to any verb ます-stem to say an action has begun — like 雨が降り始めた ('It started raining') or ねこを飼い始めました ('I started keeping a cat'). Great for habits, weather, and activities starting up!",
     "examples": [
       {
         "jp": "雨がふり始めた。",
-        "romaji": "",
-        "en": "It started to rain."
+        "romaji": "Ame ga furihajimeta.",
+        "en": "It started to rain.",
+        "ur": "بارش برسنا شروع ہو گئی۔",
+        "sd": "برسات وسڻ شروع ٿي وئي."
       },
       {
         "jp": "春が来て、さくらがさき始めた。",
-        "romaji": "",
-        "en": "Spring came, and the cherry blossoms started to bloom."
+        "romaji": "Haru ga kite, sakura ga sakihajimeta.",
+        "en": "Spring came, and the cherry blossoms started to bloom.",
+        "ur": "بہار آ گئی اور چيري کے پھول کھلنے لگے۔",
+        "sd": "بهار آيو ۽ ساکورا جا گل ٽڙڻ شروع ٿيا."
       },
       {
         "jp": "先月から、ねこをかい始めました。",
-        "romaji": "",
-        "en": "I started keeping a cat last month."
+        "romaji": "Sengetsu kara, neko o kaihajimemashita.",
+        "en": "I started keeping a cat last month.",
+        "ur": "پچھلے مہینے سے میں نے بلی پالنی شروع کی ہے۔",
+        "sd": "گذريل مهيني کان مون ٻلي پالڻ شروع ڪئي آهي."
       },
       {
         "jp": "人があつまり始めました。",
-        "romaji": "",
-        "en": "People started to gather."
+        "romaji": "Hito ga atsumarihajimemashita.",
+        "en": "People started to gather.",
+        "ur": "لوگ جمع ہونا شروع ہو گئے۔",
+        "sd": "ماڻهو گڏ ٿيڻ شروع ٿيا."
       },
       {
         "jp": "空がだんだんくらくなり始めた。",
-        "romaji": "",
-        "en": "The sky started to get darker little by little."
+        "romaji": "Sora ga dandan kuraku narihajimeta.",
+        "en": "The sky started to get darker little by little.",
+        "ur": "آسمان آہستہ آہستہ تاریک ہونے لگا۔",
+        "sd": "آسمان آهستي آهستي اونداهو ٿيڻ لڳو."
       }
     ],
     "quiz": {
@@ -996,22 +1082,28 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Continue to ~ / Keep ~ing",
     "category": "Verb Forms & Aspect",
     "formation": "Verb (ます-stem) + つづける\nVerb (ます-stem) + つづけます",
-    "explanation": "Attaches to a verb's ます-stem to show continuing the same action steadily without stopping ('keep running', 'continue working', 'rain nonstop').",
+    "explanation": "Attach 続ける (つづける) to any verb ます-stem to show an action keeps going continuously without quitting — like 日本語を勉強し続けています ('I keep studying Japanese') or 走り続けた ('kept running'). Pairs cleanly with ongoing efforts and streaks!",
     "examples": [
       {
         "jp": "日本語を勉強しつづけています。",
-        "romaji": "",
-        "en": "I continue studying Japanese."
+        "romaji": "Nihongo o benkyou shitsuzukete imasu.",
+        "en": "I continue studying Japanese.",
+        "ur": "میں جاپانی پڑھنا جاری رکھے ہوئے ہوں۔",
+        "sd": "مان جاپاني پڙهڻ جاري رکيو پيو اچان."
       },
       {
         "jp": "あきらめないで、がんばりつづけましょう。",
-        "romaji": "",
-        "en": "Let's continue doing our best without giving up."
+        "romaji": "Akiramenaide, ganbaritsuzukemashou.",
+        "en": "Let's continue doing our best without giving up.",
+        "ur": "ہمت نہ ہاریں، کوشش جاری رکھیں!",
+        "sd": "همت نه هاريو، محنت جاري رکون!"
       },
       {
         "jp": "彼は走り続けた。",
-        "romaji": "",
-        "en": "He continued running."
+        "romaji": "Kare wa hashiritsuzuketa.",
+        "en": "He continued running.",
+        "ur": "وہ دوڑتا رہا۔",
+        "sd": "هو ڊوڙندو رهيو."
       }
     ],
     "quiz": {
@@ -1083,22 +1175,28 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Finish ~ing / Complete doing ~",
     "category": "Verb Forms & Aspect",
     "formation": "Verb (ます-stem) + おわる\nVerb (ます-stem) + おわります",
-    "explanation": "Attaches to a verb's ます-stem to indicate completing an action cleanly from start to finish (e.g. 'finished reading the book', 'finished writing the report'). Unlike 〜てしまう, 〜終わる simply reports neutral completion without regret.",
+    "explanation": "Attach 終わる (おわる) to any verb ます-stem to show you completed an action cleanly from start to finish — like 本を読み終わりました ('I finished reading the book') or ごはんを食べ終わってから ('after finishing eating'). Clearer and more neutral than てしまう (no regret nuance!).",
     "examples": [
       {
         "jp": "本を読み終わったので、図書館に返します。",
-        "romaji": "",
-        "en": "Because I finished reading the book, I will return it to the library."
+        "romaji": "Hon o yomiowatta node, toshokan ni kaeshimasu.",
+        "en": "Because I finished reading the book, I will return it to the library.",
+        "ur": "کیونکہ کتاب پڑھ کر ختم کر لی ہے، لائبریری کو واپس کروں گا۔",
+        "sd": "ڇاڪاڻ ته ڪتاب پڙهي پورو ڪيو آهي، لائبريريءَ موٽائيندس."
       },
       {
         "jp": "この本を読みおわりました。",
-        "romaji": "",
-        "en": "I finished reading this book."
+        "romaji": "Kono hon o yomiowarimashita.",
+        "en": "I finished reading this book.",
+        "ur": "میں نے یہ کتاب پڑھ کر ختم کر لی۔",
+        "sd": "مون هي ڪتاب پڙهي ختم ڪيو."
       },
       {
         "jp": "ごはんをたべおわってから、でかけます。",
-        "romaji": "",
-        "en": "I'll go out after I finish eating."
+        "romaji": "Gohan o tabeowatte kara, dekakemasu.",
+        "en": "I'll go out after I finish eating.",
+        "ur": "کھانا کھا کر ختم کرنے کے بعد باہر جاؤں گا۔",
+        "sd": "ماني کائي پوري ڪرڻ کان پوءِ ٻاهر ويندس."
       }
     ],
     "quiz": {
@@ -1170,32 +1268,42 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Even if ~ / Even though ~",
     "category": "Conditionals",
     "formation": "Verb (て-form) + も\nい-adj (くて) + も\nな-adj で + も\nNoun で + も",
-    "explanation": "States that the main clause holds true regardless of the condition in the first clause. Negative: 〜なくても.",
+    "explanation": "Connect て-form + も to say 'even if / even though X happens, Y stays true' — 雨が降っても、行きます ('Even if it rains, I will go'). It works on adjectives and nouns too: swap い → くても (高くても 'even if expensive') and add でも to な-adjectives/nouns (大変でも 'even if tough').",
     "examples": [
       {
         "jp": "たくさん食べても、彼は太らない。",
-        "romaji": "",
-        "en": "Even if he eats a lot, he doesn't gain weight."
+        "romaji": "Takusan tabete mo, kare wa futoranai.",
+        "en": "Even if he eats a lot, he doesn't gain weight.",
+        "ur": "زیادہ کھانے کے باوجود بھی وہ موٹا نہیں ہوتا۔",
+        "sd": "گهڻو کائڻ جي باوجود هو ٿلهو نٿو ٿئي."
       },
       {
         "jp": "たいへんでも、がんばります。",
-        "romaji": "",
-        "en": "Even if it's difficult, I'll do my best."
+        "romaji": "Taihen demo, ganbarimasu.",
+        "en": "Even if it's difficult, I'll do my best.",
+        "ur": "چاہے مشکل بھی ہو، میں پوری کوشش کروں گا۔",
+        "sd": "ڀلي ڏکيو به هجي، مان ڪوشش ڪندس."
       },
       {
         "jp": "あめがふっても、いきます。",
-        "romaji": "",
-        "en": "I will go even if it rains."
+        "romaji": "Ame ga futte mo, ikimasu.",
+        "en": "I will go even if it rains.",
+        "ur": "چاہے بارش ہو، میں جاؤں گا۔",
+        "sd": "ڀلي برسات پوي، مان ويندس."
       },
       {
         "jp": "たかくても、かいます。",
-        "romaji": "",
-        "en": "I will buy it even if it's expensive."
+        "romaji": "Takakute mo, kaimasu.",
+        "en": "I will buy it even if it's expensive.",
+        "ur": "چاہے مہنگا بھی ہو، میں خریدوں گا۔",
+        "sd": "ڀلي مهانگو به هجي، خريد ڪندس."
       },
       {
         "jp": "いそがしくても、れんらくします。",
-        "romaji": "",
-        "en": "I will contact you even if I'm busy."
+        "romaji": "Isogashikute mo, renraku shimasu.",
+        "en": "I will contact you even if I'm busy.",
+        "ur": "چاہے مصروف بھی ہوں، میں رابطہ کروں گا۔",
+        "sd": "ڀلي مصروف به هجان، رابطو ڪندس."
       }
     ],
     "quiz": {
@@ -1267,32 +1375,42 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Be scheduled to ~ / Plan to ~",
     "category": "Desire, Intent & Ability",
     "formation": "Verb (dictionary form) + 予定\nNoun + の + 予定",
-    "explanation": "Describes an official schedule, itinerary, or settled plan (less personal/emotional than つもりだ).",
+    "explanation": "State an official plan, trip, or fixed timetable by adding 予定です ('is scheduled to...') right onto a dictionary verb or Noun + の — e.g. 来週、日本に行く予定です ('I'm scheduled to go to Japan next week') or 会議の予定です ('have a meeting scheduled'). Feels much more concrete and fixed than personal つもり!",
     "examples": [
       {
         "jp": "明日、友だちと映画を見に行く予定です。",
-        "romaji": "",
-        "en": "I'm scheduled to go to see a movie with my friend tomorrow."
+        "romaji": "Ashita, tomodachi to eiga o mi ni iku yotei desu.",
+        "en": "I'm scheduled to go to see a movie with my friend tomorrow.",
+        "ur": "کل دوست کے ساتھ فلم دیکھنے جانے کا پروگرام ہے۔",
+        "sd": "سڀاڻي دوست سان گڏ فلم ڏسڻ وڃڻ جو پروگرام آهي."
       },
       {
         "jp": "来週は、出張の予定です。",
-        "romaji": "",
-        "en": "I have a business trip scheduled next week."
+        "romaji": "Raishuu wa, shucchou no yotei desu.",
+        "en": "I have a business trip scheduled next week.",
+        "ur": "اگلے ہفتے کاروباری دورے کا پروگرام ہے۔",
+        "sd": "ايندڙ هفتي ڪاروباري دوري جو پروگرام آهي."
       },
       {
         "jp": "来週、日本に行く予定です。",
-        "romaji": "",
-        "en": "I'm scheduled to go to Japan next week."
+        "romaji": "Raishuu, Nihon ni iku yotei desu.",
+        "en": "I'm scheduled to go to Japan next week.",
+        "ur": "اگلے ہفتے جاپان جانے کا پروگرام ہے۔",
+        "sd": "ايندڙ هفتي جاپان وڃڻ جو پروگرام آهي."
       },
       {
         "jp": "今日は会議の予定です。",
-        "romaji": "",
-        "en": "I have a meeting scheduled today."
+        "romaji": "Kyou wa kaigi no yotei desu.",
+        "en": "I have a meeting scheduled today.",
+        "ur": "آج میٹنگ کا شیڈول ہے۔",
+        "sd": "اڄ ميٽنگ جو شيڊول آهي."
       },
       {
         "jp": "朝七時半の飛行機に乗る予定です。",
-        "romaji": "",
-        "en": "I'm scheduled to take a flight at 7:30 in the morning."
+        "romaji": "Asa shichijihan no hikouki ni noru yotei desu.",
+        "en": "I'm scheduled to take a flight at 7:30 in the morning.",
+        "ur": "صبح ساڑھے سات بجے کے ہوائی جہاز میں سوار ہونے کا پروگرام ہے۔",
+        "sd": "صبح ساڍي ستين وڳي جي جهاز ۾ چڙهڻ جو پروگرام آهي."
       }
     ],
     "quiz": {
@@ -1364,27 +1482,35 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Should be ~ / Expected to ~",
     "category": "Conjecture & Appearance",
     "formation": "Verb / い-adj (plain form) + はず\nな-adj な / である + はず\nNoun の / である + はず",
-    "explanation": "Expresses strong expectation based on objective logic, schedule, or evidence. Negative: 〜はずがない (\"cannot possibly be ~\").",
+    "explanation": "When solid facts, logic, or a schedule make you confident that something 'should be' true, add はずです onto any plain form (making sure な-adjectives take なはず and nouns take のはず) — e.g. 毎日勉強しているから、上手なはずだ ('He studies daily, so he should be good'). Never use はず for pure blind guesses!",
     "examples": [
       {
         "jp": "そのレストランはいつもこんでいるから、料理はおいしいはずです。",
-        "romaji": "",
-        "en": "That restaurant is always crowded, so the food should be good."
+        "romaji": "Sono resutoran wa itsumo konde iru kara, ryouri wa oishii hazu desu.",
+        "en": "That restaurant is always crowded, so the food should be good.",
+        "ur": "اس ریسٹورنٹ میں ہمیشہ رش رہتا ہے، اس لیے کھانا مزیدار ہونا چاہیے۔",
+        "sd": "ان ريسٽورنٽ ۾ هميشه رش هوندي آهي، تنهنڪري کاڌو لذيذ هجڻ گهرجي."
       },
       {
         "jp": "今日は祝日だから、道は混んでいるはずだ。",
-        "romaji": "",
-        "en": "It's a holiday today, so the roads should be crowded."
+        "romaji": "Kyou wa shukujitsu dakara, michi wa konde iru hazu da.",
+        "en": "It's a holiday today, so the roads should be crowded.",
+        "ur": "آج سرکاری چھٹی ہے، اس لیے سڑکوں پر رش ہونا چاہیے۔",
+        "sd": "اڄ سرڪاري موڪل آهي، تنهنڪري رستن تي رش هجڻ گهرجي."
       },
       {
         "jp": "もう3月の末だから、桜はもうすぐ咲くはずだ。",
-        "romaji": "",
-        "en": "It's already the end of March, so the cherry blossoms should bloom soon."
+        "romaji": "Mou sangatsu no sue dakara, sakura wa mou sugu saku hazu da.",
+        "en": "It's already the end of March, so the cherry blossoms should bloom soon.",
+        "ur": "اب مارچ کا آخر ہے، اس لیے ساکورا جلد کھلنے چاہئیں۔",
+        "sd": "هاڻي مارچ جو آخر آهي، تنهنڪري ساکورا جلد ٽڙڻ گهرجن."
       },
       {
         "jp": "彼は毎日勉強しているから、日本語が上手なはずだ。",
-        "romaji": "",
-        "en": "He studies every day, so his Japanese should be good."
+        "romaji": "Kare wa mainichi benkyou shite iru kara, Nihongo ga jouzu na hazu da.",
+        "en": "He studies every day, so his Japanese should be good.",
+        "ur": "وہ روزانہ پڑھتا ہے، اس لیے اس کی جاپانی اچھی ہونی چاہیے۔",
+        "sd": "هو روزانو پڙهي ٿو، تنهنڪري سندس جاپاني سٺي هجڻ گهرجي."
       }
     ],
     "quiz": {
@@ -1456,27 +1582,35 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Because ~ / Due to ~ (feelings, reactions & natural outcomes)",
     "category": "Connectors & Sentence Enders",
     "formation": "Verb (て-form) + 結果 / 理由\nい-adj (くて)\nな-adj + で\nNoun + で",
-    "explanation": "The て-form can connect a cause to its natural result — especially emotional reactions ('happy to hear', 'surprised by'), inability ('too busy to go'), or apologies/thanks ('sorry for being late'). The second clause cannot be an intentional command or strong volition.",
+    "explanation": "The て-form isn't just for actions in sequence — it can also gently give a mild everyday cause ('because...') leading into an emotion, state, or inability: 頭が痛くて、勉強できませんでした ('I had a headache, so I couldn't study'). Same form works for adjectives (忙しくて) and nouns (雪で 'because of snow')!",
     "examples": [
       {
         "jp": "頭がいたくて、勉強できませんでした。",
-        "romaji": "",
-        "en": "I couldn't study because I had a headache."
+        "romaji": "Atama ga itakute, benkyou dekimasen deshita.",
+        "en": "I couldn't study because I had a headache.",
+        "ur": "سر میں درد کی وجہ سے میں پڑھ نہیں سکا۔",
+        "sd": "مٿي ۾ سور سبب مان پڙهي نه سگهيس."
       },
       {
         "jp": "雪で、電車がおくれました。",
-        "romaji": "",
-        "en": "The train was delayed because of the snow."
+        "romaji": "Yuki de, densha ga okuremashita.",
+        "en": "The train was delayed because of the snow.",
+        "ur": "برف کی وجہ سے ٹرین لیٹ ہو گئی۔",
+        "sd": "برف سبب ٽرين دير سان پهتي."
       },
       {
         "jp": "雨が降って、道が混みました。",
-        "romaji": "",
-        "en": "It rained, so the roads became crowded."
+        "romaji": "Ame ga futte, michi ga komimashita.",
+        "en": "It rained, so the roads became crowded.",
+        "ur": "بارش کی وجہ سے سڑکوں پر رش ہو گیا۔",
+        "sd": "برسات پوڻ سبب رستن تي رش ٿي ويو."
       },
       {
         "jp": "忙しくて、洗濯できませんでした。",
-        "romaji": "",
-        "en": "I was busy, so I couldn't do the laundry."
+        "romaji": "Isogashikute, sentaku dekimasen deshita.",
+        "en": "I was busy, so I couldn't do the laundry.",
+        "ur": "مصروف ہونے کی وجہ سے کپڑے نہیں دھو سکا۔",
+        "sd": "مصروف هجڻ سبب ڪپڙا نه ڌوئي سگهيس."
       }
     ],
     "quiz": {
@@ -1548,32 +1682,42 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "While / During the entire time ~",
     "category": "Time & Sequence",
     "formation": "V (plain) + あいだ\nイAい + あいだ\nナAな + あいだ\nNの + あいだ",
-    "explanation": "Expresses that a continuous action or state happens throughout the ENTIRE duration of A ('While I'm away, please water the plants' / 'While the baby is sleeping, I read'). Unlike 〜間に, no に is used because action B lasts the whole period.",
+    "explanation": "Use 間 (あいだ, WITHOUT に) when action B keeps running continuously from start to finish throughout the whole duration A — like 夏休みのあいだ、日本にいました ('I stayed in Japan the entire summer vacation'). Attach it after ている verbs or Noun + の.",
     "examples": [
       {
         "jp": "雨がふっているあいだ、家にいました。",
-        "romaji": "",
-        "en": "I stayed at home (the whole time) while it was raining."
+        "romaji": "Ame ga futte iru aida, ie ni imashita.",
+        "en": "I stayed at home (the whole time) while it was raining.",
+        "ur": "جتنا وقت بارش ہوتی رہی، میں گھر پر ہی رہا۔",
+        "sd": "جيتري دير برسات پوندي رهي، مان گهر ۾ رهيس."
       },
       {
         "jp": "夏休みのあいだ、日本にいました。",
-        "romaji": "",
-        "en": "I was in Japan during (the entire) summer vacation."
+        "romaji": "Natsuyasumi no aida, Nihon ni imashita.",
+        "en": "I was in Japan during (the entire) summer vacation.",
+        "ur": "پوری گرمی کی چھٹیوں کے دوران میں جاپان میں تھا۔",
+        "sd": "سڄي اونهاري جي موڪلن دوران مان جاپان ۾ هوس."
       },
       {
         "jp": "授業の間、けいたいを使わないでください。",
-        "romaji": "",
-        "en": "Please don't use your phone during the class."
+        "romaji": "Jugyou no aida, keitai o tsukawanaide kudasai.",
+        "en": "Please don't use your phone during the class.",
+        "ur": "کلاس کے دوران براہِ کرم موبائل استعمال نہ کریں۔",
+        "sd": "ڪلاس دوران مهرباني ڪري موبائل استعمال نه ڪريو."
       },
       {
         "jp": "電車に乗っている間、音楽を聞いていました。",
-        "romaji": "",
-        "en": "I was listening to music while I was on the train."
+        "romaji": "Densha ni notte iru aida, ongaku o kiite imashita.",
+        "en": "I was listening to music while I was on the train.",
+        "ur": "جب تک ٹرین میں سوار تھا، میں موسیقی سن رہا تھا۔",
+        "sd": "ٽرين ۾ سفر دوران مان موسيقي ٻڌي رهيو هوس."
       },
       {
         "jp": "お母さんが料理している間、子どもはテレビを見ていました。",
-        "romaji": "",
-        "en": "The child was watching TV while the mother was cooking."
+        "romaji": "Okaasan ga ryouri shite iru aida, kodomo wa terebi o mite imashita.",
+        "en": "The child was watching TV while the mother was cooking.",
+        "ur": "جب تک ماں کھانا پکا رہی تھی، بچہ ٹی وی دیکھ رہا تھا۔",
+        "sd": "امان جيتري دير ماني پچائي رهي هئي، ٻار ٽي وي ڏسي رهيو هو."
       }
     ],
     "quiz": {
@@ -1645,32 +1789,42 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "While / At some point during ~",
     "category": "Time & Sequence",
     "formation": "Verb (dictionary form) + あいだに\nVerb (ている form) + あいだに\nNoun + の + あいだに",
-    "explanation": "Adding に after 間 marks a single point or short action occurring at some moment DURING an ongoing period A ('While the baby was asleep, I finished cleaning' / 'A friend came while I was out').",
+    "explanation": "Add に to get 間に (あいだに) when a quick or single event happens at ONE point inside a longer ongoing state A — like 留守のあいだに、友だちが来ました ('While I was away, my friend dropped by'). Contrast: 間 = the whole time; 間に = at some moment during it!",
     "examples": [
       {
         "jp": "日本にいるあいだに、富士山に登りました。",
-        "romaji": "",
-        "en": "I climbed Mt. Fuji while I was in Japan (at some point during my stay)."
+        "romaji": "Nihon ni iru aida ni, Fujisan ni noborimashita.",
+        "en": "I climbed Mt. Fuji while I was in Japan (at some point during my stay).",
+        "ur": "جاپان میں قیام کے دوران میں ماؤنٹ فوجی پر چڑھا۔",
+        "sd": "جاپان ۾ رهڻ دوران مان مائونٽ فوجيءَ تي چڙهيس."
       },
       {
         "jp": "ひるやすみのあいだに、コーヒーを飲んだ。",
-        "romaji": "",
-        "en": "I drank coffee during my lunch break."
+        "romaji": "Hiruyasumi no aida ni, koohii o nonda.",
+        "en": "I drank coffee during my lunch break.",
+        "ur": "دوپہر کے وقفے کے دوران میں نے کافی پی۔",
+        "sd": "منجهند جي وقفي دوران مون ڪافي پيتي."
       },
       {
         "jp": "授業のあいだに、先生に質問しました。",
-        "romaji": "",
-        "en": "I asked the teacher a question during the class."
+        "romaji": "Jugyou no aida ni, sensei ni shitsumon shimashita.",
+        "en": "I asked the teacher a question during the class.",
+        "ur": "کلاس کے دوران میں نے استاد سے سوال پوچھا۔",
+        "sd": "ڪلاس دوران مون استاد کان سوال پڇيو."
       },
       {
         "jp": "留守のあいだに、友だちが来ました。",
-        "romaji": "",
-        "en": "A friend came while I was away."
+        "romaji": "Rusu no aida ni, tomodachi ga kimashita.",
+        "en": "A friend came while I was away.",
+        "ur": "جب میں گھر پر نہیں تھا تو میرا دوست آیا۔",
+        "sd": "منهنجي غيرموجودگيءَ دوران منهنجو دوست آيو."
       },
       {
         "jp": "雨が降っているあいだに、買い物に行きました。",
-        "romaji": "",
-        "en": "I went shopping while it was raining."
+        "romaji": "Ame ga futte iru aida ni, kaimono ni ikimashita.",
+        "en": "I went shopping while it was raining.",
+        "ur": "بارش کے دوران میں خریداری کرنے گیا۔",
+        "sd": "برسات دوران مان خريداري ڪرڻ ويس."
       }
     ],
     "quiz": {
@@ -1742,32 +1896,42 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Decide to ~ (personal choice)",
     "category": "Desire, Intent & Ability",
     "formation": "Verb (dictionary form) + ことにする\nVerb (ない-form) + ことにする",
-    "explanation": "Indicates a conscious decision made by the subject. 〜ことにしている expresses a self-imposed habit or rule.",
+    "explanation": "Put ことにする after a dictionary verb ('decided to...') or ない-form ('decided NOT to...') to report a personal choice you made — お酒をやめることにした ('I decided to quit alcohol'). Use past ことにしました for decisions already made, and present ことにします when deciding right on the spot!",
     "examples": [
       {
         "jp": "お酒をやめることにした。",
-        "romaji": "",
-        "en": "I decided to quit drinking alcohol."
+        "romaji": "Osake o yameru koto ni shita.",
+        "en": "I decided to quit drinking alcohol.",
+        "ur": "میں نے شراب چھوڑنے کا فیصلہ کر لیا۔",
+        "sd": "مون شراب ڇڏڻ جو فيصلو ڪيو."
       },
       {
         "jp": "夜は、テレビを見ないことにしました。",
-        "romaji": "",
-        "en": "I decided not to watch TV at night."
+        "romaji": "Yoru wa, terebi o minai koto ni shimashita.",
+        "en": "I decided not to watch TV at night.",
+        "ur": "میں نے رات کو ٹی وی نہ دیکھنے کا فیصلہ کیا۔",
+        "sd": "مون رات جو ٽي وي نه ڏسڻ جو فيصلو ڪيو."
       },
       {
         "jp": "けんこうのために、毎日30分うんどうすることにしました。",
-        "romaji": "",
-        "en": "I decided to exercise for 30 minutes every day for my health."
+        "romaji": "Kenkou no tame ni, mainichi sanjuppun undou suru koto ni shimashita.",
+        "en": "I decided to exercise for 30 minutes every day for my health.",
+        "ur": "صحت کے لیے میں نے روزانہ 30 منٹ ورزش کرنے کا فیصلہ کیا۔",
+        "sd": "صحت لاءِ مون روزانو 30 منٽ ورزش ڪرڻ جو فيصلو ڪيو."
       },
       {
         "jp": "今日は甘いものを食べないことにしました。",
-        "romaji": "",
-        "en": "Today I decided not to eat sweets."
+        "romaji": "Kyou wa amai mono o tabenai koto ni shimashita.",
+        "en": "Today I decided not to eat sweets.",
+        "ur": "آج میں نے میٹھی چیزیں نہ کھانے کا فیصلہ کیا ہے۔",
+        "sd": "اڄ مون مٺيون شيون نه کائڻ جو فيصلو ڪيو."
       },
       {
         "jp": "来年日本に行くことにします。",
-        "romaji": "",
-        "en": "I've decided to go to Japan next year."
+        "romaji": "Rainen Nihon ni iku koto ni shimasu.",
+        "en": "I've decided to go to Japan next year.",
+        "ur": "اگلے سال جاپان جانے کا فیصلہ کرتا ہوں۔",
+        "sd": "ايندڙ سال جاپان وڃڻ جو فيصلو ڪريان ٿو."
       }
     ],
     "quiz": {
@@ -1839,32 +2003,42 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "It has been decided that ~ (external decision / outcome)",
     "category": "Desire, Intent & Ability",
     "formation": "Verb (dictionary form) + ことになる\nVerb (ない-form) + ことになる",
-    "explanation": "Indicates a decision made by an organization, circumstances, or another party rather than solely the speaker’s personal will.",
+    "explanation": "While ことにする is YOUR own choice, ことになる means an outcome or rule was decided BY someone else, an organization, or circumstances ('It has been decided that...') — e.g. 来月から日本で働くことになりました ('It's been decided I'll work in Japan starting next month'). Also super polite for softening personal plans!",
     "examples": [
       {
         "jp": "手術を受けることになった。",
-        "romaji": "",
-        "en": "It has been decided that I will have surgery. (It turned out that I will have surgery.)"
+        "romaji": "Shujutsu o ukeru koto ni natta.",
+        "en": "It has been decided that I will have surgery. (It turned out that I will have surgery.)",
+        "ur": "طے پایا ہے کہ میرا آپریشن ہوگا۔",
+        "sd": "طئي ٿيو آهي ته منهنجو آپريشن ٿيندو."
       },
       {
         "jp": "来月、ちがう町にひっこすことになりました。",
-        "romaji": "",
-        "en": "It has been decided that I will move to a different town next month. (It turns out that I will move to a different town next month.)"
+        "romaji": "Raigetsu, chigau machi ni hikkosu koto ni narimashita.",
+        "en": "It has been decided that I will move to a different town next month. (It turns out that I will move to a different town next month.)",
+        "ur": "اگلے مہینے دوسرے شہر منتقل ہونا طے پا گیا ہے۔",
+        "sd": "ايندڙ مهيني ٻئي شهر لڏي وڃڻ طئي ٿيو آهي."
       },
       {
         "jp": "来月から日本で働くことになりました。",
-        "romaji": "",
-        "en": "It's been decided that I'll work in Japan starting next month."
+        "romaji": "Raigetsu kara Nihon de hataraku koto ni narimashita.",
+        "en": "It's been decided that I'll work in Japan starting next month.",
+        "ur": "اگلے مہینے سے جاپان میں کام کرنا طے ہو گیا ہے۔",
+        "sd": "ايندڙ مهيني کان جاپان ۾ ڪم ڪرڻ طئي ٿيو آهي."
       },
       {
         "jp": "雨のため、試合は中止になることになりました。",
-        "romaji": "",
-        "en": "Because of the rain, it has been decided that the game will be canceled."
+        "romaji": "Ame no tame, shiai wa chuushi ni naru koto ni narimashita.",
+        "en": "Because of the rain, it has been decided that the game will be canceled.",
+        "ur": "بارش کی وجہ سے میچ منسوخ ہونا طے پایا ہے۔",
+        "sd": "برسات سبب ميچ منسوخ ٿيڻ طئي ٿيو آهي."
       },
       {
         "jp": "会議はオンラインで行うことになりました。",
-        "romaji": "",
-        "en": "It's been decided that the meeting will be held online."
+        "romaji": "Kaigi wa onrain de okonau koto ni narimashita.",
+        "en": "It's been decided that the meeting will be held online.",
+        "ur": "میٹنگ آن لائن منعقد کرنا طے پایا ہے۔",
+        "sd": "ميٽنگ آن لائن ڪرڻ طئي ٿيو آهي."
       }
     ],
     "quiz": {
@@ -1929,32 +2103,42 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Sometimes ~ / There are times when ~",
     "category": "Verb Forms & Aspect",
     "formation": "Verb (dictionary form) + ことがある\nVerb (ない-form) + ことがある\nVerb (dictionary form) + こともある (when contrasting/adding \"also/too\" to a usual habit or situation)\nVerb (ない-form) + こともある",
-    "explanation": "At N4 level, attaching ことがある to the Dictionary Form or ない-form (instead of the た-form!) means 'sometimes ~' or 'there are times when ~ happens' — describing occasional habits or situations rather than past experience.",
+    "explanation": "Pair ことがあります with a PRESENT dictionary verb (行くことがあります) or ない-form to say 'sometimes ~ / there are times when ~' — e.g. 電車が遅れることがあります ('Trains are sometimes late'). Be careful not to mix it up with N5 Vた + ことがある ('have done before')!",
     "examples": [
       {
         "jp": "仕事のあとで、友だちと飲みに行くことがあります。",
-        "romaji": "",
-        "en": "I sometimes go out for drinks with friends after work."
+        "romaji": "Shigoto no ato de, tomodachi to nomi ni iku koto ga arimasu.",
+        "en": "I sometimes go out for drinks with friends after work.",
+        "ur": "کام کے بعد کبھی کبھی دوستوں کے ساتھ پینے جاتا ہوں۔",
+        "sd": "ڪم کان پوءِ ڪڏهن ڪڏهن دوستن سان گڏ وڃان ٿو."
       },
       {
         "jp": "ふだんは電車で行きますが、バスで行くこともあります。",
-        "romaji": "",
-        "en": "I usually go by train, but I sometimes go by bus too."
+        "romaji": "Fudan wa densha de ikimasu ga, basu de iku koto mo arimasu.",
+        "en": "I usually go by train, but I sometimes go by bus too.",
+        "ur": "عام طور پر ٹرین سے جاتا ہوں، لیکن کبھی کبھی بس سے بھی جاتا ہوں۔",
+        "sd": "عام طور ٽرين سان وڃان ٿو، پر ڪڏهن بس ذريعي به ويندو آهيان."
       },
       {
         "jp": "朝はパンを食べますが、ごはんを食べることもあります。",
-        "romaji": "",
-        "en": "I usually eat bread in the morning, but I sometimes eat rice."
+        "romaji": "Asa wa pan o tabemasu ga, gohan o taberu koto mo arimasu.",
+        "en": "I usually eat bread in the morning, but I sometimes eat rice.",
+        "ur": "صبح روٹی/بریڈ کھاتا ہوں، مگر کبھی چاول بھی کھا لیتا ہوں۔",
+        "sd": "صبح جو بريڊ کائيندو آهيان، پر ڪڏهن چانور به کائيندو آهيان."
       },
       {
         "jp": "雨の日は家にいることがあります。",
-        "romaji": "",
-        "en": "On rainy days, I sometimes stay at home."
+        "romaji": "Ame no hi wa ie ni iru koto ga arimasu.",
+        "en": "On rainy days, I sometimes stay at home.",
+        "ur": "بارش کے دنوں میں کبھی کبھی گھر پر رہتا ہوں۔",
+        "sd": "برسات جي ڏينهن ۾ ڪڏهن ڪڏهن گهر ۾ رهندو آهيان."
       },
       {
         "jp": "電車が遅れることがあります。",
-        "romaji": "",
-        "en": "Trains are sometimes late."
+        "romaji": "Densha ga okureru koto ga arimasu.",
+        "en": "Trains are sometimes late.",
+        "ur": "کبھی کبھی ٹرین لیٹ ہو جاتی ہے۔",
+        "sd": "ڪڏهن ڪڏهن ٽرين دير سان اچي ٿي."
       }
     ],
     "quiz": {
@@ -2026,22 +2210,28 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Can ~ / Be able to ~",
     "category": "Desire, Intent & Ability",
     "formation": "• Group 1: Change final う-sound to え-sound + る (e.g., 書く → 書ける / 話す → 話せる)\n• Group 2: Drop る + られる (e.g., 食べる → 食べられる / 見る → 見られる)\n• Group 3: する → できる / 来る → 来られる\n• Particle Rule: Object particle を usually changes to が (Noun + が + Potential Verb)",
-    "explanation": "Expresses personal ability or circumstantial possibility. Objects of potential verbs are usually marked with が rather than を.",
+    "explanation": "Instead of the long N5 pattern 〜ことができる, convert verbs directly into Potential Form to say 'can / be able to': for Group 1, change the final u-sound to its e-row + る (書く → 書ける); for Group 2, drop る and add られる (食べる → 食べられる); する → できる and 来る → こられる. Notice the object particle usually switches from を to が!",
     "examples": [
       {
         "jp": "日本語が話せます。",
-        "romaji": "",
-        "en": "I can speak Japanese."
+        "romaji": "Nihongo ga hanasemasu.",
+        "en": "I can speak Japanese.",
+        "ur": "میں جاپانی بول سکتا ہوں۔",
+        "sd": "مان جاپاني ڳالهائي سگهان ٿو."
       },
       {
         "jp": "漢字が書けますか。",
-        "romaji": "",
-        "en": "Can you write kanji?"
+        "romaji": "Kanji ga kakemasu ka.",
+        "en": "Can you write kanji?",
+        "ur": "کیا آپ کانجی لکھ سکتے ہیں؟",
+        "sd": "ڇا توهان ڪانجي لکي سگهو ٿا؟"
       },
       {
         "jp": "辛い食べ物が食べられません。",
-        "romaji": "",
-        "en": "I can’t eat spicy food."
+        "romaji": "Karai tabemono ga taberaremasen.",
+        "en": "I can’t eat spicy food.",
+        "ur": "میں تیز مرچ والا کھانا نہیں کھا سکتا۔",
+        "sd": "مان تيز مرچن وارو کاڌو نٿو کائي سگهان."
       }
     ],
     "quiz": {
@@ -2113,17 +2303,21 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Whether ~ or not",
     "category": "Connectors & Sentence Enders",
     "formation": "Verb (plain form) + かどうか\nい-adjective (plain form) + かどうか\nな-adjective + かどうか\nNoun + かどうか",
-    "explanation": "Embeds a yes/no question inside a larger sentence (e.g., \"I don’t know whether he will come or not\").",
+    "explanation": "Put かどうか right after a plain yes/no clause inside a larger sentence to mean 'whether or not' — 明日、雨が降るかどうかわかりません ('I don't know whether it will rain tomorrow or not'). Don't put だ after nouns or な-adjectives before かどうか (好きかどうか 'whether she likes it').",
     "examples": [
       {
         "jp": "明日、雨が降るかどうかわかりません。",
-        "romaji": "",
-        "en": "I don’t know whether it will rain or not tomorrow."
+        "romaji": "Ashita, ame ga furu ka dou ka wakarimasen.",
+        "en": "I don’t know whether it will rain or not tomorrow.",
+        "ur": "مجھے نہیں معلوم کہ کل بارش ہوگی یا نہیں۔",
+        "sd": "مون کي خبر ناهي ته سڀاڻي برسات پوندي يا نه."
       },
       {
         "jp": "彼女がコーヒーが好きかどうか知っていますか。",
-        "romaji": "",
-        "en": "Do you know whether she likes coffee or not?"
+        "romaji": "Kanojo ga koohii ga suki ka dou ka shitte imasu ka.",
+        "en": "Do you know whether she likes coffee or not?",
+        "ur": "کیا آپ جانتے ہیں کہ اسے کافی پسند ہے یا نہیں؟",
+        "sd": "ڇا توهان ڄاڻو ٿا ته هن کي ڪافي پسند آهي يا نه؟"
       }
     ],
     "quiz": {
@@ -2195,17 +2389,21 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Embedded wh-question (\"where ~\", \"what ~\", \"when ~\")",
     "category": "Connectors & Sentence Enders",
     "formation": "Question word + Verb (plain form) + か + Verb/Expression\nQuestion word + い-adjective (plain form) + か + Verb/Expression\nQuestion word + な-adjective + か + Verb/Expression\nQuestion word + Noun + か + Verb/Expression",
-    "explanation": "Turns a wh-question into an embedded noun clause inside verbs like 知る, わかる, 覚える, 聞く.",
+    "explanation": "Drop a whole WH-question (どこ・いつ・だれ・何) smoothly inside a longer sentence by ending that mini-question in PLAIN form + か: 駅がどこにあるかわかりません ('I don't know where the station is'). Remember NO だ after nouns/な-adjectives before か, and never end the mini-clause with です!",
     "examples": [
       {
         "jp": "駅がどこにあるかわかりません。",
-        "romaji": "",
-        "en": "I don’t know where the station is."
+        "romaji": "Eki ga doko ni aru ka wakarimasen.",
+        "en": "I don’t know where the station is.",
+        "ur": "مجھے نہیں معلوم کہ اسٹیشن کہاں ہے۔",
+        "sd": "مون کي خبر ناهي ته اسٽيشن ڪٿي آهي."
       },
       {
         "jp": "会議が何時から始まるか教えてください。",
-        "romaji": "",
-        "en": "Please tell me what time the meeting starts."
+        "romaji": "Kaigi ga nanji kara hajimaru ka oshiete kudasai.",
+        "en": "Please tell me what time the meeting starts.",
+        "ur": "براہِ کرم بتائیں کہ میٹنگ کتنے بجے شروع ہوگی؟",
+        "sd": "مهرباني ڪري ٻڌايو ته ميٽنگ ڪيتري وڳي شروع ٿيندي؟"
       }
     ],
     "quiz": {
@@ -2277,27 +2475,35 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Called ~ / Named ~ / Means that ~",
     "category": "Connectors & Sentence Enders",
     "formation": "Noun + という + Noun\nNoun + っていう + Noun (casual)\nNoun + って + Noun (casual)",
-    "explanation": "Links a specific name, word, or clause to a noun or definition: (1) introducing something unfamiliar ('a town called Kamakura', 'a person named Tanaka'), or (2) defining what a word/sign means ('A means B').",
+    "explanation": "Put という between a name and its category noun to say 'a [thing] called [name]' — 桜という花 ('a flower called sakura') or 富士山という山 ('a mountain named Mt. Fuji'). In casual speech you'll often hear っていう or just って instead of という!",
     "examples": [
       {
         "jp": "これは桜という花です。",
-        "romaji": "",
-        "en": "This is a flower called sakura."
+        "romaji": "Kore wa sakura to iu hana desu.",
+        "en": "This is a flower called sakura.",
+        "ur": "یہ ساکورا نام کا ایک پھول ہے۔",
+        "sd": "هي ساڪورا نالي هڪ گل آهي."
       },
       {
         "jp": "日本には富士山という山があります。",
-        "romaji": "",
-        "en": "There is a mountain called Mount Fuji in Japan."
+        "romaji": "Nihon ni wa Fujisan to iu yama ga arimasu.",
+        "en": "There is a mountain called Mount Fuji in Japan.",
+        "ur": "جاپان میں ماؤنٹ فوجی نام کا ایک پہاڑ ہے۔",
+        "sd": "جاپان ۾ مائونٽ فوجي نالي هڪ جبل آهي."
       },
       {
         "jp": "これはドラえもんっていうアニメです。",
-        "romaji": "",
-        "en": "This is an anime called Doraemon."
+        "romaji": "Kore wa Doraemon tte iu anime desu.",
+        "en": "This is an anime called Doraemon.",
+        "ur": "یہ ڈوریمون نامی اینیمے ہے۔",
+        "sd": "هي ڊوريمون نالي هڪ اينيمي آهي."
       },
       {
         "jp": "友達にケンって人がいます。",
-        "romaji": "",
-        "en": "I have a friend called Ken."
+        "romaji": "Tomodachi ni Ken tte hito ga imasu.",
+        "en": "I have a friend called Ken.",
+        "ur": "میرے دوستوں میں کین نام کا ایک شخص ہے۔",
+        "sd": "منهنجي دوستن ۾ ڪين نالي هڪ ماڻهو آهي."
       }
     ],
     "quiz": {
@@ -2370,22 +2576,28 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Only ~ (with a nuance of \"not enough\")",
     "category": "Comparisons & Degree",
     "formation": "Noun + しか + Verb (negative form)",
-    "explanation": "Must always pair with a negative verb! Emphasizes insufficiency (\"nothing more than ~\").",
+    "explanation": "Say 'ONLY...' with a feeling of 'that's all?! / not enough' by attaching しか right after the noun and ALWAYS ending the verb in the NEGATIVE: お金が100円しかありません ('I only have 100 yen left!'). Notice that しか replaces particles は, が, and を — never use it with a positive verb!",
     "examples": [
       {
         "jp": "お金が100円しかありません。",
-        "romaji": "",
-        "en": "I only have 100 yen."
+        "romaji": "Okane ga hyakuen shika arimasen.",
+        "en": "I only have 100 yen.",
+        "ur": "میرے پاس صرف 100 ین ہیں۔",
+        "sd": "مون وٽ رڳو 100 ين ئي آهن."
       },
       {
         "jp": "彼と10分しか話しませんでした。",
-        "romaji": "",
-        "en": "I only talked with him for 10 minutes."
+        "romaji": "Kare to juppun shika hanashimasen deshita.",
+        "en": "I only talked with him for 10 minutes.",
+        "ur": "میں نے اس سے صرف 10 منٹ ہی بات کی۔",
+        "sd": "مون هن سان رڳو 10 منٽ ئي ڳالهايو."
       },
       {
         "jp": "りんごを一つしか食べませんでした。",
-        "romaji": "",
-        "en": "I only ate one apple."
+        "romaji": "Ringo o hitotsu shika tabemasen deshita.",
+        "en": "I only ate one apple.",
+        "ur": "میں نے صرف ایک ہی سیب کھایا۔",
+        "sd": "مون رڳو هڪ ئي صوف کاڌو."
       }
     ],
     "quiz": {
@@ -2457,17 +2669,21 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "If ~ (conditional for future/hypothetical events)",
     "category": "Conditionals",
     "formation": "Verb (past plain form) + ら\nい-adjective (past plain form) + ら\nな-adjective (past plain form) + ら\nNoun (past plain form) + ら",
-    "explanation": "Formed by adding ら to the plain past (た-form) of verbs, adjectives, or nouns. Expresses 'If ~ happens' or 'If ~ is the case' for specific situations, invitations, plans, or requests once condition A is satisfied.",
+    "explanation": "Japan's #1 most versatile 'if': take ANY plain past form (verbs, い-adjectives, な-adjectives, nouns) and simply stick ら on the end — 降った → 降ったら ('if it rains'), あった → あったら ('if I have'), 暇だった → 暇だったら ('if free'). You can follow たら freely with requests, plans, wishes, or guesses!",
     "examples": [
       {
         "jp": "雨が降ったら、家にいます。",
-        "romaji": "",
-        "en": "If it rains, I will stay home."
+        "romaji": "Ame ga futtara, ie ni imasu.",
+        "en": "If it rains, I will stay home.",
+        "ur": "اگر بارش ہوئی تو گھر پر رہوں گا۔",
+        "sd": "جيڪڏهن برسات پئي ته گهر ۾ رهندس."
       },
       {
         "jp": "お金があったら、旅行します。",
-        "romaji": "",
-        "en": "If I have money, I will travel."
+        "romaji": "Okane ga attara, ryokou shimasu.",
+        "en": "If I have money, I will travel.",
+        "ur": "اگر پیسے ہوئے تو سفر کروں گا۔",
+        "sd": "جيڪڏهن پئسا هوندا ته سفر ڪندس."
       }
     ],
     "quiz": {
@@ -2546,17 +2762,21 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "When ~ / Once ~ happens (sequence & discovery)",
     "category": "Time & Sequence",
     "formation": "Short past form (た-form) + ら",
-    "explanation": "Besides 'if', 〜たら means 'when / once A finishes, do B' for things certain to occur (like getting home or turning 20), AND describes unexpected past discoveries ('When I opened the window, it was snowing').",
+    "explanation": "The exact same 〜たら ending also means 'WHEN / ONCE A happens...' for future steps (宿題が終わったら、ゲームをします 'Once I finish homework, I'll play games') OR a surprising discovery in the past ('When I opened the door, snow was falling' — requires past tense at the end).",
     "examples": [
       {
         "jp": "春になったら、花が咲きます。",
-        "romaji": "",
-        "en": "When spring comes, flowers bloom."
+        "romaji": "Haru ni nattara, hana ga sakimasu.",
+        "en": "When spring comes, flowers bloom.",
+        "ur": "جب بہار آتی ہے تو پھول کھلتے ہیں۔",
+        "sd": "جڏهن بهار ايندو آهي ته گل ٽڙندا آهن."
       },
       {
         "jp": "宿題が終わったら、ゲームをします。",
-        "romaji": "",
-        "en": "After I finish my homework, I will play games."
+        "romaji": "Shukudai ga owattara, geemu o shimasu.",
+        "en": "After I finish my homework, I will play games.",
+        "ur": "جب ہوم ورک ختم ہوگا تو گیم کھیلوں گا۔",
+        "sd": "جڏهن هوم ورڪ ختم ٿيندو ته گيم کيڏندس."
       }
     ],
     "quiz": {
@@ -2635,32 +2855,42 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Sense / Smell / Taste / Sound / Feel ~",
     "category": "Verb Forms & Aspect",
     "formation": "Noun + がする",
-    "explanation": "Describes perceiving a sensory impression or feeling (\"smells good\", \"hear a sound\", \"have a feeling that...\").",
+    "explanation": "Whenever a smell, sound, taste, voice, or gut feeling hits your senses naturally without you trying, pair it with が する — いい匂いがする ('It smells good'), 変な味がする ('It tastes strange'), 寒気がする ('I feel chills'). Always use が (not を) because the sensation comes TO you.",
     "examples": [
       {
         "jp": "変な音がする。",
-        "romaji": "",
-        "en": "I hear a strange sound."
+        "romaji": "Hen na oto ga suru.",
+        "en": "I hear a strange sound.",
+        "ur": "عجیب سی آواز آ رہی ہے۔",
+        "sd": "عجيب آواز اچي رهيو آهي."
       },
       {
         "jp": "いい匂いがする。",
-        "romaji": "",
-        "en": "It smells good."
+        "romaji": "Ii nioi ga suru.",
+        "en": "It smells good.",
+        "ur": "اچھی خوشبو آ رہی ہے۔",
+        "sd": "سٺي خوشبو اچي رهي آهي."
       },
       {
         "jp": "外で大きい音がしました。",
-        "romaji": "",
-        "en": "I heard a loud sound outside."
+        "romaji": "Soto de ookii oto ga shimashita.",
+        "en": "I heard a loud sound outside.",
+        "ur": "باہر سے تیز آواز آئی۔",
+        "sd": "ٻاهر وڏو آواز آيو."
       },
       {
         "jp": "このスープは変な味がする。",
-        "romaji": "",
-        "en": "This soup tastes strange."
+        "romaji": "Kono suupu wa hen na aji ga suru.",
+        "en": "This soup tastes strange.",
+        "ur": "اس سوپ کا ذائقہ عجیب سا ہے۔",
+        "sd": "هن سوپ جو ذائقو عجيب آهي."
       },
       {
         "jp": "寒気がする。",
-        "romaji": "",
-        "en": "I feel chills."
+        "romaji": "Samuke ga suru.",
+        "en": "I feel chills.",
+        "ur": "مجھے کپکپی / سردی محسوس ہو رہی ہے۔",
+        "sd": "مون کي ڏڪڻي / سيءُ محسوس ٿي رهيو آهي."
       }
     ],
     "quiz": {
@@ -2740,17 +2970,21 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "I heard that ~ / They say that ~",
     "category": "Conjecture & Appearance",
     "formation": "Plain Form (with だ for Noun/な-Adj) + そうだ",
-    "explanation": "Reports information heard from someone else or the news. Attaches to full plain forms (including だ), unlike appearance そうだ.",
+    "explanation": "Pass along news or rumors you heard from TV, a friend, or a forecast ('I heard that... / According to...') by putting PLAIN form + そうだ / そうです — REMEMBER: nouns and な-adjectives MUST keep だ before そうだ (雨だそうだ 'I heard it's rain', 便利だそうだ)! Don't mix this up with stem + そうだ ('looks like').",
     "examples": [
       {
         "jp": "天気予報[てんきよほう]によると、明日[あした]は雪[ゆき]が降[ふ]るそうです。",
         "romaji": "Tenki yohou ni yoru to, ashita wa yuki ga furu sou desu.",
-        "en": "According to the weather forecast, it will snow tomorrow."
+        "en": "According to the weather forecast, it will snow tomorrow.",
+        "ur": "موسم کی پیش گوئی کے مطابق، کل برف باری ہوگی۔",
+        "sd": "موسميات کاتي موجب، سڀاڻي برفباري ٿيندي."
       },
       {
         "jp": "田中[たなか]さんは来月[らいげつ]結婚[けっこん]するそうです。",
         "romaji": "Tanaka-san wa raigetsu kekkon suru sou desu.",
-        "en": "I heard that Mr. Tanaka is getting married next month."
+        "en": "I heard that Mr. Tanaka is getting married next month.",
+        "ur": "سنا ہے تاناکا صاحب اگلے مہینے شادی کر رہے ہیں۔",
+        "sd": "ٻڌو آهي تاناڪا صاحب ايندڙ مهيني شادي ڪري رهيو آهي."
       }
     ],
     "quiz": {
@@ -2764,7 +2998,51 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
       ],
       "correctIndex": 1,
       "explanation": "Hearsay そうです requires だ after nouns and na-adjectives: 有名だそうです."
-    }
+    },
+    "exercises": [
+      {
+        "jp": "天気予報によると、明日は雪が降るそうです。",
+        "en": "According to the weather forecast, it will snow tomorrow.",
+        "ur": "موسم کی پیش گوئی کے مطابق، کل برف باری ہوگی۔",
+        "sd": "موسميات کاتي موجب، سڀاڻي برفباري ٿيندي.",
+        "kind": "exercise"
+      },
+      {
+        "jp": "田中さんは来月結婚するそうです。",
+        "en": "I heard that Mr. Tanaka is getting married next month.",
+        "ur": "سنا ہے تاناکا صاحب اگلے مہینے شادی کر رہے ہیں۔",
+        "sd": "ٻڌو آهي تاناڪا صاحب ايندڙ مهيني شادي ڪري رهيو آهي.",
+        "kind": "exercise"
+      },
+      {
+        "jp": "新しいレストランはとてもおいしいそうです。",
+        "en": "I heard the new restaurant is very delicious.",
+        "ur": "سنا ہے نیا ریسٹورنٹ بہت مزیدار ہے۔",
+        "sd": "ٻڌو آهي نئون ريسٽورنٽ تمام لذيذ آهي.",
+        "kind": "exercise"
+      },
+      {
+        "jp": "ニュースによると、来週から電車が高くなるそうです。",
+        "en": "According to the news, trains will get more expensive starting next week.",
+        "ur": "خبروں کے مطابق، اگلے ہفتے سے ٹرین کا کرایہ مہنگا ہو جائے گا۔",
+        "sd": "خبرن موجب، ايندڙ هفتي کان ٽرين جو ڪرايو مهانگو ٿي ويندو.",
+        "kind": "homework"
+      },
+      {
+        "jp": "木村さんは来週大阪へ出張するそうです。",
+        "en": "I heard Ms. Kimura is going on a business trip to Osaka next week.",
+        "ur": "سنا ہے کِمورا صاحبہ اگلے ہفتے کاروباری دورے پر اوساکا جا رہی ہیں۔",
+        "sd": "ٻڌو آهي ڪمورا صاحبه ايندڙ هفتي اوساڪا وڃي رهي آهي.",
+        "kind": "homework"
+      },
+      {
+        "jp": "この映画はとても有名だそうです。",
+        "en": "I heard this movie is very famous.",
+        "ur": "سنا ہے یہ فلم بہت مشہور ہے۔",
+        "sd": "ٻڌو آهي هيءَ فلم تمام مشهور آهي.",
+        "kind": "homework"
+      }
+    ]
   },
   {
     "id": "n4-22",
@@ -2777,37 +3055,49 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Looks ~ / Seems about to ~",
     "category": "Conjecture & Appearance",
     "formation": "Verb stem + そうです\nい-adjective (without い) + そうです\nな-adjective + そうです",
-    "explanation": "Expresses a visual impression (\"looks delicious\") or an imminent event (\"looks like it’s about to rain\").",
+    "explanation": "Describe how something LOOKS right now or what seems ABOUT to happen any second by attaching そうです right onto a verb ます-stem (雨が降りそう 'looks like it'll rain') or adjective stem with NO い/な (おいしそう 'looks delicious', 元気そう 'looks healthy'). Note two traps: いい → よさそう, and negative adj → く/じゃなさそう!",
     "examples": [
       {
         "jp": "あのケーキはおいしそうです。",
-        "romaji": "",
-        "en": "That cake looks delicious."
+        "romaji": "Ano keeki wa oishisou desu.",
+        "en": "That cake looks delicious.",
+        "ur": "وہ کیک مزیدار لگ رہا ہے۔",
+        "sd": "اهو ڪيڪ مزيدار لڳي رهيو آهي."
       },
       {
         "jp": "あのケーキはおいしくなさそうです。",
-        "romaji": "",
-        "en": "That cake doesn’t look delicious."
+        "romaji": "Ano keeki wa oishikunasasou desu.",
+        "en": "That cake doesn’t look delicious.",
+        "ur": "وہ کیک مزیدار نہیں لگ رہا۔",
+        "sd": "اهو ڪيڪ مزيدار نٿو لڳي."
       },
       {
         "jp": "彼は元気そうです。",
-        "romaji": "",
-        "en": "He looks healthy."
+        "romaji": "Kare wa genkisou desu.",
+        "en": "He looks healthy.",
+        "ur": "وہ صحت مند اور تندرست لگ رہا ہے۔",
+        "sd": "هو تندرست لڳي رهيو آهي."
       },
       {
         "jp": "彼は元気じゃなさそうです。",
-        "romaji": "",
-        "en": "He doesn’t look healthy."
+        "romaji": "Kare wa genki janasasou desu.",
+        "en": "He doesn’t look healthy.",
+        "ur": "وہ تندرست نہیں لگ رہا۔",
+        "sd": "هو چڱو ڀلو نٿو لڳي."
       },
       {
         "jp": "コップが落ちそうです。",
-        "romaji": "",
-        "en": "The glass is about to fall."
+        "romaji": "Koppu ga ochisou desu.",
+        "en": "The glass is about to fall.",
+        "ur": "گلاس ابھی گرنے ہی والا ہے۔",
+        "sd": "گلاس ڪرڻ وارو آهي."
       },
       {
         "jp": "雨は降りそうもありません。",
-        "romaji": "",
-        "en": "It doesn’t look like it will rain."
+        "romaji": "Ame wa furisou mo arimasen.",
+        "en": "It doesn’t look like it will rain.",
+        "ur": "لگتا نہیں کہ بارش ہوگی۔",
+        "sd": "لڳي نٿو ته برسات پوندي."
       }
     ],
     "quiz": {
@@ -2893,17 +3183,21 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Do ~ in advance / Leave as is",
     "category": "Verb Forms & Aspect",
     "formation": "Verb (て-form) + おく",
-    "explanation": "Indicates doing something ahead of time in preparation for a future event, or leaving something in a certain state.",
+    "explanation": "Add おく to a て-form verb to show you do something IN ADVANCE to prepare or leave it ready for later — 旅行の前にホテルを予約しておきます ('I'll book a hotel ahead of the trip') or ドアを開けておきます ('I'll leave the door open'). In casual spoken Japanese, 〜ておく almost always shortens to 〜とく (やっとく)!",
     "examples": [
       {
         "jp": "旅行の前にホテルを予約しておきます。",
-        "romaji": "",
-        "en": "I will reserve a hotel before the trip."
+        "romaji": "Ryokou no mae ni hoteru o yoyaku shite okimasu.",
+        "en": "I will reserve a hotel before the trip.",
+        "ur": "سفر سے پہلے ہی ہوٹل بک کر کے رکھ لوں گا۔",
+        "sd": "سفر کان اڳ هوٽل بڪ ڪري رکندس."
       },
       {
         "jp": "暑いので、ドアを開けておきます。",
-        "romaji": "",
-        "en": "It's hot, so I will leave the door open."
+        "romaji": "Atsui node, doa o akete okimasu.",
+        "en": "It's hot, so I will leave the door open.",
+        "ur": "گرمی ہے، اس لیے دروازہ کھلا چھوڑ دیتا ہوں۔",
+        "sd": "گرمي آهي، تنهنڪري دروازو کليل ڇڏيان ٿو."
       }
     ],
     "quiz": {
@@ -2996,17 +3290,21 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Has been done (and remains ready)",
     "category": "Verb Forms & Aspect",
     "formation": "Verb (て-form) + ある\nObject + が + Verb (て-form) + ある",
-    "explanation": "Contrasts with 〜ている (intransitive state, e.g., 窓が開いている) by implying someone intentionally did it for a purpose (窓が開けてある).",
+    "explanation": "While 〜ておく is DOING the prep action, 〜てあります describes the FINISHED RESULT sitting ready right now — ドアが開けてあります ('The door has been opened [by someone on purpose]') or テーブルにメニューが置いてあります ('A menu is placed on the table'). Always uses a transitive verb + particle が!",
     "examples": [
       {
         "jp": "ドアが開けてあります。",
-        "romaji": "",
-        "en": "The door has been opened."
+        "romaji": "Doa ga akete arimasu.",
+        "en": "The door has been opened.",
+        "ur": "دروازہ کھلا ہوا ہے۔",
+        "sd": "دروازو کوليل آهي."
       },
       {
         "jp": "テーブルにメニューが置いてあります。",
-        "romaji": "",
-        "en": "The menu has been placed on the table."
+        "romaji": "Teeburu ni menyuu ga oite arimasu.",
+        "en": "The menu has been placed on the table.",
+        "ur": "میز پر مینو رکھا ہوا ہے۔",
+        "sd": "ميز تي مينيو رکيل آهي."
       }
     ],
     "quiz": {
@@ -3078,17 +3376,21 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Do ~ (firm instruction from teacher/parent)",
     "category": "Requests & Obligations",
     "formation": "Verb (ます-stem) + なさい",
-    "explanation": "A direct command used by parents to children, teachers to students, or on exam instructions. Not used toward superiors.",
+    "explanation": "Drop ます from a verb and add なさい to give a firm yet calm command from a senior to a junior (parent to child, teacher to student, or printed on exams) — 早く寝なさい ('Go to bed early!') or 静かにしなさい ('Be quiet!'). Never say 〜なさい to a boss, stranger, or someone older!",
     "examples": [
       {
         "jp": "早く寝なさい。",
-        "romaji": "",
-        "en": "Go to bed early."
+        "romaji": "Hayaku nenasai.",
+        "en": "Go to bed early.",
+        "ur": "جلدی سو جاؤ!",
+        "sd": "جلد سمهي پئو!"
       },
       {
         "jp": "静かにしなさい。",
-        "romaji": "",
-        "en": "Be quiet."
+        "romaji": "Shizuka ni shinasai.",
+        "en": "Be quiet.",
+        "ur": "خاموش رہو!",
+        "sd": "ماٺ ڪريو!"
       }
     ],
     "quiz": {
@@ -3167,17 +3469,21 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Not as ~ as",
     "category": "Comparisons & Degree",
     "formation": "A は B ほど + negative form",
-    "explanation": "Compares two things in a negative statement, meaning A is less ~ than B.",
+    "explanation": "Compare two things to say 'A is NOT as ~ as B' by using A は B ほど + [Negative Adjective/Verb]: 今日は昨日ほど寒くない ('Today isn't as cold as yesterday'). Note that you can drop ほど when the standard is obvious, or pair ほど with a negative every single time in this pattern!",
     "examples": [
       {
         "jp": "今日は昨日ほど寒くない。",
-        "romaji": "",
-        "en": "Today is not as cold as yesterday."
+        "romaji": "Kyou wa kinou hodo samukunai.",
+        "en": "Today is not as cold as yesterday.",
+        "ur": "آج کل جتنی سردی نہیں ہے۔",
+        "sd": "اڄ ڪالھ جيتري ٿڌ ناهي."
       },
       {
         "jp": "平日は週末ほど混んでいない。",
-        "romaji": "",
-        "en": "Weekdays are not as crowded as weekends."
+        "romaji": "Heijitsu wa shuumatsu hodo konde inai.",
+        "en": "Weekdays are not as crowded as weekends.",
+        "ur": "کام کے دنوں میں ویک اینڈ جتنا رش نہیں ہوتا۔",
+        "sd": "عام ڏينهن ۾ هفتي جي آخر جيتري رش ناهي هوندي."
       }
     ],
     "quiz": {
@@ -3249,22 +3555,28 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "If it’s about ~ / As for ~ (given that)",
     "category": "Conditionals",
     "formation": "Noun + なら\nVerb (plain form) + なら\nい-adjective + なら\nな-adjective + なら",
-    "explanation": "Picks up a topic or assumption introduced by the listener and gives advice or a recommendation based on it.",
+    "explanation": "Pick up a topic the other person just brought up ('Speaking of X / If it's about X, then...') and offer advice or information using Plain form + なら (nouns/な-adjectives add NO だ!): 京都へ行くなら、秋がいいですよ ('If you're going to Kyoto, autumn is great!'). Great for recommendations!",
     "examples": [
       {
         "jp": "日本語を勉強するなら、このアプリがおすすめです。",
-        "romaji": "",
-        "en": "If you want to study Japanese, this app is recommended."
+        "romaji": "Nihongo o benkyou suru nara, kono apuri ga osusume desu.",
+        "en": "If you want to study Japanese, this app is recommended.",
+        "ur": "اگر جاپانی سیکھنا چاہتے ہیں تو یہ ایپ بہترین ہے۔",
+        "sd": "جيڪڏهن جاپاني پڙهڻ چاهيو ٿا ته هيءَ ايپ بهترين آهي."
       },
       {
         "jp": "京都へ行くなら、秋がいいですよ。",
-        "romaji": "",
-        "en": "If you go to Kyoto, autumn is good."
+        "romaji": "Kyouto e iku nara, aki ga ii desu yo.",
+        "en": "If you go to Kyoto, autumn is good.",
+        "ur": "اگر کیوٹو جانا ہے تو خزاں کا موسم بہت اچھا ہے۔",
+        "sd": "جيڪڏهن ڪيوٽو وڃو ته سرءُ جي موسم تمام سٺي آهي."
       },
       {
         "jp": "鍵なら、机の上にあるよ。",
-        "romaji": "",
-        "en": "As for the key, it’s on the desk."
+        "romaji": "Kagi nara, tsukue no ue ni aru yo.",
+        "en": "As for the key, it’s on the desk.",
+        "ur": "اگر چابی ڈھونڈ رہے ہو تو وہ میز کے اوپر ہے۔",
+        "sd": "جيڪڏهن چاٻي گهرجي ته ميز مٿان آهي."
       }
     ],
     "quiz": {
@@ -3336,22 +3648,28 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "As many as ~ / As much as ~ (surprise at a large amount)",
     "category": "Comparisons & Degree",
     "formation": "Number / Quantity + も",
-    "explanation": "Attaching the particle も directly after a number or time duration emphasizes that the speaker feels the quantity is surprisingly large ('read as many as 10 books', 'waited for a whole 2 hours').",
+    "explanation": "Put も right after ANY number, counter, price, or duration to express surprise that the amount was 'as much as / as many as...' — りんごを3個も食べました ('ate a whole 3 apples!') or 2時間も勉強しました ('studied for 2 full hours!'). Replace が/を with も, or keep に/へ before も.",
     "examples": [
       {
         "jp": "りんごを3個も食べました。",
-        "romaji": "",
-        "en": "I ate as many as 3 apples."
+        "romaji": "Ringo o sanko mo tabemashita.",
+        "en": "I ate as many as 3 apples.",
+        "ur": "میں نے پورے تین سیب کھا لیے!",
+        "sd": "مون سڄا ٽي صوف کائي ڇڏيا!"
       },
       {
         "jp": "パーティーに30人も来ました。",
-        "romaji": "",
-        "en": "As many as 30 people came to the party."
+        "romaji": "Paatii ni sanjuunin mo kimashita.",
+        "en": "As many as 30 people came to the party.",
+        "ur": "پارٹی میں پورے 30 لوگ آ گئے!",
+        "sd": "پارٽيءَ ۾ سڄا 30 ماڻهو آيا!"
       },
       {
         "jp": "2時間も勉強しました。",
-        "romaji": "",
-        "en": "I studied as many as 2 hours."
+        "romaji": "Nijikan mo benkyou shimashita.",
+        "en": "I studied as many as 2 hours.",
+        "ur": "میں نے پورے 2 گھنٹے پڑھائی کی!",
+        "sd": "مون سڄا 2 ڪلاڪ پڙهائي ڪئي!"
       }
     ],
     "quiz": {
@@ -3424,27 +3742,35 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Decide on ~ / Choose ~ (order or selection)",
     "category": "Desire, Intent & Ability",
     "formation": "Noun + にする",
-    "explanation": "Used to state your choice or decision among options — very common at restaurants when ordering ('I'll have the curry'), shopping ('I'll take the blue one'), or picking a schedule ('Let's set the meeting for Friday').",
+    "explanation": "Pick one option out of a menu, store, or schedule by saying Noun + にする ('I'll go with / I'll choose...') — コーヒーにします ('I'll have coffee') or 会議は月曜日にします ('Let's make the meeting Monday'). This is the standard phrase everyone uses when ordering at Japanese restaurants!",
     "examples": [
       {
         "jp": "コーヒーにする。",
-        "romaji": "",
-        "en": "I’ll have coffee."
+        "romaji": "Koohii ni suru.",
+        "en": "I’ll have coffee.",
+        "ur": "میں کافی لوں گا۔",
+        "sd": "مان ڪافي وٺندس."
       },
       {
         "jp": "この本にする。",
-        "romaji": "",
-        "en": "I’ll choose this book."
+        "romaji": "Kono hon ni suru.",
+        "en": "I’ll choose this book.",
+        "ur": "میں یہ کتاب چنوں گا۔",
+        "sd": "مان هي ڪتاب چونڊيندس."
       },
       {
         "jp": "パスタにします。",
-        "romaji": "",
-        "en": "I’ll have pasta."
+        "romaji": "Pasuta ni shimasu.",
+        "en": "I’ll have pasta.",
+        "ur": "میں پاستا لوں گا۔",
+        "sd": "مان پاستا وٺندس."
       },
       {
         "jp": "私はこれにします。",
-        "romaji": "",
-        "en": "I’ll choose this one."
+        "romaji": "Watashi wa kore ni shimasu.",
+        "en": "I’ll choose this one.",
+        "ur": "میں یہ والا لوں گا۔",
+        "sd": "مان هي وارو چونڊيندس."
       }
     ],
     "quiz": {
@@ -3524,17 +3850,21 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Could you please do ~ for me?",
     "category": "Giving & Receiving",
     "formation": "Verb (て-form) + いただけませんか",
-    "explanation": "Polite way of requesting a favor. 〜ていただけませんか is very polite (to superiors/strangers); 〜てくれませんか is polite-casual (to friends/peers).",
+    "explanation": "Upgrade 〜てください into a super polite, respectful favor request by attaching いただけませんか to a て-form verb ('Could you possibly please...?') — 手伝っていただけませんか ('Could you please help me?'). Essential when asking teachers, bosses, staff, or strangers for help.",
     "examples": [
       {
         "jp": "手伝っていただけませんか。",
-        "romaji": "",
-        "en": "Could you please help me?"
+        "romaji": "Tetsudatte itadakemasen ka.",
+        "en": "Could you please help me?",
+        "ur": "کیا آپ براہِ کرم میری مدد کر دیں گے؟",
+        "sd": "ڇا توهان مهرباني ڪري منهنجي مدد ڪندؤ؟"
       },
       {
         "jp": "ファイルを送っていただけませんか。",
-        "romaji": "",
-        "en": "Could you please send me the file?"
+        "romaji": "Fairu o okutte itadakemasen ka.",
+        "en": "Could you please send me the file?",
+        "ur": "کیا آپ براہِ کرم مجھے فائل بھیج دیں گے؟",
+        "sd": "ڇا توهان مهرباني ڪري مون کي فائل موڪليندؤ؟"
       }
     ],
     "quiz": {
@@ -3606,27 +3936,35 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "It seems ~ / Apparently ~ (based on rumor or indirect info)",
     "category": "Conjecture & Appearance",
     "formation": "Verb (plain form) + らしい\nい-adjective + らしい\nな-adjective + らしい\nNoun + らしい",
-    "explanation": "Expresses conjecture based on hearsay, news, gossip, or indirect clues rather than direct observation ('Apparently the train stopped' / 'I heard Tanaka is quitting'). No だ is used before らしい.",
+    "explanation": "Report something you heard, read, or inferred indirectly ('Apparently / It seems like...') by putting PLAIN form + らしい (remember: NO だ after nouns or な-adjectives! Say 彼女は医者らしい, NOT 医者だらしい). Sounds more objective and secondhand than personal ようだ/みたいだ.",
     "examples": [
       {
         "jp": "彼女は医者らしい。",
-        "romaji": "",
-        "en": "It seems that she is a doctor."
+        "romaji": "Kanojo wa isha rashii.",
+        "en": "It seems that she is a doctor.",
+        "ur": "لگتا ہے / سنا ہے وہ ڈاکٹر ہیں۔",
+        "sd": "لڳي ٿو ته هوءَ ڊاڪٽر آهي."
       },
       {
         "jp": "これはとても便利らしい。",
-        "romaji": "",
-        "en": "It seems that this is very useful."
+        "romaji": "Kore wa totemo benri rashii.",
+        "en": "It seems that this is very useful.",
+        "ur": "لگتا ہے یہ بہت مفید ہے۔",
+        "sd": "لڳي ٿو ته هي تمام فائديمند آهي."
       },
       {
         "jp": "彼は今朝寝坊したらしい。",
-        "romaji": "",
-        "en": "It seems that he overslept this morning."
+        "romaji": "Kare wa kesa nebou shita rashii.",
+        "en": "It seems that he overslept this morning.",
+        "ur": "لگتا ہے آج صبح اس کی آنکھ دیر سے کھلی۔",
+        "sd": "لڳي ٿو ته اڄ صبح هو دير سان اٿيو."
       },
       {
         "jp": "彼女は会社へ行く途中で事故に遭ったらしい。",
-        "romaji": "",
-        "en": "It seems she got into an accident while heading to work."
+        "romaji": "Kanojo wa kaisha e iku tochuu de jiko ni atta rashii.",
+        "en": "It seems she got into an accident while heading to work.",
+        "ur": "سنا ہے دفتر جاتے وقت راستے میں ان کا حادثہ ہو گیا۔",
+        "sd": "ٻڌو آهي ته آفيس ويندي رستي ۾ سندس حادثو ٿي پيو."
       }
     ],
     "quiz": {
@@ -3698,27 +4036,35 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Typical of ~ / Just like a true ~",
     "category": "Adjectives & Modifiers",
     "formation": "Noun + らしい",
-    "explanation": "When attached directly to a noun referring to a type of person, season, or thing, らしい means 'typical of ~' or 'fitting the ideal image of ~' (e.g. 'spring-like weather', 'just like Kenji', 'manly/childlike').",
+    "explanation": "Notice the second use of らしい! Attached directly to a Noun, Noun + らしい means 'acting just like a classic, ideal example of [Noun]' — 子どもらしい ('child-like / adorable like a kid') or 夏らしい日 ('a real summer day!'). Conjugates like an い-adjective!",
     "examples": [
       {
         "jp": "夏らしい日。",
-        "romaji": "",
-        "en": "A typical summer day."
+        "romaji": "Natsu rashii hi.",
+        "en": "A typical summer day.",
+        "ur": "بالکل گرمیوں جیسا دن۔",
+        "sd": "بلڪل اونهاري جهڙو ڏينهن."
       },
       {
         "jp": "子どもらしい。",
-        "romaji": "",
-        "en": "Child-like."
+        "romaji": "Kodomo rashii.",
+        "en": "Child-like.",
+        "ur": "بالکل بچوں جیسا معصوم۔",
+        "sd": "بلڪل ٻارن جهڙو."
       },
       {
         "jp": "彼は男らしいです。",
-        "romaji": "",
-        "en": "He is manly."
+        "romaji": "Kare wa otoko rashii desu.",
+        "en": "He is manly.",
+        "ur": "وہ باہمت اور مردانہ شخصیت کے مالک ہیں۔",
+        "sd": "هو تمام همت وارو ماڻهو آهي."
       },
       {
         "jp": "子どもらしい考えね。",
-        "romaji": "",
-        "en": "That’s a child-like idea."
+        "romaji": "Kodomo rashii kangae ne.",
+        "en": "That’s a child-like idea.",
+        "ur": "یہ بالکل بچوں جیسی سوچ ہے نا۔",
+        "sd": "اهو ته بلڪل ٻارن جهڙو خيال آهي نه."
       }
     ],
     "quiz": {
@@ -3791,22 +4137,28 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Even though ~, unexpectedly ~ (regret/surprise)",
     "category": "Connectors & Sentence Enders",
     "formation": "Verb (plain form) + のに\nい-adjective + のに\nな-adjective + なのに\nNoun + なのに",
-    "explanation": "Connects two clauses when the outcome is contrary to expectations, often carrying surprise, disappointment, or complaint.",
+    "explanation": "Express surprise, frustration, or disappointment with 〜のに ('even though / despite...') when the outcome clashes with what should have happened — たくさん勉強したのに、落ちました ('Even though I studied so hard, I failed!'). Remember: nouns and な-adjectives MUST add な before のに (春なのに 'even though it's spring').",
     "examples": [
       {
         "jp": "たくさん勉強したのに、落ちました。",
-        "romaji": "",
-        "en": "I studied a lot, but I failed."
+        "romaji": "Takusan benkyou shita noni, ochimashita.",
+        "en": "I studied a lot, but I failed.",
+        "ur": "حالانکہ میں نے بہت پڑھائی کی، پھر بھی فیل ہو گیا۔",
+        "sd": "جيتوڻيڪ مون تمام گهڻو پڙهيو، تڏهن به ناپاس ٿيس."
       },
       {
         "jp": "春なのに、暖かくない。",
-        "romaji": "",
-        "en": "Even though it’s spring, it’s not warm."
+        "romaji": "Haru nanoni, atatakakunai.",
+        "en": "Even though it’s spring, it’s not warm.",
+        "ur": "حالانکہ بہار کا موسم ہے، پھر بھی گرمی نہیں آئی۔",
+        "sd": "جيتوڻيڪ بهار آهي، تڏهن به گرمي ناهي."
       },
       {
         "jp": "急いだのに、間に合わなかった。",
-        "romaji": "",
-        "en": "Even though I hurried, I didn’t make it in time."
+        "romaji": "Isoida noni, ma ni awanakatta.",
+        "en": "Even though I hurried, I didn’t make it in time.",
+        "ur": "حالانکہ میں نے جلدی کی، پھر بھی وقت پر نہ پہنچ سکا۔",
+        "sd": "جيتوڻيڪ تڪڙ ڪيم، تڏهن به وقت تي نه پهچي سگهيس."
       }
     ],
     "quiz": {
@@ -3878,32 +4230,42 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Like ~ / Similar to ~ / Such as ~",
     "category": "Comparisons & Degree",
     "formation": "Noun + のような + Noun\nNoun + のように + Verb",
-    "explanation": "Compares something to a simile or representative example (\"like snow\", \"such as sushi\"). Use ような before nouns and ように before verbs/adjectives.",
+    "explanation": "Say something is 'like' or 'similar to' something else in polite/written Japanese: put ような BEFORE a noun (夢のような話 'a story like a dream'), and put ように BEFORE a verb or adjective (鳥のように飛ぶ 'fly like a bird'). Remember nouns MUST take の before よう (先生のような人)!",
     "examples": [
       {
         "jp": "彼は先生のような人です。",
-        "romaji": "",
-        "en": "He is a person like a teacher."
+        "romaji": "Kare wa sensei no you na hito desu.",
+        "en": "He is a person like a teacher.",
+        "ur": "وہ استاد جیسے شخص ہیں۔",
+        "sd": "هو استاد جهڙو ماڻهو آهي."
       },
       {
         "jp": "これは夢のような話です。",
-        "romaji": "",
-        "en": "This is a story like a dream."
+        "romaji": "Kore wa yume no you na hanashi desu.",
+        "en": "This is a story like a dream.",
+        "ur": "یہ خواب جیسی کہانی ہے۔",
+        "sd": "هي خواب جهڙي ڪهاڻي آهي."
       },
       {
         "jp": "彼女はモデルのように歩きます。",
-        "romaji": "",
-        "en": "She walks like a model."
+        "romaji": "Kanojo wa moderu no you ni arukimasu.",
+        "en": "She walks like a model.",
+        "ur": "وہ ماڈل کی طرح چلتی ہیں۔",
+        "sd": "هوءَ ماڊل وانگر هلندي آهي."
       },
       {
         "jp": "鳥のように空を飛びたいです。",
-        "romaji": "",
-        "en": "I want to fly in the sky like a bird."
+        "romaji": "Tori no you ni sora o tobitai desu.",
+        "en": "I want to fly in the sky like a bird.",
+        "ur": "میں پرندے کی طرح آسمان میں اڑنا چاہتا ہوں۔",
+        "sd": "مان پکيءَ وانگر آسمان ۾ اڏامڻ چاهيان ٿو."
       },
       {
         "jp": "彼は先生のように話します。",
-        "romaji": "",
-        "en": "He speaks like a teacher."
+        "romaji": "Kare wa sensei no you ni hanashimasu.",
+        "en": "He speaks like a teacher.",
+        "ur": "وہ استاد کی طرح بات کرتے ہیں۔",
+        "sd": "هو استاد وانگر ڳالهائيندو آهي."
       }
     ],
     "quiz": {
@@ -3983,27 +4345,35 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Like ~ / Similar to ~ (conversational)",
     "category": "Adjectives & Modifiers",
     "formation": "Noun + みたいな + Noun\nNoun + みたいに + Verb / Adjective",
-    "explanation": "The conversational equivalent of ような / ように (Lesson 43). Attaches directly to a noun WITHOUT needing の ('a voice like a singer's', 'swim like a fish'). Used widely in daily speech.",
+    "explanation": "The friendly spoken twin of ような/ように: use みたいな before nouns (先生みたいな人 'a person like a teacher') and みたいに before verbs or adjectives (鳥みたいに飛ぶ 'fly like a bird'). Even easier: nouns attach DIRECTLY to みたい with NO の needed!",
     "examples": [
       {
         "jp": "彼は先生みたいな人です。",
-        "romaji": "",
-        "en": "He is a person like a teacher."
+        "romaji": "Kare wa sensei mitai na hito desu.",
+        "en": "He is a person like a teacher.",
+        "ur": "وہ استاد جیسے لگتے ہیں۔",
+        "sd": "هو استاد جهڙو ماڻهو آهي."
       },
       {
         "jp": "これは夢みたいな話です。",
-        "romaji": "",
-        "en": "This is a story like a dream."
+        "romaji": "Kore wa yume mitai na hanashi desu.",
+        "en": "This is a story like a dream.",
+        "ur": "یہ خواب جیسی بات ہے۔",
+        "sd": "هي خواب جهڙي ڳالھ آهي."
       },
       {
         "jp": "彼女はモデルみたいに歩きます。",
-        "romaji": "",
-        "en": "She walks like a model."
+        "romaji": "Kanojo wa moderu mitai ni arukimasu.",
+        "en": "She walks like a model.",
+        "ur": "وہ ماڈل کی طرح چلتی ہیں۔",
+        "sd": "هوءَ ماڊل وانگر هلي ٿي."
       },
       {
         "jp": "鳥みたいに空を飛びたいです。",
-        "romaji": "",
-        "en": "I want to fly in the sky like a bird."
+        "romaji": "Tori mitai ni sora o tobitai desu.",
+        "en": "I want to fly in the sky like a bird.",
+        "ur": "میں پرندے کی طرح آسمان میں اڑنا چاہتا ہوں۔",
+        "sd": "مان پکيءَ وانگر آسمان ۾ اڏامڻ چاهيان ٿو."
       }
     ],
     "quiz": {
@@ -4076,27 +4446,35 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "It seems that ~ / Looks like ~ (based on evidence)",
     "category": "Conjecture & Appearance",
     "formation": "Verb (plain) + みたいだ / ようだ\nい-adjective + みたいだ / ようだ\nな-adjective + みたいだ / なようだ\nNoun + みたいだ / のようだ",
-    "explanation": "Makes a reasoned guess based on sensory clues or situation. みたいだ is the more conversational equivalent of ようだ.",
+    "explanation": "Express an educated guess based on what you SEE, smell, or notice firsthand ('Looks like / Seems like...') using Plain + ようだ (polite ようです) or casual みたいだ (みたい). Notice nouns need の before ようだ (日本人のようです) but attach straight to みたいだ (日本人みたいです)!",
     "examples": [
       {
         "jp": "雨が降るみたいです / 雨が降るようです。",
-        "romaji": "",
-        "en": "It seems like it will rain."
+        "romaji": "Ame ga furu mitai desu / Ame ga furu you desu.",
+        "en": "It seems like it will rain.",
+        "ur": "لگتا ہے کہ بارش ہوگی۔",
+        "sd": "لڳي ٿو ته برسات پوندي."
       },
       {
         "jp": "彼は日本人みたいです / 彼は日本人のようです。",
-        "romaji": "",
-        "en": "He seems to be Japanese."
+        "romaji": "Kare wa Nihonjin mitai desu / Kare wa Nihonjin no you desu.",
+        "en": "He seems to be Japanese.",
+        "ur": "لگتا ہے وہ جاپانی ہیں۔",
+        "sd": "لڳي ٿو ته هو جاپاني آهي."
       },
       {
         "jp": "ゆきさんは疲れているようです。",
-        "romaji": "",
-        "en": "It looks like Yuki is tired."
+        "romaji": "Yuki-san wa tsukarete iru you desu.",
+        "en": "It looks like Yuki is tired.",
+        "ur": "لگتا ہے یوکی صاحبہ تھکی ہوئی ہیں۔",
+        "sd": "لڳي ٿو ته يوڪي ٿڪل آهي."
       },
       {
         "jp": "電車が遅れているみたいです。",
-        "romaji": "",
-        "en": "It seems like the train is late."
+        "romaji": "Densha ga okurete iru mitai desu.",
+        "en": "It seems like the train is late.",
+        "ur": "لگتا ہے ٹرین لیٹ چل رہی ہے۔",
+        "sd": "لڳي ٿو ته ٽرين دير سان اچي رهي آهي."
       }
     ],
     "quiz": {
@@ -4168,32 +4546,42 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Be ~ed (passive / suffering passive)",
     "category": "Voice (Passive & Causative)",
     "formation": "A は B に + Passive verb\nA は B によって + Passive verb (for creations/inventions)\nGroup 1: u-sound → a-sound + れる (e.g., 書く → 書かれる / 買う → 買われる)\nGroup 2: Drop る + られる (e.g., 食べる → 食べられる)\nGroup 3: する → される / 来る → 来られる",
-    "explanation": "Marks passive actions (\"was praised by the teacher\") as well as the Japanese \"suffering passive\" for unwelcome events (\"had my foot stepped on\", \"got rained on\").",
+    "explanation": "Flip the spotlight onto who RECEIVED an action using Passive Form ('was praised by the teacher', 先生に褒められました) — OR express annoyance when someone's action affects you ('got stepped on' / 'rained on'). Build it from ない-stem + れる (Grp 1) or stem + られる (Grp 2); the doer is marked with に (or によって for creations).",
     "examples": [
       {
         "jp": "先生に褒められました。",
-        "romaji": "",
-        "en": "I was praised by the teacher."
+        "romaji": "Sensei ni homeraremashita.",
+        "en": "I was praised by the teacher.",
+        "ur": "استاد نے میری تعریف کی / شاباش دی۔",
+        "sd": "استاد مون کي ساراهيو."
       },
       {
         "jp": "私は母に起こされました。",
-        "romaji": "",
-        "en": "I was woken up by my mother."
+        "romaji": "Watashi wa haha ni okosaremashita.",
+        "en": "I was woken up by my mother.",
+        "ur": "مجھے امّی نے جگایا۔",
+        "sd": "مون کي امڙ جاڳايو."
       },
       {
         "jp": "この物語はシェイクスピアによって書かれた。",
-        "romaji": "",
-        "en": "This story was written by Shakespeare."
+        "romaji": "Kono monogatari wa Sheikusupia ni yotte kakareta.",
+        "en": "This story was written by Shakespeare.",
+        "ur": "یہ کہانی شیکسپیئر نے لکھی تھی۔",
+        "sd": "هيءَ ڪهاڻي شيڪسپيئر لکي هئي."
       },
       {
         "jp": "私は蜂に刺された。",
-        "romaji": "",
-        "en": "I was stung by a bee."
+        "romaji": "Watashi wa hachi ni sasareta.",
+        "en": "I was stung by a bee.",
+        "ur": "مجھے شہد کی مکھی نے کاٹ لیا۔",
+        "sd": "مون کي ماکيءَ جي مک ڏنگي وڌو."
       },
       {
         "jp": "電車で誰かに押された。",
-        "romaji": "",
-        "en": "I was pushed by someone on the train."
+        "romaji": "Densha de dareka ni osareta.",
+        "en": "I was pushed by someone on the train.",
+        "ur": "ٹرین میں کسی نے مجھے دھکا دے دیا۔",
+        "sd": "ٽرين ۾ ڪنهن مون کي ڌڪو ڏنو."
       }
     ],
     "quiz": {
@@ -4265,17 +4653,21 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Suddenly start to ~ / Burst out ~ing",
     "category": "Verb Forms & Aspect",
     "formation": "Verb stem + 出す",
-    "explanation": "Similar to 〜始める, but emphasizes an abrupt, unexpected, or spontaneous start (e.g., burst out laughing, suddenly rain).",
+    "explanation": "Attach 出す (だす) to a verb ます-stem when something suddenly bursts into action out of nowhere — 赤ちゃんが泣き出しました ('The baby suddenly started crying') or 雨が降り出しました ('It suddenly started raining'). Also literally means 'pull/take out' when paired with verbs like 取り出す!",
     "examples": [
       {
         "jp": "赤ちゃんが泣き出しました。",
-        "romaji": "",
-        "en": "The baby started crying."
+        "romaji": "Akachan ga nakidashimashita.",
+        "en": "The baby started crying.",
+        "ur": "بچہ اچانک رونے لگا۔",
+        "sd": "ٻار اوچتو روئڻ لڳو."
       },
       {
         "jp": "カバンから本を取り出しました。",
-        "romaji": "",
-        "en": "I took a book out of my bag."
+        "romaji": "Kaban kara hon o toridashimashita.",
+        "en": "I took a book out of my bag.",
+        "ur": "میں نے بیگ میں سے کتاب نکالی۔",
+        "sd": "مون بيگ مان ڪتاب ڪڍيو."
       }
     ],
     "quiz": {
@@ -4347,17 +4739,21 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Make someone do ~ / Let someone do ~",
     "category": "Voice (Passive & Causative)",
     "formation": "Group 1: u-sound → a-sound + せる (e.g., 書く → 書かせる / 買う → 買わせる)\nGroup 2: Remove る + させる (e.g., 食べる → 食べさせる)\nGroup 3: する → させる / 来る → こさせる",
-    "explanation": "Indicates either forcing someone to do something or granting permission to do something. The person caused takes を (for intransitive) or に (for transitive verbs).",
+    "explanation": "Causative Form expresses BOTH making someone do something ('Mom makes the kids eat vegetables') AND letting someone do something ('The teacher let students go home early'). Form it from ない-stem + せる (Grp 1) or stem + させる (Grp 2); mark the person with に (or を for emotion/intransitive verbs).",
     "examples": [
       {
         "jp": "母は子どもに野菜を食べさせます。",
-        "romaji": "",
-        "en": "The mother makes her child eat vegetables."
+        "romaji": "Haha wa kodomo ni yasai o tabesasemasu.",
+        "en": "The mother makes her child eat vegetables.",
+        "ur": "ماں بچے کو سبزیاں کھلاتی ہے۔",
+        "sd": "امان ٻار کي ڀاڄيون کارائي ٿي."
       },
       {
         "jp": "先生は学生に早く帰らせました。",
-        "romaji": "",
-        "en": "The teacher let the students go home early."
+        "romaji": "Sensei wa gakusei ni hayaku kaerasemashita.",
+        "en": "The teacher let the students go home early.",
+        "ur": "استاد نے شاگردوں کو جلدی گھر جانے دیا۔",
+        "sd": "استاد شاگردن کي جلدي گهر وڃڻ ڏنو."
       }
     ],
     "quiz": {
@@ -4429,17 +4825,21 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Please let me do ~",
     "category": "Voice (Passive & Causative)",
     "formation": "V (Causative-te form) + ください",
-    "explanation": "Combines the Causative て-form with ください to politely ask permission to do something yourself ('Please let me go home early', 'Please allow me to introduce myself'). Very common in workplaces and polite Japanese.",
+    "explanation": "Turn Causative into a polite permission request ('Please let me...') by changing せる/させる to て-form + ください: 先に帰らせてください ('Please let me go home first') or 私にもやらせてください ('Please let me try doing it too'). Much more natural in Japanese than saying 'Can I have permission?'!",
     "examples": [
       {
         "jp": "今日は体調が悪いので、先に帰らせてください。",
-        "romaji": "",
-        "en": "I'm not feeling well today, so please let me go home early."
+        "romaji": "Kyou wa taichou ga warui node, saki ni kaerasete kudasai.",
+        "en": "I'm not feeling well today, so please let me go home early.",
+        "ur": "آج طبیعت ٹھیک نہیں، براہِ کرم مجھے پہلے جانے دیجیے۔",
+        "sd": "اڄ طبيعت خراب آهي، مهرباني ڪري مون کي اڳ ۾ وڃڻ ڏيو."
       },
       {
         "jp": "この仕事に興味があるので、私にもやらせてください。",
-        "romaji": "",
-        "en": "I am interested in this job, so please let me do it too."
+        "romaji": "Kono shigoto ni kyoumi ga aru node, watashi ni mo yarasete kudasai.",
+        "en": "I am interested in this job, so please let me do it too.",
+        "ur": "مجھے اس کام میں دلچسپی ہے، براہِ کرم مجھے بھی کرنے دیجیے۔",
+        "sd": "مون کي هن ڪم ۾ دلچسپي آهي، مهرباني ڪري مون کي به ڪرڻ ڏيو."
       }
     ],
     "quiz": {
@@ -4511,17 +4911,21 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Why don’t you ~? (gentle suggestion)",
     "category": "Requests & Obligations",
     "formation": "V (Past Tense) + らどうですか",
-    "explanation": "Offers a polite, gentle suggestion to someone looking for advice (softer than 〜たほうがいい).",
+    "explanation": "Offer a warm, non-pushy suggestion ('Why don't you...? / How about...?') by putting a verb into た-form + らどうですか: 少し休んだらどうですか ('Why don't you take a little rest?'). It feels much softer and friendlier than telling someone 〜たほうがいい ('you should').",
     "examples": [
       {
         "jp": "少し休んだらどうですか。",
-        "romaji": "",
-        "en": "Why don't you take a short rest?"
+        "romaji": "Sukoshi yasundara dou desu ka.",
+        "en": "Why don't you take a short rest?",
+        "ur": "کیوں نہ آپ تھوڑا آرام کر لیں؟",
+        "sd": "توهان ٿورو آرام ڪريو ته ڪيئن رهندو؟"
       },
       {
         "jp": "この店に行ったらどうですか。",
-        "romaji": "",
-        "en": "How about going to this shop?"
+        "romaji": "Kono mise ni ittara dou desu ka.",
+        "en": "How about going to this shop?",
+        "ur": "اس دکان پر جا کر دیکھیں تو کیسا رہے گا؟",
+        "sd": "هن دڪان تي وڃو ته ڪيئن آهي؟"
       }
     ],
     "quiz": {
@@ -4593,22 +4997,28 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "What/Where/How should I ~?",
     "category": "Requests & Obligations",
     "formation": "V (Past Tense) + らいいですか",
-    "explanation": "Extremely common pattern for asking for instructions or advice (\"What should I do?\", \"Which bus should I take?\").",
+    "explanation": "Flip 〜たらどうですか around to ASK someone for advice ('What/How/Where should I do...?'): pair a question word (何・どう・どこ・だれ) with Verb た-form + らいいですか — どうしたらいいですか ('What should I do?') or 何を買ったらいいですか ('What should I buy?').",
     "examples": [
       {
         "jp": "どうしたらいいですか。",
-        "romaji": "",
-        "en": "What should I do?"
+        "romaji": "Dou shitara ii desu ka.",
+        "en": "What should I do?",
+        "ur": "مجھے کیا کرنا چاہیے؟",
+        "sd": "مون کي ڇا ڪرڻ گهرجي؟"
       },
       {
         "jp": "日本でアパートを借りたいです。まず何をしたらいいですか。",
-        "romaji": "",
-        "en": "I want to rent an apartment in Japan. What should I do first?"
+        "romaji": "Nihon de apaato o karitai desu. Mazu nani o shitara ii desu ka.",
+        "en": "I want to rent an apartment in Japan. What should I do first?",
+        "ur": "میں جاپان میں فلیٹ کرائے پر لینا چاہتا ہوں۔ پہلے کیا کروں؟",
+        "sd": "مان جاپان ۾ فليٽ ڪرائي تي وٺڻ چاهيان ٿو. پهريان ڇا ڪريان؟"
       },
       {
         "jp": "道に迷いました。どうしたらいいですか。",
-        "romaji": "",
-        "en": "I’m lost. What should I do?"
+        "romaji": "Michi ni mayoimashita. Dou shitara ii desu ka.",
+        "en": "I’m lost. What should I do?",
+        "ur": "میں راستہ بھول گیا ہوں۔ مجھے کیا کرنا چاہیے؟",
+        "sd": "مان رستو ڀلجي ويو آهيان. ڇا ڪريان؟"
       }
     ],
     "quiz": {
@@ -4687,22 +5097,28 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "The reason is ~ / It is that ~ (seeking or giving explanation)",
     "category": "Connectors & Sentence Enders",
     "formation": "V (plain) + のだ / んだ\ni-adj (plain) + のだ / んだ\nna-adj + な + のだ / んだ\nNoun + な + のだ / んだ\nPolite:\nV (plain) + のです / んです\ni-adj (plain) + のです / んです\nna-adj + な + のです / んです\nNoun + な + のです / んです",
-    "explanation": "Connects a statement to a visible situation or gives/asks for an explanation (\"Why are you crying? — I hurt my leg [〜んです]\").",
+    "explanation": "Put んです (polite spoken) or のです (written) after ANY plain form to give an explanation/excuse ('The thing is...') OR ask gently about what you noticed ('Why did you...? / Are you sick?'). Just insert な before んです after nouns and な-adjectives: 今日は休みなんです ('You see, today is my day off').",
     "examples": [
       {
         "jp": "今日は休みなんです。",
-        "romaji": "",
-        "en": "The thing is, today is my day off."
+        "romaji": "Kyou wa yasumi nan desu.",
+        "en": "The thing is, today is my day off.",
+        "ur": "اصل بات یہ ہے کہ آج میری چھٹی ہے۔",
+        "sd": "اصل ڳالھ هي آهي ته اڄ منهنجي موڪل آهي."
       },
       {
         "jp": "どうして学校に行かなかったんですか。— 風邪だったんです。",
-        "romaji": "",
-        "en": "Why didn't you go to school? — The reason is that I was sick."
+        "romaji": "Doushite gakkou ni ikanakatta n desu ka. — Kaze datta n desu.",
+        "en": "Why didn't you go to school? — The reason is that I was sick.",
+        "ur": "آپ اسکول کیوں نہیں گئے تھے؟ — دراصل مجھے زکام تھا۔",
+        "sd": "توهان اسڪول ڇو نه ويا هئا؟ — اصل ۾ زڪام هو."
       },
       {
         "jp": "もうすぐ試験なんですか。— はい、来週JLPTを受けるんです。",
-        "romaji": "",
-        "en": "Do you have an exam soon? — Yes, I'm taking the JLPT next week."
+        "romaji": "Mou sugu shiken nan desu ka. — Hai, raishuu JLPT o ukeru n desu.",
+        "en": "Do you have an exam soon? — Yes, I'm taking the JLPT next week.",
+        "ur": "کیا جلد ہی آپ کا امتحان ہے؟ — جی ہاں، اگلے ہفتے JLPT دے رہا ہوں۔",
+        "sd": "ڇا جلد توهان جو امتحان آهي؟ — ها، ايندڙ هفتي JLPT ڏئي رهيو آهيان."
       }
     ],
     "quiz": {
@@ -4774,27 +5190,35 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "I am thinking of doing ~ / I intend to ~",
     "category": "Desire, Intent & Ability",
     "formation": "Volitional form + と思う / と思っている",
-    "explanation": "Expresses a speaker’s intention or decision. Using 〜と思っている conveys a decision held for some time (and can describe third persons too).",
+    "explanation": "Share an intention you are weighing or have been thinking about for a while by adding と思っています right onto a verb's Volitional form (〜よう / 〜おう): 来年、日本へ行こうと思っています ('I'm thinking of going to Japan next year'). Use 〜と思います for a sudden decision just made now, and 〜と思っています for an ongoing plan!",
     "examples": [
       {
         "jp": "今日は早く寝ようと思います。",
-        "romaji": "",
-        "en": "I think I will go to bed early today."
+        "romaji": "Kyou wa hayaku neyou to omoimasu.",
+        "en": "I think I will go to bed early today.",
+        "ur": "آج جلدی سونے کا سوچ رہا ہوں / ارادہ ہے۔",
+        "sd": "اڄ جلد سمهڻ جو سوچي رهيو آهيان."
       },
       {
         "jp": "来年、日本へ行こうと思っています。",
-        "romaji": "",
-        "en": "I'm planning to go to Japan next year."
+        "romaji": "Rainen, Nihon e ikou to omotte imasu.",
+        "en": "I'm planning to go to Japan next year.",
+        "ur": "اگلے سال جاپان جانے کا سوچ رہا ہوں۔",
+        "sd": "ايندڙ سال جاپان وڃڻ جو سوچي رهيو آهيان."
       },
       {
         "jp": "昼ご飯の後で散歩しようと思います。",
-        "romaji": "",
-        "en": "I think I'll take a walk after lunch."
+        "romaji": "Hirugohan no ato de sanpo shiyou to omoimasu.",
+        "en": "I think I'll take a walk after lunch.",
+        "ur": "دوپہر کے کھانے کے بعد چہل قدمی کرنے کا سوچ رہا ہوں۔",
+        "sd": "منجهند جي ماني کان پوءِ سير ڪرڻ جو سوچي رهيو آهيان."
       },
       {
         "jp": "来年の春に引っ越そうと思っています。",
-        "romaji": "",
-        "en": "I'm planning to move next spring."
+        "romaji": "Rainen no haru ni hikkosou to omotte imasu.",
+        "en": "I'm planning to move next spring.",
+        "ur": "اگلے سال بہار میں گھر بدلنے کا سوچ رہا ہوں۔",
+        "sd": "ايندڙ بهار ۾ گهر بدلائڻ جو سوچي رهيو آهيان."
       }
     ],
     "quiz": {
@@ -4873,32 +5297,42 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Try to ~ / Be about to ~",
     "category": "Desire, Intent & Ability",
     "formation": "Volitional form + とする",
-    "explanation": "Attaches とする to the verb's Volitional form (Group 1: u→o+う; Group 2: る→よう; する→しよう; 来る→こよう) to show (1) attempting/making an effort to do something, or (2) being right on the verge of doing something when interrupted.",
+    "explanation": "Put とする after a verb's Volitional form (〜よう / 〜おう) for two vivid moments: (1) trying to do something right now (鳥が飛ぼうとしています 'The bird is trying to fly'), OR (2) being literally on the verge of doing it when interrupted (家を出ようとしたとき 'Just as I was about to leave home...').",
     "examples": [
       {
         "jp": "鳥が飛ぼうとします。",
-        "romaji": "",
-        "en": "The bird tries to fly."
+        "romaji": "Tori ga tobou to shimasu.",
+        "en": "The bird tries to fly.",
+        "ur": "پرندہ اڑنے کی کوشش کرتا ہے۔",
+        "sd": "پکي اڏامڻ جي ڪوشش ڪري ٿو."
       },
       {
         "jp": "赤ちゃんが立とうとしています。",
-        "romaji": "",
-        "en": "The baby is trying to stand up."
+        "romaji": "Akachan ga tatou to shite imasu.",
+        "en": "The baby is trying to stand up.",
+        "ur": "بچہ کھڑا ہونے کی کوشش کر رہا ہے۔",
+        "sd": "ٻار بيهڻ جي ڪوشش ڪري رهيو آهي."
       },
       {
         "jp": "家を出ようとしたとき、電話が鳴りました。",
-        "romaji": "",
-        "en": "Just as I was about to leave the house, the phone rang."
+        "romaji": "Ie o deyou to shita toki, denwa ga narimashita.",
+        "en": "Just as I was about to leave the house, the phone rang.",
+        "ur": "جب میں گھر سے نکلنے ہی والا تھا کہ فون کی گھنٹی بجی۔",
+        "sd": "جڏهن گهر مان نڪرڻ ئي وارو هوس تڏهن فون وڳو."
       },
       {
         "jp": "猫がドアを開けようとしています。",
-        "romaji": "",
-        "en": "The cat is trying to open the door."
+        "romaji": "Neko ga doa o akeyou to shite imasu.",
+        "en": "The cat is trying to open the door.",
+        "ur": "بلی دروازہ کھولنے کی کوشش کر رہی ہے۔",
+        "sd": "ٻلي دروازو کولڻ جي ڪوشش ڪري رهي آهي."
       },
       {
         "jp": "寝ようとしたとき、友達からメッセージが来ました。",
-        "romaji": "",
-        "en": "Just as I was about to sleep, I got a message from a friend."
+        "romaji": "Neyou to shita toki, tomodachi kara messeeji ga kimashita.",
+        "en": "Just as I was about to sleep, I got a message from a friend.",
+        "ur": "جب میں سونے ہی والا تھا کہ دوست کا پیغام آ گیا۔",
+        "sd": "جڏهن سمهڻ ئي وارو هوس تڏهن دوست جو ميسيج آيو."
       }
     ],
     "quiz": {
@@ -4970,22 +5404,28 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Not only ~, but also ~ (listing reasons or qualities)",
     "category": "Connectors & Sentence Enders",
     "formation": "Verb (Plain form) + し、〜し\nい-Adjective + し、〜し\nな-Adjective + だし、〜し\nNoun + だし、〜し",
-    "explanation": "Lists multiple qualities or reasons supporting a conclusion. Replaces が/を with も when emphasizing accumulation.",
+    "explanation": "List multiple reasons, qualities, or facts smoothly ('not only X, but also Y, so...') by ending each item in plain form + し: 彼は面白いし、親切だし、本当にいい人です ('He's funny, kind, and a genuinely good person'). Remember nouns and な-adjectives take だ + し (親切だし), and particles は/が often swap to も!",
     "examples": [
       {
         "jp": "彼は面白いし、親切だし、本当にいい人です。",
-        "romaji": "",
-        "en": "He is funny, kind, and a really nice person."
+        "romaji": "Kare wa omoshiroi shi, shinsetsu da shi, hontou ni ii hito desu.",
+        "en": "He is funny, kind, and a really nice person.",
+        "ur": "وہ دلچسپ بھی ہیں، مہربان بھی ہیں اور واقعی بہت اچھے انسان ہیں۔",
+        "sd": "هو مزيدار به آهي، مهربان به آهي ۽ سچ پچ سٺو ماڻهو آهي."
       },
       {
         "jp": "彼は面白いし、親切だし、彼が好きです。",
-        "romaji": "",
-        "en": "Because he's funny, kind, and so much more, I like him."
+        "romaji": "Kare wa omoshiroi shi, shinsetsu da shi, kare ga suki desu.",
+        "en": "Because he's funny, kind, and so much more, I like him.",
+        "ur": "وہ دلچسپ بھی ہیں اور مہربان بھی، اس لیے مجھے وہ پسند ہیں۔",
+        "sd": "هو مزيدار به آهي ۽ مهربان به، تنهنڪري مون کي پسند آهي."
       },
       {
         "jp": "天気もよかったし、時間もあったし、公園に行きました。",
-        "romaji": "",
-        "en": "Because the weather was nice and I had time, I went to the park."
+        "romaji": "Tenki mo yokatta shi, jikan mo atta shi, kouen ni ikimashita.",
+        "en": "Because the weather was nice and I had time, I went to the park.",
+        "ur": "موسم بھی اچھا تھا اور وقت بھی تھا، اس لیے پارک چلا گیا۔",
+        "sd": "موسم به سٺي هئي ۽ وقت به هو، تنهنڪري پارڪ ويس."
       }
     ],
     "quiz": {
@@ -5064,67 +5504,91 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Intransitive (automatic state) vs Transitive (deliberate action)",
     "category": "Verb Forms & Aspect",
     "formation": "Transitive: Subject + は + Object + を + Transitive Verb\nIntransitive: Subject + が + Intransitive Verb",
-    "explanation": "Core N4 grammar: Intransitive + ている describes an observed state (電気がついている \"the light is on\"). Transitive + てある describes an intentional state (電気がつけてある \"someone left the light on\").",
+    "explanation": "Japanese pairs verbs into two types: Transitive (他動詞 — someone deliberately DOES it to an object marked with を, like ドアを開けます 'I open the door') vs Intransitive (自動詞 — it happens on its own with が, like ドアが開きます 'The door opens'). Learning them in pairs prevents 90% of beginner particle mistakes!",
     "examples": [
       {
         "jp": "ドアを開けます。 / ドアが開きます。",
-        "romaji": "",
-        "en": "I open the door. / The door opens."
+        "romaji": "Doa o akemasu. / Doa ga akimasu.",
+        "en": "I open the door. / The door opens.",
+        "ur": "میں دروازہ کھولتا ہوں۔ / دروازہ کھلتا ہے۔",
+        "sd": "مان دروازو کوليان ٿو. / دروازو کلي ٿو."
       },
       {
         "jp": "車を止めます。 / 車が止まります。",
-        "romaji": "",
-        "en": "I stop the car. / The car stops."
+        "romaji": "Kuruma o tomemasu. / Kuruma ga tomarimasu.",
+        "en": "I stop the car. / The car stops.",
+        "ur": "میں گاڑی روکتا ہوں۔ / گاڑی رکتی ہے۔",
+        "sd": "مان گاڏي روڪيان ٿو. / گاڏي رڪجي ٿي."
       },
       {
         "jp": "電気をつける。 / 電気がつく。",
-        "romaji": "",
-        "en": "I turn on the lights. / The lights turn on."
+        "romaji": "Denki o tsukeru. / Denki ga tsuku.",
+        "en": "I turn on the lights. / The lights turn on.",
+        "ur": "میں بتی جلاتا ہوں۔ / بتی جلتی ہے۔",
+        "sd": "مان بتي ٻاريان ٿو. / بتي ٻري ٿي."
       },
       {
         "jp": "いすを並べる。 / いすが並ぶ。",
-        "romaji": "",
-        "en": "I line up the chairs. / The chairs line up."
+        "romaji": "Isu o naraberu. / Isu ga narabu.",
+        "en": "I line up the chairs. / The chairs line up.",
+        "ur": "میں کرسیاں قطار میں لگاتا ہوں۔ / کرسیاں قطار میں لگتی ہیں۔",
+        "sd": "مان ڪرسيون قطار ۾ رکان ٿو. / ڪرسيون قطار ۾ بيٺيون آهن."
       },
       {
         "jp": "仕事を見つける。 / 仕事が見つかる。",
-        "romaji": "",
-        "en": "I find the job. / The job is found."
+        "romaji": "Shigoto o mitsukeru. / Shigoto ga mitsukaru.",
+        "en": "I find the job. / The job is found.",
+        "ur": "میں نوکری تلاش کرتا ہوں۔ / نوکری مل جاتی ہے۔",
+        "sd": "مان نوڪري ڳوليان ٿو. / نوڪري ملي وڃي ٿي."
       },
       {
         "jp": "話を続ける。 / 話が続く。",
-        "romaji": "",
-        "en": "We continue the story. / The story continues."
+        "romaji": "Hanashi o tsuzukeru. / Hanashi ga tsuzuku.",
+        "en": "We continue the story. / The story continues.",
+        "ur": "ہم بات جاری رکھتے ہیں۔ / کہانی جاری رہتی ہے۔",
+        "sd": "اسين ڳالھ جاري رکون ٿا. / ڳالھ جاري رهي ٿي."
       },
       {
         "jp": "値段を上げる。 / 値段が上がる。",
-        "romaji": "",
-        "en": "I raise the price. / The price goes up."
+        "romaji": "Nedan o ageru. / Nedan ga agaru.",
+        "en": "I raise the price. / The price goes up.",
+        "ur": "میں قیمت بڑھاتا ہوں۔ / قیمت بڑھتی ہے۔",
+        "sd": "مان قيمت وڌايان ٿو. / قيمت وڌي ٿي."
       },
       {
         "jp": "値段を下げる。 / 値段が下がる。",
-        "romaji": "",
-        "en": "I lower the price. / The price goes down."
+        "romaji": "Nedan o sageru. / Nedan ga sagaru.",
+        "en": "I lower the price. / The price goes down.",
+        "ur": "میں قیمت گھٹاتا ہوں۔ / قیمت گرتی ہے۔",
+        "sd": "مان قيمت گهٽايان ٿو. / قيمت گهٽجي ٿي."
       },
       {
         "jp": "パソコンをこわす。 / パソコンがこわれる。",
-        "romaji": "",
-        "en": "I break the computer. / The computer breaks."
+        "romaji": "Pasokon o kowasu. / Pasokon ga kowareru.",
+        "en": "I break the computer. / The computer breaks.",
+        "ur": "میں کمپیوٹر توڑ دیتا ہوں۔ / کمپیوٹر خراب ہو جاتا ہے۔",
+        "sd": "مان ڪمپيوٽر خراب ڪريان ٿو. / ڪمپيوٽر خراب ٿي پوي ٿو."
       },
       {
         "jp": "子どもを起こす。 / 子どもが起きる。",
-        "romaji": "",
-        "en": "I wake up the child. / The child wakes up."
+        "romaji": "Kodomo o okosu. / Kodomo ga okiru.",
+        "en": "I wake up the child. / The child wakes up.",
+        "ur": "میں بچے کو جگاتا ہوں۔ / بچہ جاگتا ہے۔",
+        "sd": "مان ٻار کي جاڳايان ٿو. / ٻار جاڳي ٿو."
       },
       {
         "jp": "パンを焼く。 / パンが焼ける。",
-        "romaji": "",
-        "en": "I bake bread. / Bread is baked."
+        "romaji": "Pan o yaku. / Pan ga yakeru.",
+        "en": "I bake bread. / Bread is baked.",
+        "ur": "میں روٹی پکاتا ہوں۔ / روٹی پک جاتی ہے۔",
+        "sd": "مان بريڊ پچايان ٿو. / بريڊ پچي وڃي ٿي."
       },
       {
         "jp": "じゅぎょうを始める。 / じゅぎょうが始まる。",
-        "romaji": "",
-        "en": "I start the class. / The class starts."
+        "romaji": "Jugyou o hajimeru. / Jugyou ga hajimaru.",
+        "en": "I start the class. / The class starts.",
+        "ur": "میں کلاس شروع کرتا ہوں۔ / کلاس شروع ہوتی ہے۔",
+        "sd": "مان ڪلاس شروع ڪريان ٿو. / ڪلاس شروع ٿئي ٿو."
       }
     ],
     "quiz": {
@@ -5139,7 +5603,51 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
       "correctIndex": 0,
       "explanation": "Intransitive 開く (to open on its own / be open) pairs with 〜ています → 開いています."
     },
-    "verbForm": "Transitive Verb (他動詞)\nIntransitive Verb (自動詞)"
+    "verbForm": "Transitive Verb (他動詞)\nIntransitive Verb (自動詞)",
+    "exercises": [
+      {
+        "jp": "窓を開けました。風が入ります。",
+        "en": "I opened the window. The wind comes in.",
+        "ur": "میں نے کھڑکی کھولی۔ ہوا اندر آتی ہے۔",
+        "sd": "مون دري کولي. هوا اندر اچي ٿي.",
+        "kind": "exercise"
+      },
+      {
+        "jp": "駅の前に車が止まりました。",
+        "en": "A car stopped in front of the station.",
+        "ur": "اسٹیشن کے سامنے ایک گاڑی رک گئی۔",
+        "sd": "اسٽيشن اڳيان هڪ گاڏي بيهي رهي.",
+        "kind": "exercise"
+      },
+      {
+        "jp": "部屋が暗いから、電気をつけます。",
+        "en": "Because the room is dark, I will turn on the light.",
+        "ur": "کمرے میں اندھیرا ہے، اس لیے میں بتی جلاؤں گا۔",
+        "sd": "ڪمري ۾ اونداهي آهي، تنهنڪري بتي ٻاريندس.",
+        "kind": "exercise"
+      },
+      {
+        "jp": "明日の朝、六時に子どもを起こします。",
+        "en": "Tomorrow morning, I will wake up the child at 6.",
+        "ur": "کل صبح، میں بچے کو چھ بجے جگاؤں گا۔",
+        "sd": "سڀاڻي صبح، مان ٻار کي ڇهين وڳي جاڳائيندس.",
+        "kind": "homework"
+      },
+      {
+        "jp": "財布が見つかりましたから、安心しました。",
+        "en": "My wallet was found, so I feel relieved.",
+        "ur": "میرا بٹوہ مل گیا، اس لیے اطمینان ہو گیا۔",
+        "sd": "منهنجو بٽوئو لڀي پيو، تنهنڪري اطمينان ٿيو.",
+        "kind": "homework"
+      },
+      {
+        "jp": "九時に授業が始まります。",
+        "en": "Class starts at 9 o'clock.",
+        "ur": "نو بجے کلاس شروع ہوتی ہے۔",
+        "sd": "نوَ وڳي ڪلاس شروع ٿئي ٿو.",
+        "kind": "homework"
+      }
+    ]
   },
   {
     "id": "n4-37",
@@ -5152,22 +5660,28 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Just ~ed (feels very recent to speaker)",
     "category": "Time & Sequence",
     "formation": "Verb (た-form) + ばかりです",
-    "explanation": "While 〜たところ means literally seconds/minutes ago, 〜たばかり expresses subjective recency (even weeks or months ago, e.g., \"I just graduated last month\").",
+    "explanation": "Put ばかり (ばかりです) right after a た-form verb to show that an action feels brand-new or JUST happened — whether 5 seconds ago or last month! E.g. 先月日本に来たばかりです ('I only just came to Japan last month'). Compare with 〜たところ (literally seconds ago).",
     "examples": [
       {
         "jp": "空港に着いたばかりです。",
-        "romaji": "",
-        "en": "I just arrived at the airport."
+        "romaji": "Kuukou ni tsuita bakari desu.",
+        "en": "I just arrived at the airport.",
+        "ur": "میں ابھی ابھی ایئرپورٹ پہنچا ہوں۔",
+        "sd": "مان هاڻي ئي ايئرپورٽ پهتو آهيان."
       },
       {
         "jp": "先月日本に来たばかりです。",
-        "romaji": "",
-        "en": "I came to Japan just last month."
+        "romaji": "Sengetsu Nihon ni kita bakari desu.",
+        "en": "I came to Japan just last month.",
+        "ur": "میں ابھی پچھلے مہینے ہی جاپان آیا ہوں۔",
+        "sd": "مان اڃا گذريل مهيني ئي جاپان آيو آهيان."
       },
       {
         "jp": "去年買ったばかりなのに、もう壊れました。",
-        "romaji": "",
-        "en": "I only bought it last year, but it has already broken."
+        "romaji": "Kyonen katta bakari nanoni, mou kowaremashita.",
+        "en": "I only bought it last year, but it has already broken.",
+        "ur": "ابھی پچھلے سال ہی خریدا تھا، اور ابھی سے ٹوٹ گیا۔",
+        "sd": "اڃا گذريل سال ئي خريد ڪيو هو، ۽ اڳي ئي ڀڄي پيو."
       }
     ],
     "quiz": {
@@ -5239,37 +5753,49 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Shows signs of wanting to ~ / Seems to feel ~",
     "category": "Desire, Intent & Ability",
     "formation": "い-Adjective (remove い) + がる\nな-Adjective + がる\nVerb (たい-form, remove い) + がる",
-    "explanation": "Because たい, ほしい, 寂しい, and 怖い describe internal feelings, Japanese uses 〜がる (usually 〜がっている) to report how a third person appears to feel.",
+    "explanation": "In Japanese you can't bluntly claim what someone ELSE feels ('He is scared' / 'She wants a phone') using bare たい or 怖い — instead drop い and add がる (usually がっている): 子どもが怖がっています ('The child seems scared') or 弟が新しいゲームを欲しがっています ('My little brother wants a new game').",
     "examples": [
       {
         "jp": "私は怖いです。 / 子どもが怖がっています。",
-        "romaji": "",
-        "en": "I am scared. / The child seems scared."
+        "romaji": "Watashi wa kowai desu. / Kodomo ga kowagatte imasu.",
+        "en": "I am scared. / The child seems scared.",
+        "ur": "مجھے ڈر لگ رہا ہے۔ / بچہ ڈرا ہوا لگ رہا ہے۔",
+        "sd": "مون کي ڊپ لڳي ٿو. / ٻار ڊنل پيو لڳي."
       },
       {
         "jp": "私は新しいゲームが欲しいです。 / 新しいゲームを欲しがっています。",
-        "romaji": "",
-        "en": "I want a new game. / (He/She) wants a new game."
+        "romaji": "Watashi wa atarashii geemu ga hoshii desu. / Atarashii geemu o hoshigatte imasu.",
+        "en": "I want a new game. / (He/She) wants a new game.",
+        "ur": "مجھے نیا گیم چاہیے۔ / وہ نیا گیم لینا چاہتا ہے۔",
+        "sd": "مون کي نئون گيم گهرجي. / هو نئون گيم چاهي ٿو."
       },
       {
         "jp": "私は京都に行きたいです。 / 京都に行きたがっています。",
-        "romaji": "",
-        "en": "I want to go to Kyoto. / (He/She) wants to go to Kyoto."
+        "romaji": "Watashi wa Kyouto ni ikitai desu. / Kyouto ni ikitagatte imasu.",
+        "en": "I want to go to Kyoto. / (He/She) wants to go to Kyoto.",
+        "ur": "میں کیوٹو جانا چاہتا ہوں۔ / وہ کیوٹو جانا چاہتا ہے۔",
+        "sd": "مان ڪيوٽو وڃڻ چاهيان ٿو. / هو ڪيوٽو وڃڻ چاهي ٿو."
       },
       {
         "jp": "私は恥ずかしいです。 / 弟は恥ずかしがっています。",
-        "romaji": "",
-        "en": "I feel embarrassed. / My younger brother seems embarrassed."
+        "romaji": "Watashi wa hazukashii desu. / Otouto wa hazukashigatte imasu.",
+        "en": "I feel embarrassed. / My younger brother seems embarrassed.",
+        "ur": "مجھے شرم آ رہی ہے۔ / میرا چھوٹا بھائی شرما رہا ہے۔",
+        "sd": "مون کي شرم اچي ٿو. / منهنجو ننڍو ڀاءُ شرمائي رهيو آهي."
       },
       {
         "jp": "私は大きいテレビが欲しいです。 / 父は大きいテレビを欲しがっています。",
-        "romaji": "",
-        "en": "I want a big TV. / My father wants a big TV."
+        "romaji": "Watashi wa ookii terebi ga hoshii desu. / Chichi wa ookii terebi o hoshigatte imasu.",
+        "en": "I want a big TV. / My father wants a big TV.",
+        "ur": "مجھے بڑا ٹی وی چاہیے۔ / والد صاحب بڑا ٹی وی لینا چاہتے ہیں۔",
+        "sd": "مون کي وڏو ٽي وي گهرجي. / بابا وڏو ٽي وي چاهي ٿو."
       },
       {
         "jp": "私は海で泳ぎたいです。 / 海で泳ぎたがっています。",
-        "romaji": "",
-        "en": "I want to swim in the sea. / (He/She) wants to swim in the sea."
+        "romaji": "Watashi wa umi de oyogitai desu. / Umi de oyogitagatte imasu.",
+        "en": "I want to swim in the sea. / (He/She) wants to swim in the sea.",
+        "ur": "میں سمندر میں تیرنا چاہتا ہوں۔ / وہ سمندر میں تیرنا چاہتا ہے۔",
+        "sd": "مان سمنڊ ۾ ترڻ چاهيان ٿو. / هو سمنڊ ۾ ترڻ چاهي ٿو."
       }
     ],
     "quiz": {
@@ -5341,17 +5867,21 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Do ~ and go / Go away doing ~",
     "category": "Verb Forms & Aspect",
     "formation": "Verb (て-form) + いく",
-    "explanation": "Indicates doing an action and then moving away, or moving away while continuing an action (e.g., \"The bird flew away\").",
+    "explanation": "Attach いく to a て-form verb when an action moves AWAY from you OR continues changing forward into the future — 鳥が空へ飛んでいきました ('The bird flew away into the sky') and これからだんだん暖かくなっていきます ('From now on it will gradually get warmer').",
     "examples": [
       {
         "jp": "これから、だんだん暖かくなっていきます。",
-        "romaji": "",
-        "en": "It will gradually get warmer from now on."
+        "romaji": "Korekara, dandan atatakaku natte ikimasu.",
+        "en": "It will gradually get warmer from now on.",
+        "ur": "اب سے موسم آہستہ آہستہ گرم ہوتا جائے گا۔",
+        "sd": "هاڻي کان آهستي آهستي گرمي وڌندي ويندي."
       },
       {
         "jp": "鳥が空へ飛んでいきました。",
-        "romaji": "",
-        "en": "The bird flew away into the sky."
+        "romaji": "Tori ga sora e tonde ikimashita.",
+        "en": "The bird flew away into the sky.",
+        "ur": "پرندہ آسمان کی طرف اڑ کر چلا گیا۔",
+        "sd": "پکي آسمان ڏانهن اڏامي ويو."
       }
     ],
     "quiz": {
@@ -5423,27 +5953,35 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Go do ~ and come back",
     "category": "Verb Forms & Aspect",
     "formation": "Verb (て-form) + くる",
-    "explanation": "Indicates stepping out briefly to perform an action and returning to the starting point.",
+    "explanation": "Attach くる to a て-form verb for three everyday meanings: (1) moving TOWARD you (犬が走ってきました 'A dog came running over'), (2) changing UP TO now (だんだん寒くなってきました 'It's gotten colder'), OR (3) going briefly to do something and coming right back (ちょっと買ってくる 'I'll go buy it and be right back').",
     "examples": [
       {
         "jp": "だんだん寒くなってきました。",
-        "romaji": "",
-        "en": "It has gradually gotten colder."
+        "romaji": "Dandan samuku natte kimashita.",
+        "en": "It has gradually gotten colder.",
+        "ur": "آہستہ آہستہ سردی بڑھتی آ رہی ہے۔",
+        "sd": "آهستي آهستي ٿڌ وڌندي آئي آهي."
       },
       {
         "jp": "犬がこちらへ走ってきました。",
-        "romaji": "",
-        "en": "A dog ran toward me."
+        "romaji": "Inu ga kochira e hashitte kimashita.",
+        "en": "A dog ran toward me.",
+        "ur": "ایک کتا میری طرف دوڑتا ہوا آیا۔",
+        "sd": "هڪ ڪتو منهنجي طرف ڊوڙندو آيو."
       },
       {
         "jp": "これからだんだん寒くなっていきます。",
-        "romaji": "",
-        "en": "It will gradually get colder from now on."
+        "romaji": "Korekara dandan samuku natte ikimasu.",
+        "en": "It will gradually get colder from now on.",
+        "ur": "اب سے آگے آہستہ آہستہ سردی بڑھتی جائے گی۔",
+        "sd": "هاڻي کان آهستي آهستي ٿڌ وڌندي ويندي."
       },
       {
         "jp": "犬が公園の方へ走っていきました。",
-        "romaji": "",
-        "en": "The dog ran away toward the park."
+        "romaji": "Inu ga kouen no hou e hashitte ikimashita.",
+        "en": "The dog ran away toward the park.",
+        "ur": "کتا پارک کی طرف دوڑ کر چلا گیا۔",
+        "sd": "ڪتو پارڪ طرف ڊوڙي هليو ويو."
       }
     ],
     "quiz": {
@@ -5515,22 +6053,28 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Just about to ~ / Currently ~ing / Just finished ~ing",
     "category": "Time & Sequence",
     "formation": "Verb (Dictionary form) + ところ\nVerb (て-form + いる) + ところ\nVerb (た-form) + ところ",
-    "explanation": "Pinpoints the exact moment in the timeline of an action: 食べる (about to eat), 食べている (in the middle of eating), 食べた (just finished eating).",
+    "explanation": "Pinpoint the exact timing stage of an action with ところ: Dictionary verb + ところです ('just about to do it'), ている + ところです ('right in the middle of doing it'), and た-form + ところです ('literally just finished seconds ago!'). Even cleaner and stricter on timing than 〜たばかり.",
     "examples": [
       {
         "jp": "今、家を出るところです。",
-        "romaji": "",
-        "en": "I'm about to leave the house."
+        "romaji": "Ima, ie o deru tokoro desu.",
+        "en": "I'm about to leave the house.",
+        "ur": "میں ابھی گھر سے نکلنے ہی والا ہوں۔",
+        "sd": "مان هاڻي گهر مان نڪرڻ ئي وارو آهيان."
       },
       {
         "jp": "今、昼ご飯を食べているところです。",
-        "romaji": "",
-        "en": "I am eating lunch right now."
+        "romaji": "Ima, hirugohan o tabete iru tokoro desu.",
+        "en": "I am eating lunch right now.",
+        "ur": "میں ابھی دوپہر کا کھانا کھا ہی رہا ہوں۔",
+        "sd": "مان هاڻي منجهند جي ماني کائي رهيو آهيان."
       },
       {
         "jp": "エッセイを書き終わったところです。",
-        "romaji": "",
-        "en": "I have just finished writing an essay."
+        "romaji": "Essei o kakiowatta tokoro desu.",
+        "en": "I have just finished writing an essay.",
+        "ur": "میں نے ابھی ابھی مضمون لکھ کر ختم کیا ہے۔",
+        "sd": "مون هاڻي ئي مضمون لکي پورو ڪيو آهي."
       }
     ],
     "quiz": {
@@ -5602,22 +6146,28 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Not easily ~ / Cannot seem to ~ (even though expected)",
     "category": "Comparisons & Degree",
     "formation": "なかなか + Verb (Negative form)",
-    "explanation": "Paired with a negative verb, なかなか expresses that something does not happen easily or quickly despite waiting or trying — conveying frustration or surprise ('The bus won't come', 'I can't seem to memorize kanji').",
+    "explanation": "Put なかなか BEFORE a negative verb to express frustration or surprise that something STILL hasn't happened or won't work easily — バスがなかなか来ません ('The bus just won't come!') or 漢字がなかなか覚えられません ('Kanji just won't stick easily'). Note: with a positive verb, なかなか means 'quite / surprisingly good'!",
     "examples": [
       {
         "jp": "夜、なかなか寝られません。",
-        "romaji": "",
-        "en": "I can't fall asleep easily at night."
+        "romaji": "Yoru, nakanaka neraremasen.",
+        "en": "I can't fall asleep easily at night.",
+        "ur": "رات کو آسانی سے نیند نہیں آتی۔",
+        "sd": "رات جو آسانيءَ سان ننڊ نٿي اچي."
       },
       {
         "jp": "バスがなかなか来ません。",
-        "romaji": "",
-        "en": "The bus still hasn't arrived."
+        "romaji": "Basu ga nakanaka kimasen.",
+        "en": "The bus still hasn't arrived.",
+        "ur": "بس آ کر ہی نہیں دے رہی ہے۔",
+        "sd": "بس اچي ئي نه پئي."
       },
       {
         "jp": "日本語がなかなか上手になりません。",
-        "romaji": "",
-        "en": "I'm not improving at Japanese as quickly as I hoped."
+        "romaji": "Nihongo ga nakanaka jouzu ni narimasen.",
+        "en": "I'm not improving at Japanese as quickly as I hoped.",
+        "ur": "میری جاپانی آسانی سے اچھی نہیں ہو رہی۔",
+        "sd": "منهنجي جاپاني جلدي سٺي نٿي ٿئي."
       }
     ],
     "quiz": {
@@ -5682,17 +6232,21 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Because ~, so ~ (soft, objective cause)",
     "category": "Connectors & Sentence Enders",
     "formation": "Verb (Plain form) + ので\nい-Adjective + ので\nな-Adjective + なので\nNoun + なので",
-    "explanation": "Expresses cause and effect more objectively and politely than から. Often used when making excuses or polite requests.",
+    "explanation": "While から is casual/direct, ので states a calm, objective, softer reason ('because / since') — 今日は休みなので、家でゆっくりします ('Since today is my day off, I'll relax at home'). Always use ので when politely declining invitations or apologizing — and remember to add な after nouns and な-adjectives!",
     "examples": [
       {
         "jp": "今日は休みなので、家でゆっくりします。",
-        "romaji": "",
-        "en": "I will relax at home because today is my day off."
+        "romaji": "Kyou wa yasumi nanode, ie de yukkuri shimasu.",
+        "en": "I will relax at home because today is my day off.",
+        "ur": "چونکہ آج چھٹی ہے، گھر پر آرام کروں گا۔",
+        "sd": "ڇاڪاڻ ته اڄ موڪل آهي، گهر ۾ آرام ڪندس."
       },
       {
         "jp": "平日は入場料が安いので、月曜日に行くことにしました。",
-        "romaji": "",
-        "en": "The entrance fee is cheaper on weekdays, so we decided to visit on Monday."
+        "romaji": "Heijitsu wa nyuujouryou ga yasui node, getsuyoubi ni iku koto ni shimashita.",
+        "en": "The entrance fee is cheaper on weekdays, so we decided to visit on Monday.",
+        "ur": "عام دنوں میں داخلہ فیس کم ہوتی ہے، اس لیے پیر کو جانے کا فیصلہ کیا۔",
+        "sd": "عام ڏينهن ۾ داخلا فيس سستي هوندي آهي، تنهنڪري سومر تي وڃڻ جو فيصلو ڪيو."
       }
     ],
     "quiz": {
@@ -5764,22 +6318,28 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "What / The one who ~ is ... (cleft focus sentence)",
     "category": "Connectors & Sentence Enders",
     "formation": "Verb (Plain form) + のは + Noun / Adjective + です\nい-Adjective + のは + Noun / Adjective + です\nな-Adjective + なのは + Noun / Adjective + です\nNoun + なのは + Noun / Adjective + です",
-    "explanation": "Nominalizes an entire verb/adjective clause with のは as the topic, placing emphasis on the specific answer right before です ('The one who broke it was me', 'Where I want to go is Kyoto', 'Why I study Japanese is for work').",
+    "explanation": "Spotlight one key answer at the end of a sentence using [Plain clause] のは [Focus] です ('The thing that is ~ is X' / 'The one who ~ is Y') — 一番好きなのは、温泉に入ることです ('What I like most is soaking in a hot spring'). Remember to match noun answers or finish verb clauses with こと!",
     "examples": [
       {
         "jp": "日本語を勉強するとき、一番難しいのは漢字です。",
-        "romaji": "",
-        "en": "When studying Japanese, the most difficult thing is kanji."
+        "romaji": "Nihongo o benkyou suru toki, ichiban muzukashii no wa kanji desu.",
+        "en": "When studying Japanese, the most difficult thing is kanji.",
+        "ur": "جاپانی سیکھتے وقت سب سے مشکل چیز کانجی ہے۔",
+        "sd": "جاپاني سکڻ وقت سڀ کان ڏکي شيءِ ڪانجي آهي."
       },
       {
         "jp": "一番好きなのは、温泉に入ることです。",
-        "romaji": "",
-        "en": "What I like most is taking a hot spring bath."
+        "romaji": "Ichiban suki na no wa, onsen ni hairu koto desu.",
+        "en": "What I like most is taking a hot spring bath.",
+        "ur": "مجھے جو چیز سب سے زیادہ پسند ہے وہ گرم چشمے میں نہانا ہے۔",
+        "sd": "مون کي جيڪا شيءِ سڀ کان وڌيڪ پسند آهي اها گرم چشمي ۾ وهنجڻ آهي."
       },
       {
         "jp": "この仕事で特に大切なのは、お客さんの話をよく聞くことです。",
-        "romaji": "",
-        "en": "What is especially important in this job is listening carefully to customers."
+        "romaji": "Kono shigoto de toku ni taisetsu na no wa, okyakusan no hanashi o yoku kiku koto desu.",
+        "en": "What is especially important in this job is listening carefully to customers.",
+        "ur": "اس کام میں خاص طور پر اہم بات گاہکوں کی بات غور سے سننا ہے۔",
+        "sd": "هن ڪم ۾ خاص طور اهم ڳالھ گراهڪن جي ڳالھ غور سان ٻڌڻ آهي."
       }
     ],
     "quiz": {
@@ -5809,6 +6369,27 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
         "kind": "exercise",
         "ur": "ٹیم میں کام کرتے وقت سب سے اہم بات اچھی طرح بات چیت کرنا ہے۔",
         "sd": "ٽيم ۾ ڪم ڪرڻ وقت سڀ کان اهم ڳالهه چڱيءَ طرح رابطي ۾ رهڻ آهي."
+      },
+      {
+        "jp": "日本語を勉強するとき、一番楽しいのは、アニメを見ることです。",
+        "en": "When studying Japanese, the most fun thing is watching anime.",
+        "ur": "جاپانی سیکھتے وقت سب سے مزیدار بات اینیمے دیکھنا ہے۔",
+        "sd": "جاپاني سکڻ وقت سڀ کان مزيدار ڳالھ اينيمي ڏسڻ آهي.",
+        "kind": "homework"
+      },
+      {
+        "jp": "この町で一番有名なのは、古いお寺です。",
+        "en": "The most famous thing in this town is the old temple.",
+        "ur": "اس شہر میں سب سے مشہور چیز پرانا مندر ہے۔",
+        "sd": "هن شهر ۾ سڀ کان مشهور شيءِ پراڻو مندر آهي.",
+        "kind": "homework"
+      },
+      {
+        "jp": "毎日の中で一番大切なのは、健康に気をつけることです。",
+        "en": "The most important thing in daily life is taking care of your health.",
+        "ur": "روزمرہ زندگی میں سب سے اہم بات اپنی صحت کا خیال رکھنا ہے۔",
+        "sd": "روزمره زندگيءَ ۾ سڀ کان اهم ڳالھ پنهنجي صحت جو خيال رکڻ آهي.",
+        "kind": "homework"
       }
     ]
   },
@@ -5823,22 +6404,28 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "If ~ (general/logical condition)",
     "category": "Conditionals",
     "formation": "Verb (ば-form) / Verb (ない-form, remove い + ければ)\nい-Adjective (remove い + ければ / く + なければ)\nな-Adjective + ならば / でなければ\nNoun + ならば / でなければ",
-    "explanation": "Expresses a general condition (\"if condition A is met, B follows\"). Also used for giving advice (〜ばいい) and proverbs.",
+    "explanation": "Use the ば-conditional for general truths, logic, and advice ('If A happens, then B naturally follows'): shift Grp 1 u-row → e-row + ば (起きる → 起きれば, 急ぐ → 急げば); Grp 2 drop る + れば; する → すれば; and swap い-adjective い → ければ (安ければ 'if cheap'). Pairs great with 〜ほど ('the more A, the more B')!",
     "examples": [
       {
         "jp": "早く起きれば、電車に間に合います。",
-        "romaji": "",
-        "en": "If you get up early, you catch the train."
+        "romaji": "Hayaku okireba, densha ni ma ni aimasu.",
+        "en": "If you get up early, you catch the train.",
+        "ur": "اگر جلدی اٹھیں تو ٹرین وقت پر مل جائے گی۔",
+        "sd": "جيڪڏهن جلدي اٿندؤ ته ٽرين وقت تي ملي ويندي."
       },
       {
         "jp": "春になれば、暖かくなります。",
-        "romaji": "",
-        "en": "When spring comes, it gets warmer."
+        "romaji": "Haru ni nareba, atatakaku narimasu.",
+        "en": "When spring comes, it gets warmer.",
+        "ur": "جب بہار آ جائے تو موسم گرم ہو جاتا ہے۔",
+        "sd": "جڏهن بهار ايندو آهي ته موسم گرم ٿي ويندي آهي."
       },
       {
         "jp": "試験に合格したければ、毎日少しずつ復習してください。",
-        "romaji": "",
-        "en": "If you want to pass the exam, please review a little every day."
+        "romaji": "Shiken ni goukaku shitakereba, mainichi sukoshi zutsu fukushuu shite kudasai.",
+        "en": "If you want to pass the exam, please review a little every day.",
+        "ur": "اگر امتحان پاس کرنا چاہتے ہیں تو روزانہ تھوڑا تھوڑا دہرائیں۔",
+        "sd": "جيڪڏهن امتحان پاس ڪرڻ چاهيو ٿا ته روزانو ٿورو ٿورو ورجايو."
       }
     ],
     "quiz": {
@@ -5896,17 +6483,21 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Nothing but ~ / Only ~ / Keep doing ~",
     "category": "Comparisons & Degree",
     "formation": "Noun + ばかり\nVerb (て-form) + ばかりいる",
-    "explanation": "Expresses that something is overly concentrated on one thing or action — often with mild annoyance or surprise: (1) Noun + ばかり ('nothing but meat'), (2) Vて + ばかりいる ('do nothing but play games'), or (3) Number + ばかり ('about/around').",
+    "explanation": "Express 'only / nothing but / always doing one thing' with Noun + ばかり (この町は観光客ばかり 'nothing but tourists') or Verb て-form + ばかりいる (ゲームをしてばかりいます 'does nothing but play games'). Unlike neutral だけ, ばかり often carries a slightly critical or overwhelmed 'too much of one thing!' tone.",
     "examples": [
       {
         "jp": "この町は観光客ばかりです。",
-        "romaji": "",
-        "en": "This town is full of tourists."
+        "romaji": "Kono machi wa kankoukyaku bakari desu.",
+        "en": "This town is full of tourists.",
+        "ur": "اس شہر میں صرف سیاح ہی سیاح ہیں۔",
+        "sd": "هن شهر ۾ رڳو سياح ئي سياح آهن."
       },
       {
         "jp": "最近、弟はアルバイトをサボって、ゲームをしてばかりいます。",
-        "romaji": "",
-        "en": "Recently, my younger brother has been skipping his part-time job and doing nothing but playing games."
+        "romaji": "Saikin, otouto wa arubaito o sabotte, geemu o shite bakari imasu.",
+        "en": "Recently, my younger brother has been skipping his part-time job and doing nothing but playing games.",
+        "ur": "آج کل چھوٹا بھائی پارٹ ٹائم کام چھوڑ کر صرف گیم ہی کھیلتا رہتا ہے۔",
+        "sd": "اڄڪلھ ننڍو ڀاءُ ڪم ڇڏي رڳو گيم ئي کيڏندو رهي ٿو."
       }
     ],
     "quiz": {
@@ -5971,27 +6562,35 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Until (continuous) vs By (deadline)",
     "category": "Time & Sequence",
     "formation": "Time / Action (Dictionary form) + まで\nTime / Action (Dictionary form) + までに",
-    "explanation": "A vital JLPT contrast: まで shows an action or state continues non-stop UNTIL a time ('study until 5:00'), while までに sets a strict DEADLINE by which a one-time action must finish ('submit the report by 5:00').",
+    "explanation": "Never mix these two up: まで means 'UNTIL (an ongoing activity lasts continuously up to that time — 9時まで勉強します)', whereas までに means 'BY (you must finish/submit an action at least once BEFORE the deadline — 金曜日までに提出してください)'. Think: まで = continuous line; までに = finish before the clock strikes!",
     "examples": [
       {
         "jp": "9時まで勉強します。",
-        "romaji": "",
-        "en": "I will study until 9:00."
+        "romaji": "Kuji made benkyou shimasu.",
+        "en": "I will study until 9:00.",
+        "ur": "میں 9 بجے تک پڑھائی کروں گا۔",
+        "sd": "مان 9 وڳي تائين پڙهائي ڪندس."
       },
       {
         "jp": "9時までに宿題をします。",
-        "romaji": "",
-        "en": "I will do my homework by 9:00."
+        "romaji": "Kuji made ni shukudai o shimasu.",
+        "en": "I will do my homework by 9:00.",
+        "ur": "میں 9 بجے تک (پہلے) ہوم ورک کر لوں گا۔",
+        "sd": "مان 9 وڳي تائين هوم ورڪ پورو ڪندس."
       },
       {
         "jp": "図書館は平日は夜8時まで開いています。",
-        "romaji": "",
-        "en": "The library is open until 8:00 p.m. on weekdays."
+        "romaji": "Toshokan wa heijitsu wa yoru hachiji made aite imasu.",
+        "en": "The library is open until 8:00 p.m. on weekdays.",
+        "ur": "لائبریری عام دنوں میں رات 8 بجے تک کھلی رہتی ہے۔",
+        "sd": "لائبريري عام ڏينهن ۾ رات 8 وڳي تائين کليل هوندي آهي."
       },
       {
         "jp": "金曜日までに申込書を提出してください。",
-        "romaji": "",
-        "en": "Please submit the application form by Friday."
+        "romaji": "Kinyoubi made ni moushikomisho o teishutsu shite kudasai.",
+        "en": "Please submit the application form by Friday.",
+        "ur": "براہِ کرم جمعہ تک درخواست فارم جمع کرا دیں۔",
+        "sd": "مهرباني ڪري جمعي تائين درخواست فارم جمع ڪرايو."
       }
     ],
     "quiz": {
@@ -6063,27 +6662,35 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "With ~ still in that state / Leaving ~ as is",
     "category": "Verb Forms & Aspect",
     "formation": "Verb (た-form / ない-form) + まま\nい-Adjective + まま\nな-Adjective + なまま\nNoun + のまま",
-    "explanation": "Describes an action occurring while an unchanged condition persists (often something unexpected or undesirable, like sleeping with glasses on).",
+    "explanation": "Describe doing action B while keeping situation A completely AS IS without changing it — put まま after Verb た-form (テレビをつけたまま 'with the TV left on'), Verb ない-form (鍵をかけないまま 'without locking'), い-Adj, な-Adj + な, or Noun + の. Common everyday mistake-catcher!",
     "examples": [
       {
         "jp": "ドアを開けたまま、寝ました。",
-        "romaji": "",
-        "en": "I slept with the door left open."
+        "romaji": "Doa o aketa mama, nemashita.",
+        "en": "I slept with the door left open.",
+        "ur": "میں دروازہ کھلا چھوڑ کر سو گیا۔",
+        "sd": "مان دروازو کليل ڇڏي سمهي پيس."
       },
       {
         "jp": "テレビをつけたまま、寝てしまいました。",
-        "romaji": "",
-        "en": "I fell asleep with the TV on."
+        "romaji": "Terebi o tsuketa mama, nete shimaimashita.",
+        "en": "I fell asleep with the TV on.",
+        "ur": "میں ٹی وی چلتا چھوڑ کر سو گیا۔",
+        "sd": "مان ٽي وي هلندڙ ڇڏي سمهي پيس."
       },
       {
         "jp": "鍵をかけないまま、出かけてしまいました。",
-        "romaji": "",
-        "en": "I went out without locking the door."
+        "romaji": "Kagi o kakenai mama, dekakete shimaimashita.",
+        "en": "I went out without locking the door.",
+        "ur": "میں تالا لگائے بغیر ہی باہر نکل گیا۔",
+        "sd": "مان تالو لڳائڻ کانسواءِ ئي ٻاهر نڪري ويس."
       },
       {
         "jp": "この町は10年前のままです。",
-        "romaji": "",
-        "en": "This town is still the same as it was 10 years ago."
+        "romaji": "Kono machi wa juunen mae no mama desu.",
+        "en": "This town is still the same as it was 10 years ago.",
+        "ur": "یہ شہر بالکل 10 سال پہلے جیسا ہی ہے۔",
+        "sd": "هي شهر اڃا تائين 10 سال اڳ جهڙو ئي آهي."
       }
     ],
     "quiz": {
@@ -6162,22 +6769,28 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Try to ~ / Make sure to ~",
     "category": "Desire, Intent & Ability",
     "formation": "Verb (Dictionary form) + ようにする\nVerb (ない-form) + ようにする",
-    "explanation": "Expresses making a conscious effort or adopting a habit to achieve or avoid something.",
+    "explanation": "Show a conscious effort or good habit you're building ('try to / make sure to / make an effort not to') by adding ようにする after a Dictionary verb or ない-form — 毎日歩くようにしています ('I try to walk every day') or 忘れないようにします ('I'll make sure not to forget'). Use 〜ています for ongoing daily habits!",
     "examples": [
       {
         "jp": "毎日30分歩くようにしています。",
-        "romaji": "",
-        "en": "I try to walk for 30 minutes every day."
+        "romaji": "Mainichi sanjuppun aruku you ni shite imasu.",
+        "en": "I try to walk for 30 minutes every day.",
+        "ur": "میں روزانہ 30 منٹ پیدل چلنے کی کوشش کرتا ہوں۔",
+        "sd": "مان روزانو 30 منٽ پنڌ هلڻ جي ڪوشش ڪندو آهيان."
       },
       {
         "jp": "寝る前にスマホを使わないようにしています。",
-        "romaji": "",
-        "en": "I try not to use my phone before going to bed."
+        "romaji": "Neru mae ni sumaho o tsukawanai you ni shite imasu.",
+        "en": "I try not to use my phone before going to bed.",
+        "ur": "سونے سے پہلے موبائل استعمال نہ کرنے کا خیال رکھتا ہوں۔",
+        "sd": "سمهڻ کان اڳ موبائل استعمال نه ڪرڻ جو خيال رکان ٿو."
       },
       {
         "jp": "これからは、もっと早く寝るようにします。",
-        "romaji": "",
-        "en": "From now on, I'll try to go to bed earlier."
+        "romaji": "Kore kara wa, motto hayaku neru you ni shimasu.",
+        "en": "From now on, I'll try to go to bed earlier.",
+        "ur": "اب سے میں مزید جلدی سونے کی کوشش کروں گا۔",
+        "sd": "هاڻي کان مان وڌيڪ جلدي سمهڻ جي ڪوشش ڪندس."
       }
     ],
     "quiz": {
@@ -6249,17 +6862,21 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Reach the point where ~ / Come to ~ (gradual change)",
     "category": "Verb Forms & Aspect",
     "formation": "Verb (Dictionary form) + ようになる\nVerb (ない-form) + ようになる",
-    "explanation": "Describes a gradual shift in ability or habit (e.g., couldn’t speak Japanese before, now can).",
+    "explanation": "While 〜ようにする is YOUR conscious effort, 〜ようになる describes a CHANGE that gradually happened over time — 'became able to...', 'started doing...', or with ない-form 'stopped doing...'! E.g. 料理するようになりました ('I've come to cook for myself'). Great for tracking progress with language or habits!",
     "examples": [
       {
         "jp": "日本に来てから、自分で料理するようになりました。",
-        "romaji": "",
-        "en": "I started cooking for myself after coming to Japan."
+        "romaji": "Nihon ni kite kara, jibun de ryouri suru you ni narimashita.",
+        "en": "I started cooking for myself after coming to Japan.",
+        "ur": "جاپان آنے کے بعد میں خود کھانا پکانے لگا ہوں۔",
+        "sd": "جاپان اچڻ کان پوءِ مان پاڻ ماني پچائڻ لڳو آهيان."
       },
       {
         "jp": "引っ越してから、車を利用しないようになりました。",
-        "romaji": "",
-        "en": "After moving, I stopped using a car."
+        "romaji": "Hikkoshite kara, kuruma o riyou shinai you ni narimashita.",
+        "en": "After moving, I stopped using a car.",
+        "ur": "گھر بدلنے کے بعد سے میں گاڑی استعمال نہیں کرتا۔",
+        "sd": "گهر بدلائڻ کان پوءِ مان گاڏي استعمال نٿو ڪريان."
       }
     ],
     "quiz": {
@@ -6331,22 +6948,28 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "I hope ~ / It would be nice if ~",
     "category": "Desire, Intent & Ability",
     "formation": "Verb (Dictionary form) + といい (な / ね / よ)\nVerb (ない-form) + といい (な / ね / よ)",
-    "explanation": "Literally 'if ~ happens, that's good', used to express a warm hope or wish for yourself or others ('I hope it doesn't rain tomorrow', 'I hope you pass the exam'). Often ends with ですね (for others) or なあ (to yourself).",
+    "explanation": "Express a wish, hope, or light suggestion ('I hope... / It would be nice if...') by putting PLAIN form + といい (polite といいですね / といいです): いい部屋が見つかるといいな ('I hope I find a nice room!') or 明日晴れるといいですね ('I hope tomorrow is sunny'). Also works as casual advice: 連絡するといいよ ('You should contact them').",
     "examples": [
       {
         "jp": "早く条件に合う部屋が見つかるといいな。",
-        "romaji": "",
-        "en": "I hope I can find a suitable apartment soon."
+        "romaji": "Hayaku jouken ni au heya ga mitsukaru to ii na.",
+        "en": "I hope I can find a suitable apartment soon.",
+        "ur": "کاش جلد ہی میری شرائط کے مطابق کمرہ مل جائے۔",
+        "sd": "اميد آهي جلد ئي مناسب ڪمرو ملي وڃي."
       },
       {
         "jp": "イベントが中止にならないといいね。",
-        "romaji": "",
-        "en": "I hope the event isn't cancelled."
+        "romaji": "Ibento ga chuushi ni naranai to ii ne.",
+        "en": "I hope the event isn't cancelled.",
+        "ur": "امید ہے ایونٹ منسوخ نہ ہو نا۔",
+        "sd": "اميد آهي پروگرام منسوخ نه ٿئي."
       },
       {
         "jp": "到着する前にホテルに連絡するといいよ。",
-        "romaji": "",
-        "en": "It would be a good idea to contact the hotel before you arrive."
+        "romaji": "Touchaku suru mae ni hoteru ni renraku suru to ii yo.",
+        "en": "It would be a good idea to contact the hotel before you arrive.",
+        "ur": "پہنچنے سے پہلے ہوٹل میں رابطہ کر لینا اچھا رہے گا۔",
+        "sd": "پهچڻ کان اڳ هوٽل سان رابطو ڪري وٺڻ سٺو رهندو."
       }
     ],
     "quiz": {
@@ -6418,22 +7041,28 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "So that ~ (non-volitional / potential goal)",
     "category": "Connectors & Sentence Enders",
     "formation": "Verb (Dictionary form) + ように\nVerb (ない-form) + ように",
-    "explanation": "Unlike ために (which takes volitional verbs with the same subject), ように takes potential verbs, negative verbs (ない), or verbs with different subjects to express \"so that\".",
+    "explanation": "Explain the goal behind an action ('so that A can happen / so that A doesn't happen') using Dictionary Potential/State verb + ように or ない-form + ように — 忘れないように、メモしました ('I took a memo so that I wouldn't forget') and 聞こえるように、大きい声で話します ('speak louder so everyone can hear'). Contrast with ために: ように pairs with abilities and negatives!",
     "examples": [
       {
         "jp": "将来、日本の会社で働けるように、ビジネス日本語を勉強しています。",
-        "romaji": "",
-        "en": "I'm studying business Japanese so that I can work at a Japanese company in the future."
+        "romaji": "Shourai, Nihon no kaisha de hatarakeru you ni, bijinesu Nihongo o benkyou shite imasu.",
+        "en": "I'm studying business Japanese so that I can work at a Japanese company in the future.",
+        "ur": "تاکہ مستقبل میں جاپانی کمپنی میں کام کر سکوں، بزنس جاپانی سیکھ رہا ہوں۔",
+        "sd": "ته جيئن مستقبل ۾ جاپاني ڪمپنيءَ ۾ ڪم ڪري سگهان، بزنس جاپاني سکي رهيو آهيان."
       },
       {
         "jp": "大切な約束を忘れないように、スマホに予定を登録しました。",
-        "romaji": "",
-        "en": "I added the appointment to my smartphone so that I wouldn't forget."
+        "romaji": "Taisetsu na yakusoku o wasurenai you ni, sumaho ni yotei o touroku shimashita.",
+        "en": "I added the appointment to my smartphone so that I wouldn't forget.",
+        "ur": "تاکہ اہم وعدہ بھول نہ جاؤں، فون میں شیڈول محفوظ کر لیا۔",
+        "sd": "ته جيئن اهم واعدو نه وسري، فون ۾ شيڊول محفوظ ڪيو."
       },
       {
         "jp": "後ろの席の人にも聞こえるように、もう少し大きな声で説明してください。",
-        "romaji": "",
-        "en": "Please explain a little louder so that the people sitting in the back can hear you too."
+        "romaji": "Ushiro no seki no hito ni mo kikoeru you ni, mou sukoshi ookina koe de setsumei shite kudasai.",
+        "en": "Please explain a little louder so that the people sitting in the back can hear you too.",
+        "ur": "تاکہ پچھلی نشست والوں کو بھی سنائی دے، تھوڑی اونچی آواز میں سمجھائیے۔",
+        "sd": "ته جيئن پٺئين سيٽ وارن کي به ٻڌجي، مهرباني ڪري ٿورو وڏي آواز سان سمجهايو."
       }
     ],
     "quiz": {
@@ -6505,17 +7134,21 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Be forced to do ~ (unwillingly)",
     "category": "Voice (Passive & Causative)",
     "formation": "Group 1: u-sound → a-sound + せられる (or される)\nGroup 2: Remove る + させられる\nGroup 3: する → させられる / 来る → こさせられる",
-    "explanation": "Combines causative + passive to express being made to do something against one’s will. Group 1 verbs (except す-ending) frequently contract to 〜される (e.g., 書かされる).",
+    "explanation": "Combine Causative + Passive (させる + られる → させられる) to say you were FORCED or pressured into doing something you didn't want to do — 野菜を食べさせられました ('I was made to eat vegetables') or 発表させられました ('I was forced to give a presentation'). Group 1 verbs often shorten cleanly (書く → 書かされる, 飲む → 飲まされる), except す verbs (話す → 話させられる)!",
     "examples": [
       {
         "jp": "先生に難しい漢字の意味を調べさせられました。",
-        "romaji": "",
-        "en": "I was made to look up the meanings of difficult kanji by my teacher."
+        "romaji": "Sensei ni muzukashii kanji no imi o shirabesaseraremashita.",
+        "en": "I was made to look up the meanings of difficult kanji by my teacher.",
+        "ur": "استاد نے مجھ سے مشکل کانجی کے معنی ڈھونڈوائے۔",
+        "sd": "استاد مون کان ڏکي ڪانجيءَ جا معنيٰ ڳولايا."
       },
       {
         "jp": "会議でみんなの前で発表させられました。",
-        "romaji": "",
-        "en": "I was made to give a presentation in front of everyone at the meeting."
+        "romaji": "Kaigi de minna no mae de happyou saseraremashita.",
+        "en": "I was made to give a presentation in front of everyone at the meeting.",
+        "ur": "میٹنگ میں سب کے سامنے مجھے پریزنٹیشن دینی پڑی۔",
+        "sd": "ميٽنگ ۾ سڀني اڳيان مون کان پريزنٽيشن ڏياري وئي."
       }
     ],
     "quiz": {
@@ -6587,32 +7220,42 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Whenever ~ / If ~ (inevitable result)",
     "category": "Conditionals",
     "formation": "Verb (Dictionary form) + と\nVerb (ない-form) + と\nい-Adjective + と\nな-Adjective + だと\nNoun + だと",
-    "explanation": "Used for natural laws, machine operations, and directions where B inevitably follows A.",
+    "explanation": "Put と right after a dictionary or ない-form verb to describe an UNSTOPPABLE, automatic cause-and-effect ('whenever A happens, B inevitably follows') — ideal for machines, nature, habits, and map directions: このボタンを押すと、明るくなります ('Press this button and it gets bright'). Never put requests, commands, or wishes after と!",
     "examples": [
       {
         "jp": "このボタンを押すと、画面が明るくなります。",
-        "romaji": "",
-        "en": "When you press this button, the screen gets brighter."
+        "romaji": "Kono botan o osu to, gamen ga akaruku narimasu.",
+        "en": "When you press this button, the screen gets brighter.",
+        "ur": "یہ بٹن دبانے پر اسکرین روشن ہو جاتی ہے۔",
+        "sd": "هي بٽڻ دٻائڻ سان اسڪرين روشن ٿي وڃي ٿي."
       },
       {
         "jp": "締め切りまでに書類を提出しないと、申し込めません。",
-        "romaji": "",
-        "en": "If you don't submit the documents by the deadline, you won't be able to apply."
+        "romaji": "Shimekiri made ni shorui o teishutsu shinai to, moushikomemasen.",
+        "en": "If you don't submit the documents by the deadline, you won't be able to apply.",
+        "ur": "آخری تاریخ تک کاغذات جمع نہ کرائیں تو درخواست نہیں دی جا سکتی۔",
+        "sd": "آخري تاريخ تائين ڪاغذ جمع نه ڪرايا ته درخواست نه ڏئي سگهبي."
       },
       {
         "jp": "緊張すると、つい早口になってしまいます。",
-        "romaji": "",
-        "en": "When I get nervous, I tend to speak too fast."
+        "romaji": "Kinchou suru to, tsui hayakuchi ni natte shimaimasu.",
+        "en": "When I get nervous, I tend to speak too fast.",
+        "ur": "گھبراہٹ ہو تو بے اختیار جلدی جلدی بولنے لگتا ہوں۔",
+        "sd": "گھٻراهٽ ٿيندي آهي ته تڪڙو ڳالهائڻ لڳندو آهيان."
       },
       {
         "jp": "引き出しを開けると、古い写真が見つかりました。",
-        "romaji": "",
-        "en": "When I opened the drawer, I found an old photograph."
+        "romaji": "Hikidashi o akeru to, furui shashin ga mitsukarimashita.",
+        "en": "When I opened the drawer, I found an old photograph.",
+        "ur": "دراز کھولی تو ایک پرانی تصویر ملی۔",
+        "sd": "دراز کولي ته هڪ پراڻي تصوير لڀي."
       },
       {
         "jp": "予定を確認すると、会議の時間が変わっていました。",
-        "romaji": "",
-        "en": "When I checked the schedule, I realized that the meeting time had changed."
+        "romaji": "Yotei o kakunin suru to, kaigi no jikan ga kawatte imashita.",
+        "en": "When I checked the schedule, I realized that the meeting time had changed.",
+        "ur": "شیڈول چیک کیا تو پتا چلا کہ میٹنگ کا وقت بدل گیا تھا۔",
+        "sd": "شيڊول چيڪ ڪيو ته خبر پئي ته ميٽنگ جو وقت تبديل ٿي ويو هو."
       }
     ],
     "quiz": {
@@ -6684,27 +7327,35 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Do ~ for someone / Do ~ for me / Have someone do ~",
     "category": "Giving & Receiving",
     "formation": "Verb (て-form) + あげる\nVerb (て-form) + もらう\nVerb (て-form) + くれる",
-    "explanation": "Expresses favors and actions done for others: 〜てあげる (I do for others), 〜てくれる (someone does for me), 〜てもらう (I receive the favor of someone doing ~).",
+    "explanation": "Show WHO is doing a favor for WHOM by attaching these three helpers to a て-form verb: 〜てあげる ('I do it FOR someone else'), 〜てくれる ('someone kindly does it FOR ME / my group'), and 〜てもらう ('I have/ask someone to do it FOR ME'). Master who is giving vs receiving and these 3 become effortless!",
     "examples": [
       {
         "jp": "妹が風邪をひいたので、代わりに買い物に行ってあげました。",
-        "romaji": "",
-        "en": "My younger sister caught a cold, so I went shopping for her."
+        "romaji": "Imouto ga kaze o hiita node, kawari ni kaimono ni itte agemashita.",
+        "en": "My younger sister caught a cold, so I went shopping for her.",
+        "ur": "چھوٹی بہن کو زکام ہو گیا تھا، اس لیے اس کی جگہ میں خریداری کر آیا۔",
+        "sd": "ننڍي ڀيڻ کي زڪام ٿي پيو هو، تنهنڪري سندس بدران مان خريداري ڪري آيس."
       },
       {
         "jp": "日本人の友達に説明書を翻訳してもらいました。",
-        "romaji": "",
-        "en": "I had a Japanese friend translate the instructions for me."
+        "romaji": "Nihonjin no tomodachi ni setsumeisho o honyaku shite moraimashita.",
+        "en": "I had a Japanese friend translate the instructions for me.",
+        "ur": "میں نے جاپانی دوست سے ہدایت نامہ کا ترجمہ کروایا۔",
+        "sd": "مون جاپاني دوست کان هدايت نامي جو ترجمو ڪرايو."
       },
       {
         "jp": "友達が空港まで送ってくれました。",
-        "romaji": "",
-        "en": "My friend drove me to the airport."
+        "romaji": "Tomodachi ga kuukou made okutte kuremashita.",
+        "en": "My friend drove me to the airport.",
+        "ur": "میرے دوست نے مجھے ایئرپورٹ تک چھوڑ دیا۔",
+        "sd": "منهنجي دوست مون کي ايئرپورٽ تائين ڇڏيو."
       },
       {
         "jp": "弟のパソコンを直してあげました。",
-        "romaji": "",
-        "en": "I fixed the computer for my younger brother."
+        "romaji": "Otouto no pasokon o naoshite agemashita.",
+        "en": "I fixed the computer for my younger brother.",
+        "ur": "میں نے چھوٹے بھائی کا کمپیوٹر ٹھیک کر دیا۔",
+        "sd": "مون ننڍي ڀاءُ جو ڪمپيوٽر ٺاهي ڏنو."
       }
     ],
     "quiz": {
@@ -6783,22 +7434,28 @@ export const N4_GRAMMAR_RULES: RawGrammarRule[] = [
     "meaning": "Humble action (lowering oneself to show respect)",
     "category": "Honorific & Humble",
     "formation": "お + Verb (ます-stem) + します\nご + Noun + します",
-    "explanation": "Humble (Kenjougo) pattern used when the speaker does something for a superior, teacher, or customer.",
+    "explanation": "Wrap your own action in お + Verb ます-stem + します (or ご + Sino-Japanese noun + します, e.g. ご連絡します 'I will contact you') to speak HUMBLY to a customer, teacher, or boss when doing something FOR them — お調べします ('I will check it for you') or お届けします ('I will deliver it to you'). Only ever use this for your OWN actions toward someone respected!",
     "examples": [
       {
         "jp": "電車の時刻表をお調べします。",
-        "romaji": "",
-        "en": "I'll check the train schedule for you."
+        "romaji": "Densha no jikokuhyou o oshirabe shimasu.",
+        "en": "I'll check the train schedule for you.",
+        "ur": "میں آپ کے لیے ٹرین کا ٹائم ٹیبل چیک کر دیتا ہوں۔",
+        "sd": "مان توهان لاءِ ٽرين جو ٽائيم ٽيبل چيڪ ڪري ڏيان ٿو."
       },
       {
         "jp": "明日、会社まで書類をお届けします。",
-        "romaji": "",
-        "en": "I'll deliver the documents to your office tomorrow."
+        "romaji": "Ashita, kaisha made shorui o otodoke shimasu.",
+        "en": "I'll deliver the documents to your office tomorrow.",
+        "ur": "کل میں آپ کے دفتر تک کاغذات پہنچا دوں گا۔",
+        "sd": "سڀاڻي مان توهان جي آفيس تائين ڪاغذ پهچائي ڏيندس."
       },
       {
         "jp": "準備が終わったら、ご連絡します。",
-        "romaji": "",
-        "en": "I'll contact you when the preparations are finished."
+        "romaji": "Junbi ga owattara, gorenraku shimasu.",
+        "en": "I'll contact you when the preparations are finished.",
+        "ur": "تیاری مکمل ہونے پر میں آپ سے رابطہ کروں گا۔",
+        "sd": "تياري مڪمل ٿيڻ تي مان توهان سان رابطو ڪندس."
       }
     ],
     "quiz": {

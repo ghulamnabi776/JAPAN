@@ -17,6 +17,7 @@ export interface OnlineLookupResult {
   pos?: string;
   baseWord?: string;
   fromCache: boolean;
+  provider?: "Jotoba" | "Wiktionary" | "Translate";
 }
 
 interface JotobaWordResponse {
@@ -42,8 +43,88 @@ interface JotobaWordResponse {
   }>;
 }
 
+interface WiktionaryDefinitionItem {
+  partOfSpeech?: string;
+  language?: string;
+  definitions?: Array<{
+    definition?: string;
+  }>;
+}
+
+type WiktionaryRestResponse = Record<string, WiktionaryDefinitionItem[]>;
+
 const inFlightLookups = new Map<string, Promise<OnlineLookupResult | null>>();
 const failedLookupCooldown = new Map<string, number>();
+
+const JP_CHAR_RE = /[\u3040-\u309f\u30a0-\u30ff\u3400-\u4dbf\u4e00-\u9faf\u3005]/;
+const KANJI_CHAR_RE = /[\u4e00-\u9faf\u3400-\u4dbf]/;
+const VALID_QUERY_CHAR_RE = /[a-zA-Z0-9\u3040-\u309f\u30a0-\u30ff\u3400-\u4dbf\u4e00-\u9faf\u3005]/;
+
+export function sanitizeLookupQuery(raw: string): string {
+  return String(raw || "")
+    .replace(/\[[^\]]+\]/g, "")
+    .replace(
+      /^[\s\u3000-\u3004\u3006-\u303F「」『』（）()【】［］\[\]、。！？・：；,.!?;:"'~〜※+\-＝=/\\￥$%#@&*]+|[\s\u3000-\u3004\u3006-\u303F「」『』（）()【】［］\[\]、。！？・：；,.!?;:"'~〜※+\-＝=/\\￥$%#@&*]+$/g,
+      ""
+    )
+    .trim();
+}
+
+function buildJapaneseDeinflectCandidates(word: string): string[] {
+  if (!JP_CHAR_RE.test(word)) return [];
+  const candidates: string[] = [];
+  const add = (w: string) => {
+    const clean = w.trim();
+    if (clean && clean !== word && !candidates.includes(clean)) {
+      candidates.push(clean);
+    }
+  };
+
+  const politeStrips: Array<[RegExp, string[]]> = [
+    [/(?:て|で)(?:いません|いました|います|いた|いる|ください|下さい|みる|みます|みた|しまう|しまいます|しまった|おく|おきます|おいた|くる|きます|きた)$/, ["る", ""]],
+    [/ませんでした$/, ["る", ""]],
+    [/ました$/, ["る", ""]],
+    [/ません$/, ["る", ""]],
+    [/ます$/, ["る", ""]],
+    [/ましたか$/, ["る", ""]],
+    [/ませんか$/, ["る", ""]],
+    [/ましょうか?$/, ["る", ""]],
+    [/なかった$/, ["る", "ない", "い"]],
+    [/なくて$/, ["る", "ない", "い"]],
+    [/ない$/, ["る", ""]],
+    [/かった$/, ["い"]],
+    [/くて$/, ["い"]],
+    [/くなる$/, ["い"]],
+    [/く$/, ["い"]],
+    [/たら$/, ["る", ""]],
+    [/だら$/, ["る", "む", "ぶ", "ぬ"]],
+    [/て$/, ["る", ""]],
+    [/た$/, ["る", ""]],
+    [/られる$/, ["る"]],
+    [/れる$/, ["る"]],
+  ];
+
+  for (const [regex, replacements] of politeStrips) {
+    if (regex.test(word)) {
+      const stem = word.replace(regex, "");
+      if (stem.length >= 1) {
+        for (const rep of replacements) {
+          const next = `${stem}${rep}`;
+          if (next.length >= 2 || KANJI_CHAR_RE.test(next)) {
+            add(next);
+          }
+        }
+      }
+    }
+  }
+
+  // Strip polite お / ご prefix if long enough
+  if (/^[おご]/.test(word) && word.length >= 3) {
+    add(word.slice(1));
+  }
+
+  return candidates.slice(0, 4);
+}
 
 function mapJotobaJlpt(lvl?: number | null): DokkaiKanjiInfo["jlpt"] {
   if (lvl === 5) return "N5";
@@ -77,6 +158,19 @@ function mapJotobaPos(posList?: unknown[]): string | undefined {
   return undefined;
 }
 
+function stripHtmlTags(html: string): string {
+  return String(html || "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&nbsp;/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function buildEntryFromCached(cached: CachedOnlineWord): PassageDictEntry {
   return {
     word: cached.word,
@@ -93,50 +187,398 @@ function buildEntryFromCached(cached: CachedOnlineWord): PassageDictEntry {
 async function fetchJsonWithTimeout<T>(
   url: string,
   init: RequestInit,
-  timeoutMs = 7500
+  timeoutMs = 5000
 ): Promise<T | null> {
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  if (typeof fetch === "undefined") return null;
+  const controller =
+    typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer =
+    controller && typeof window !== "undefined"
+      ? window.setTimeout(() => controller.abort(), timeoutMs)
+      : null;
   try {
-    const res = await fetch(url, { ...init, signal: controller.signal });
+    const res = await fetch(url, {
+      ...init,
+      signal: controller?.signal,
+    });
     if (!res.ok) return null;
     return (await res.json()) as T;
   } catch {
     return null;
   } finally {
-    window.clearTimeout(timer);
+    if (timer !== null && typeof window !== "undefined") {
+      window.clearTimeout(timer);
+    }
   }
 }
 
-async function translateEnglishGloss(
+async function googleTranslateText(
   text: string,
+  sourceLang: "ja" | "en" | "auto",
+  targetLang: "en" | "ur" | "sd",
+  timeoutMs = 3500
+): Promise<{
+  translated?: string;
+  romaji?: string;
+  dictGlosses?: string[];
+}> {
+  const clean = String(text || "").trim().slice(0, 140);
+  if (!clean) return {};
+  const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(
+    sourceLang
+  )}&tl=${encodeURIComponent(targetLang)}&dt=t&dt=rm&dt=bd&q=${encodeURIComponent(
+    clean
+  )}`;
+
+  const data = await fetchJsonWithTimeout<unknown[]>(
+    url,
+    { method: "GET" },
+    timeoutMs
+  );
+  if (!Array.isArray(data)) return {};
+
+  let translated = "";
+  let romaji = "";
+  const sentences = data[0];
+  if (Array.isArray(sentences)) {
+    const parts: string[] = [];
+    for (const seg of sentences) {
+      if (!Array.isArray(seg)) continue;
+      if (typeof seg[0] === "string" && seg[0].trim()) {
+        parts.push(seg[0].trim());
+      }
+      if (!romaji && typeof seg[3] === "string" && seg[3].trim()) {
+        romaji = seg[3].trim();
+      } else if (!romaji && typeof seg[2] === "string" && seg[2].trim()) {
+        romaji = seg[2].trim();
+      }
+    }
+    translated = parts.join(" ").trim();
+  }
+
+  const dictGlosses: string[] = [];
+  const bd = data[1];
+  if (Array.isArray(bd)) {
+    for (const group of bd) {
+      if (!Array.isArray(group)) continue;
+      const terms = group[1];
+      if (Array.isArray(terms)) {
+        for (const t of terms) {
+          if (typeof t === "string" && t.trim() && !dictGlosses.includes(t.trim())) {
+            dictGlosses.push(t.trim());
+            if (dictGlosses.length >= 3) break;
+          }
+        }
+      }
+      if (dictGlosses.length >= 3) break;
+    }
+  }
+
+  return {
+    translated: translated || undefined,
+    romaji: romaji || undefined,
+    dictGlosses: dictGlosses.length ? dictGlosses : undefined,
+  };
+}
+
+async function translateToUrduOrSindhi(
+  englishGloss: string,
+  japaneseSource: string | undefined,
   targetLang: "ur" | "sd"
 ): Promise<string | undefined> {
-  const clean = String(text || "")
+  const cleanEn = String(englishGloss || "")
     .split(";")[0]
     .trim()
     .slice(0, 90);
-  if (!clean) return undefined;
+  const cleanJp =
+    japaneseSource && JP_CHAR_RE.test(japaneseSource)
+      ? japaneseSource.trim().slice(0, 60)
+      : "";
 
+  // 1. Try Google Translate first (fast, globally reachable, handles Sindhi + Urdu well)
+  const gtSource = cleanJp || cleanEn;
+  const gtLang: "ja" | "en" = cleanJp ? "ja" : "en";
+  if (gtSource) {
+    const gt = await googleTranslateText(gtSource, gtLang, targetLang, 3500);
+    if (
+      gt.translated &&
+      gt.translated.toLowerCase() !== gtSource.toLowerCase()
+    ) {
+      return gt.translated;
+    }
+  }
+
+  // 2. Fallback to MyMemory using clean English gloss
+  if (!cleanEn) return undefined;
   const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(
-    clean
+    cleanEn
   )}&langpair=${encodeURIComponent(`en|${targetLang}`)}`;
 
   const data = await fetchJsonWithTimeout<{
     responseStatus?: number;
     responseData?: { translatedText?: string };
-  }>(url, { method: "GET" }, 5000);
+  }>(url, { method: "GET" }, 3500);
 
   if (!data || data.responseStatus !== 200) return undefined;
   const translated = String(data.responseData?.translatedText || "").trim();
   if (
     !translated ||
     /MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(translated) ||
-    translated.toLowerCase() === clean.toLowerCase()
+    translated.toLowerCase() === cleanEn.toLowerCase()
   ) {
     return undefined;
   }
   return translated;
+}
+
+function normalizeJpForMatch(text: string): string {
+  return String(text || "")
+    .normalize("NFKC")
+    .trim()
+    .replace(/[\u30a1-\u30f6]/g, (ch) =>
+      String.fromCharCode(ch.charCodeAt(0) - 0x60)
+    )
+    .toLowerCase();
+}
+
+async function lookupViaJotoba(
+  query: string
+): Promise<{
+  entryWord: string;
+  baseWord?: string;
+  reading: string;
+  romaji: string;
+  meaning: string;
+  pos?: string;
+  kanjiList?: DokkaiKanjiInfo[];
+} | null> {
+  const data = await fetchJsonWithTimeout<JotobaWordResponse>(
+    "https://jotoba.de/api/search/words",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query, language: "English" }),
+    },
+    5000
+  );
+
+  const words = data?.words;
+  if (!words || !words.length) return null;
+
+  const isAsciiQuery = !JP_CHAR_RE.test(query);
+  const normQuery = normalizeJpForMatch(query);
+  const exactJpMatch = words.find((w) => {
+    const k = normalizeJpForMatch(w.reading?.kanji || "");
+    const r = normalizeJpForMatch(w.reading?.kana || "");
+    return (k && k === normQuery) || (r && r === normQuery);
+  });
+
+  if (!isAsciiQuery && !exactJpMatch) {
+    return null;
+  }
+
+  const best =
+    exactJpMatch ||
+    words.find((w) => w.common) ||
+    words[0];
+
+  const bestBaseWord = (
+    best.reading?.kanji ||
+    best.reading?.kana ||
+    query
+  ).trim();
+  const reading = (best.reading?.kana || bestBaseWord).trim();
+  const romaji = kanaToRomaji(reading);
+
+  const glosses: string[] = [];
+  const englishSenses = (best.senses || []).filter(
+    (s) => !s.language || /^english$/i.test(s.language)
+  );
+  const candidateSenses =
+    englishSenses.length > 0 ? englishSenses : best.senses || [];
+
+  for (const sense of candidateSenses) {
+    for (const g of sense.glosses || []) {
+      if (g && !glosses.includes(g)) glosses.push(g);
+      if (glosses.length >= 3) break;
+    }
+    if (glosses.length >= 3) break;
+  }
+
+  const meaning = glosses.join("; ").trim();
+  if (!meaning) return null;
+
+  const pos = mapJotobaPos(candidateSenses[0]?.pos);
+  const entryWord = isAsciiQuery && JP_CHAR_RE.test(bestBaseWord)
+    ? bestBaseWord
+    : query;
+
+  const targetKanjiSet = new Set(
+    Array.from(`${entryWord}${bestBaseWord}`).filter((ch) =>
+      KANJI_CHAR_RE.test(ch)
+    )
+  );
+
+  let kanjiList: DokkaiKanjiInfo[] | undefined;
+  if (Array.isArray(data?.kanji) && targetKanjiSet.size > 0) {
+    kanjiList = data.kanji
+      .filter((k) => targetKanjiSet.has(k.literal))
+      .map((k) => ({
+        kanji: k.literal,
+        jlpt: mapJotobaJlpt(k.jlpt),
+        onyomi: (k.onyomi || []).join(", ") || "—",
+        kunyomi: (k.kunyomi || []).join(", ") || "—",
+        englishMeaning: (k.meanings || []).slice(0, 3).join(", ") || "—",
+        urduMeaning: "",
+        sindhiMeaning: "",
+        wordCount: 0,
+      }));
+  }
+
+  return {
+    entryWord,
+    baseWord: bestBaseWord !== entryWord ? bestBaseWord : undefined,
+    reading,
+    romaji,
+    meaning,
+    pos,
+    kanjiList,
+  };
+}
+
+async function lookupViaWiktionary(
+  query: string,
+  fallbackReading?: string
+): Promise<{
+  entryWord: string;
+  baseWord?: string;
+  reading: string;
+  romaji: string;
+  meaning: string;
+  pos?: string;
+} | null> {
+  if (!JP_CHAR_RE.test(query)) return null;
+  const data = await fetchJsonWithTimeout<WiktionaryRestResponse>(
+    `https://en.wiktionary.org/api/rest_v1/page/definition/${encodeURIComponent(
+      query
+    )}`,
+    { method: "GET" },
+    4500
+  );
+  const jaSections = data?.ja;
+  if (!Array.isArray(jaSections) || !jaSections.length) return null;
+
+  const glosses: string[] = [];
+  let pos: string | undefined;
+  for (const sec of jaSections) {
+    if (!pos && sec.partOfSpeech) {
+      pos = sec.partOfSpeech;
+    }
+    for (const def of sec.definitions || []) {
+      const cleaned = stripHtmlTags(def.definition || "");
+      if (cleaned && !glosses.includes(cleaned)) {
+        glosses.push(cleaned);
+        if (glosses.length >= 2) break;
+      }
+    }
+    if (glosses.length >= 2) break;
+  }
+
+  const meaning = glosses.join("; ").trim();
+  if (!meaning) return null;
+
+  const reading = (fallbackReading || query).trim();
+  return {
+    entryWord: query,
+    reading,
+    romaji: kanaToRomaji(reading),
+    meaning,
+    pos,
+  };
+}
+
+async function lookupViaGoogleTranslate(
+  query: string,
+  fallbackReading?: string
+): Promise<{
+  entryWord: string;
+  baseWord?: string;
+  reading: string;
+  romaji: string;
+  meaning: string;
+  pos?: string;
+} | null> {
+  const isJp = JP_CHAR_RE.test(query);
+  if (isJp) {
+    const gt = await googleTranslateText(query, "ja", "en", 4500);
+    const glossParts: string[] = [];
+    if (
+      gt.translated &&
+      gt.translated.toLowerCase() !== query.toLowerCase() &&
+      !JP_CHAR_RE.test(gt.translated)
+    ) {
+      glossParts.push(gt.translated);
+    }
+    for (const alt of gt.dictGlosses || []) {
+      if (
+        !glossParts.some((g) => g.toLowerCase() === alt.toLowerCase()) &&
+        !JP_CHAR_RE.test(alt)
+      ) {
+        glossParts.push(alt);
+      }
+      if (glossParts.length >= 3) break;
+    }
+    const meaning = glossParts.join("; ").trim();
+    if (!meaning) return null;
+
+    const reading = (fallbackReading || query).trim();
+    const romaji =
+      fallbackReading && fallbackReading !== query
+        ? kanaToRomaji(fallbackReading)
+        : gt.romaji
+        ? gt.romaji.toLowerCase()
+        : kanaToRomaji(reading);
+
+    return {
+      entryWord: query,
+      reading,
+      romaji,
+      meaning,
+    };
+  }
+
+  // English -> Japanese lookup via Google Translate if dictionary providers missed
+  const gtJa = await fetchJsonWithTimeout<unknown[]>(
+    `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ja&dt=t&dt=rm&dt=bd&q=${encodeURIComponent(
+      query
+    )}`,
+    { method: "GET" },
+    4500
+  );
+  if (!Array.isArray(gtJa)) return null;
+  const sentences = gtJa[0];
+  let jpWord = "";
+  let romaji = "";
+  if (Array.isArray(sentences)) {
+    for (const seg of sentences) {
+      if (!Array.isArray(seg)) continue;
+      if (!jpWord && typeof seg[0] === "string" && JP_CHAR_RE.test(seg[0])) {
+        jpWord = seg[0].trim();
+      }
+      if (!romaji && typeof seg[3] === "string" && seg[3].trim()) {
+        romaji = seg[3].trim().toLowerCase();
+      }
+    }
+  }
+  if (!jpWord) return null;
+
+  return {
+    entryWord: jpWord,
+    baseWord: jpWord,
+    reading: jpWord,
+    romaji: romaji || kanaToRomaji(jpWord),
+    meaning: query,
+  };
 }
 
 export async function lookupWordOnline(
@@ -145,12 +587,18 @@ export async function lookupWordOnline(
     includeUrdu?: boolean;
     includeSindhi?: boolean;
     forceRetry?: boolean;
+    fallbackReading?: string;
   } = {}
 ): Promise<OnlineLookupResult | null> {
-  const clean = String(queryWord || "").trim();
-  if (!clean) return null;
+  const clean = sanitizeLookupQuery(queryWord);
+  if (!clean || !VALID_QUERY_CHAR_RE.test(clean)) return null;
 
-  const cached = readCachedOnlineWord(clean);
+  const isAsciiQuery = !JP_CHAR_RE.test(clean);
+  const cacheLookupKey = isAsciiQuery ? clean.toLowerCase() : clean;
+  const cached =
+    readCachedOnlineWord(clean) ||
+    (cacheLookupKey !== clean ? readCachedOnlineWord(cacheLookupKey) : null);
+
   if (cached && cached.meaning) {
     const needsUr = Boolean(opts.includeUrdu && !cached.urduMeaning);
     const needsSd = Boolean(opts.includeSindhi && !cached.sindhiMeaning);
@@ -162,10 +610,15 @@ export async function lookupWordOnline(
         fromCache: true,
       };
     }
-    // Enrich existing cached entry with Urdu/Sindhi if missing
+
+    const jpSource = JP_CHAR_RE.test(cached.word) ? cached.word : cached.baseWord;
     const [ur, sd] = await Promise.all([
-      needsUr ? translateEnglishGloss(cached.meaning, "ur") : Promise.resolve(cached.urduMeaning),
-      needsSd ? translateEnglishGloss(cached.meaning, "sd") : Promise.resolve(cached.sindhiMeaning),
+      needsUr
+        ? translateToUrduOrSindhi(cached.meaning, jpSource, "ur")
+        : Promise.resolve(cached.urduMeaning),
+      needsSd
+        ? translateToUrduOrSindhi(cached.meaning, jpSource, "sd")
+        : Promise.resolve(cached.sindhiMeaning),
     ]);
     if (ur || sd) {
       const updated: CachedOnlineWord = {
@@ -174,7 +627,7 @@ export async function lookupWordOnline(
         sindhiMeaning: sd || cached.sindhiMeaning,
         cachedAt: Date.now(),
       };
-      writeCachedOnlineWords([{ key: clean, value: updated }]);
+      writeCachedOnlineWords([{ key: cacheLookupKey, value: updated }]);
       return {
         entry: buildEntryFromCached(updated),
         pos: updated.pos,
@@ -190,125 +643,147 @@ export async function lookupWordOnline(
     };
   }
 
-  if (!opts.forceRetry) {
-    const lastFailedAt = failedLookupCooldown.get(clean) || 0;
-    if (Date.now() - lastFailedAt < 15_000) return null;
+  if (opts.forceRetry) {
+    failedLookupCooldown.delete(cacheLookupKey);
+  } else {
+    const lastFailedAt = failedLookupCooldown.get(cacheLookupKey) || 0;
+    if (Date.now() - lastFailedAt < 2500) return null;
   }
 
-  const inflight = inFlightLookups.get(clean);
+  const inflight = inFlightLookups.get(cacheLookupKey);
   if (inflight) return inflight;
 
   const task = (async (): Promise<OnlineLookupResult | null> => {
-    const data = await fetchJsonWithTimeout<JotobaWordResponse>(
-      "https://jotoba.de/api/search/words",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: clean, language: "English" }),
-      },
-      7500
-    );
+    const deinflected = buildJapaneseDeinflectCandidates(clean);
+    const fallbackReading = opts.fallbackReading
+      ? sanitizeLookupQuery(opts.fallbackReading)
+      : undefined;
 
-    const words = data?.words;
-    if (!words || !words.length) {
-      failedLookupCooldown.set(clean, Date.now());
-      return null;
-    }
+    let provider: OnlineLookupResult["provider"] = "Jotoba";
+    let hit: {
+      entryWord: string;
+      baseWord?: string;
+      reading: string;
+      romaji: string;
+      meaning: string;
+      pos?: string;
+      kanjiList?: DokkaiKanjiInfo[];
+    } | null = null;
 
-    const best =
-      words.find(
-        (w) => w.reading?.kanji === clean || w.reading?.kana === clean
-      ) || words[0];
-
-    const bestBaseWord = (
-      best.reading?.kanji ||
-      best.reading?.kana ||
-      clean
-    ).trim();
-    const reading = (best.reading?.kana || bestBaseWord).trim();
-    const romaji = kanaToRomaji(reading);
-
-    const glosses: string[] = [];
-    for (const sense of best.senses || []) {
-      for (const g of sense.glosses || []) {
-        if (g && !glosses.includes(g)) glosses.push(g);
-        if (glosses.length >= 3) break;
+    // 1. Primary Dictionary: Jotoba (exact query, then deinflected stems)
+    hit = await lookupViaJotoba(clean);
+    if (!hit) {
+      for (const cand of deinflected) {
+        hit = await lookupViaJotoba(cand);
+        if (hit) {
+          if (!isAsciiQuery) {
+            hit.baseWord = hit.baseWord || hit.entryWord;
+            hit.entryWord = clean;
+          }
+          break;
+        }
       }
-      if (glosses.length >= 3) break;
     }
-    const meaning = glosses.join("; ").trim();
-    if (!meaning) {
-      failedLookupCooldown.set(clean, Date.now());
+
+    // 2. Fallback Dictionary: Wiktionary Japanese entries
+    if (!hit) {
+      for (const cand of [clean, ...deinflected]) {
+        const wHit = await lookupViaWiktionary(
+          cand,
+          cand === clean ? fallbackReading : undefined
+        );
+        if (wHit) {
+          provider = "Wiktionary";
+          hit = {
+            ...wHit,
+            entryWord: clean,
+            baseWord: cand !== clean ? cand : undefined,
+          };
+          break;
+        }
+      }
+    }
+
+    // 3. Universal CORS Fallback: Google Translate (works globally even if dictionary hosts are unreachable)
+    if (!hit) {
+      const gtHit = await lookupViaGoogleTranslate(clean, fallbackReading);
+      if (gtHit) {
+        provider = "Translate";
+        hit = gtHit;
+      }
+    }
+
+    if (!hit || !hit.meaning) {
+      failedLookupCooldown.set(cacheLookupKey, Date.now());
       return null;
     }
 
-    const pos = mapJotobaPos(best.senses?.[0]?.pos);
-
-    // Filter Kanji metadata to only Kanji appearing in queried word or matched base word
-    const targetKanjiSet = new Set(
-      Array.from(`${clean}${bestBaseWord}`).filter((ch) =>
-        /[\u4e00-\u9faf\u3400-\u4dbf]/.test(ch)
-      )
-    );
-    if (Array.isArray(data?.kanji) && targetKanjiSet.size > 0) {
-      const kanjiToCache: DokkaiKanjiInfo[] = data.kanji
-        .filter((k) => targetKanjiSet.has(k.literal))
-        .map((k) => ({
-          kanji: k.literal,
-          jlpt: mapJotobaJlpt(k.jlpt),
-          onyomi: (k.onyomi || []).join(", ") || "—",
-          kunyomi: (k.kunyomi || []).join(", ") || "—",
-          englishMeaning: (k.meanings || []).slice(0, 3).join(", ") || "—",
-          urduMeaning: "",
-          sindhiMeaning: "",
-          wordCount: 0,
-        }));
-      writeCachedOnlineKanjiList(kanjiToCache);
+    if (hit.kanjiList?.length) {
+      writeCachedOnlineKanjiList(hit.kanjiList);
     }
+
+    const jpForTrans = JP_CHAR_RE.test(hit.entryWord)
+      ? hit.entryWord
+      : hit.baseWord && JP_CHAR_RE.test(hit.baseWord)
+      ? hit.baseWord
+      : undefined;
 
     const [urduMeaning, sindhiMeaning] = await Promise.all([
       opts.includeUrdu !== false
-        ? translateEnglishGloss(meaning, "ur")
+        ? translateToUrduOrSindhi(hit.meaning, jpForTrans, "ur")
         : Promise.resolve(undefined),
       opts.includeSindhi
-        ? translateEnglishGloss(meaning, "sd")
+        ? translateToUrduOrSindhi(hit.meaning, jpForTrans, "sd")
         : Promise.resolve(undefined),
     ]);
 
+    const normalizedReading =
+      hit.reading && (hit.reading !== hit.entryWord || !fallbackReading)
+        ? hit.reading
+        : fallbackReading || hit.reading || hit.entryWord;
+
     const cachedSurface: CachedOnlineWord = {
-      word: clean,
-      baseWord: bestBaseWord !== clean ? bestBaseWord : undefined,
-      reading,
-      romaji,
-      meaning,
-      pos,
+      word: hit.entryWord,
+      baseWord: hit.baseWord && hit.baseWord !== hit.entryWord ? hit.baseWord : undefined,
+      reading: normalizedReading,
+      romaji: hit.romaji || kanaToRomaji(normalizedReading),
+      meaning: hit.meaning,
+      pos: hit.pos,
       urduMeaning,
       sindhiMeaning,
       cachedAt: Date.now(),
     };
 
     const recordsToSave: Array<{ key: string; value: CachedOnlineWord }> = [
-      { key: clean, value: cachedSurface },
+      { key: cacheLookupKey, value: cachedSurface },
     ];
-    if (bestBaseWord && bestBaseWord !== clean) {
+    if (hit.entryWord !== cacheLookupKey) {
+      recordsToSave.push({ key: hit.entryWord, value: cachedSurface });
+    }
+    if (hit.baseWord && hit.baseWord !== hit.entryWord) {
       recordsToSave.push({
-        key: bestBaseWord,
-        value: { ...cachedSurface, word: bestBaseWord, baseWord: undefined },
+        key: hit.baseWord,
+        value: {
+          ...cachedSurface,
+          word: hit.baseWord,
+          baseWord: undefined,
+        },
       });
     }
     writeCachedOnlineWords(recordsToSave);
 
     return {
       entry: buildEntryFromCached(cachedSurface),
-      pos,
-      baseWord: bestBaseWord !== clean ? bestBaseWord : undefined,
+      pos: hit.pos,
+      baseWord: cachedSurface.baseWord,
       fromCache: false,
+      provider,
     };
   })().finally(() => {
-    inFlightLookups.delete(clean);
+    inFlightLookups.delete(cacheLookupKey);
   });
 
-  inFlightLookups.set(clean, task);
+  inFlightLookups.set(cacheLookupKey, task);
   return task;
 }
 
@@ -322,7 +797,7 @@ export async function batchLookupMissingWords(
   } = {}
 ): Promise<{ foundCount: number; total: number }> {
   const unique = Array.from(
-    new Set(words.map((w) => w.trim()).filter(Boolean))
+    new Set(words.map((w) => sanitizeLookupQuery(w)).filter(Boolean))
   );
   const total = unique.length;
   if (!total) return { foundCount: 0, total: 0 };

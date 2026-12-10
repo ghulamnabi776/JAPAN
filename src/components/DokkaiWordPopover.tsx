@@ -81,7 +81,10 @@ export function DokkaiWordPopover({
 
   const hasToken = Boolean(token);
   const tokenWord = token?.entry?.word || token?.surface || "";
+  const tokenReading = token?.reading || token?.entry?.reading || "";
   const tokenBuiltInMeaning = (token?.entry?.meaning || "").trim();
+  const activeTokenWordRef = useRef(tokenWord);
+  activeTokenWordRef.current = tokenWord;
 
   useEffect(() => {
     if (!hasToken) return undefined;
@@ -115,6 +118,7 @@ export function DokkaiWordPopover({
     lookupWordOnline(tokenWord, {
       includeUrdu: explanationLang === "all" || explanationLang === "ur",
       includeSindhi: explanationLang === "all" || explanationLang === "sd",
+      fallbackReading: tokenReading || undefined,
     }).then((res) => {
       if (cancelled) return;
       if (res) {
@@ -140,21 +144,24 @@ export function DokkaiWordPopover({
     return () => {
       cancelled = true;
     };
-  }, [hasToken, tokenWord, tokenBuiltInMeaning, explanationLang]);
+  }, [hasToken, tokenWord, tokenReading, tokenBuiltInMeaning, explanationLang]);
 
   const handleRetryOnlineLookup = () => {
-    if (!tokenWord) return;
-    setOnlineLookup({ word: tokenWord, loading: true, failed: false, result: null });
-    lookupWordOnline(tokenWord, {
+    const reqWord = tokenWord;
+    if (!reqWord) return;
+    setOnlineLookup({ word: reqWord, loading: true, failed: false, result: null });
+    lookupWordOnline(reqWord, {
       includeUrdu: explanationLang === "all" || explanationLang === "ur",
       includeSindhi: explanationLang === "all" || explanationLang === "sd",
+      fallbackReading: tokenReading || undefined,
       forceRetry: true,
     }).then((res) => {
+      if (activeTokenWordRef.current !== reqWord) return;
       if (res) {
-        setOnlineLookup({ word: tokenWord, loading: false, failed: false, result: res });
+        setOnlineLookup({ word: reqWord, loading: false, failed: false, result: res });
         onOnlineWordResolvedRef.current?.();
       } else {
-        setOnlineLookup({ word: tokenWord, loading: false, failed: true, result: null });
+        setOnlineLookup({ word: reqWord, loading: false, failed: true, result: null });
       }
     });
   };
@@ -172,18 +179,29 @@ export function DokkaiWordPopover({
 
   const resolvedOnline =
     onlineLookup.word === tokenWord ? onlineLookup.result : null;
-  const entry: PassageDictEntry =
-    !tokenBuiltInMeaning && resolvedOnline
-      ? resolvedOnline.entry
-      : baseEntry;
+  const entry: PassageDictEntry = resolvedOnline
+    ? {
+        ...baseEntry,
+        ...resolvedOnline.entry,
+        urduMeaning: resolvedOnline.entry.urduMeaning || baseEntry.urduMeaning,
+        sindhiMeaning: resolvedOnline.entry.sindhiMeaning || baseEntry.sindhiMeaning,
+        meaningUrRo: baseEntry.meaningUrRo || resolvedOnline.entry.meaningUrRo,
+        kanjiDetails:
+          resolvedOnline.entry.kanjiDetails.length > 0
+            ? resolvedOnline.entry.kanjiDetails
+            : baseEntry.kanjiDetails,
+      }
+    : baseEntry;
   const displayPos =
-    token.partOfSpeech || resolvedOnline?.pos || undefined;
+    resolvedOnline?.pos || token.partOfSpeech || undefined;
   const displayBaseWord =
-    token.matchedBaseWord || resolvedOnline?.baseWord || undefined;
+    resolvedOnline?.baseWord || token.matchedBaseWord || undefined;
 
   const hasMeaning = Boolean(entry.meaning && entry.meaning.trim().length > 0);
   const isResolvingOnline =
-    !hasMeaning && onlineLookup.word === tokenWord && onlineLookup.loading;
+    onlineLookup.word === tokenWord && onlineLookup.loading;
+  const isOffline =
+    typeof navigator !== "undefined" && navigator.onLine === false;
   const showUrdu =
     (explanationLang === "all" || explanationLang === "ur") &&
     Boolean(entry.urduMeaning);
@@ -240,7 +258,7 @@ export function DokkaiWordPopover({
                     }}
                   >
                     <Globe className="h-2.5 w-2.5" />
-                    Online Dict
+                    {resolvedOnline.provider ? `Online · ${resolvedOnline.provider}` : "Online Dict"}
                   </span>
                 )}
                 {isSavedInDict && (
@@ -434,7 +452,9 @@ export function DokkaiWordPopover({
           ) : (
             <div className="space-y-2">
               <div className="text-xs" style={{ color: "var(--lj-muted)" }}>
-                {simpleMeaningOnly
+                {isOffline
+                  ? "You appear to be offline — connect to the internet to look up this word online."
+                  : simpleMeaningOnly
                   ? "Meaning not found in built-in or online dictionary."
                   : "Meaning not found in built-in or online dictionary — check Kanji below or add your own meaning."}
               </div>
@@ -551,6 +571,18 @@ export function DokkaiWordPopover({
                   {isSavedInDict ? "Added to Dictionary" : "Add to Dictionary"}
                 </span>
               </button>
+
+              {hasMeaning && !resolvedOnline && !isResolvingOnline && (
+                <button
+                  type="button"
+                  onClick={handleRetryOnlineLookup}
+                  className="lj-tab-btn text-xs whitespace-nowrap"
+                  title="Fetch definition and translations from online dictionary"
+                >
+                  <Globe className="h-3 w-3" />
+                  <span>Lookup Online</span>
+                </button>
+              )}
 
               {(!hasMeaning || isSavedInDict) && (
                 <button

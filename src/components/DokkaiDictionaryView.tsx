@@ -6,13 +6,15 @@ import {
   Eye,
   EyeOff,
   FileUp,
+  Globe,
+  Loader2,
   Pencil,
   Plus,
   Search,
   Sparkles,
   Trash2,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   extractKanjiDetails,
   searchBuiltInDictionary,
@@ -20,6 +22,10 @@ import {
 } from "../data/dokkaiDictionary";
 import type { ExplanationLang } from "../types/grammar";
 import type { PersonalDictWord } from "../utils/dokkaiStorage";
+import {
+  lookupWordOnline,
+  type OnlineLookupResult,
+} from "../utils/onlineDictionaryLookup";
 import { speakJapanese } from "../utils/speech";
 import { SpeakerGlyph } from "./SpeakerGlyph";
 
@@ -67,6 +73,13 @@ export function DokkaiDictionaryView({
   const [studyMode, setStudyMode] = useState(false);
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [onlineSearch, setOnlineSearch] = useState<{
+    query: string;
+    loading: boolean;
+    error: string;
+    result: OnlineLookupResult | null;
+  }>({ query: "", loading: false, error: "", result: null });
+  const activeOnlineQueryRef = useRef("");
 
   const savedWordSet = useMemo(
     () => new Set(words.map((w) => w.word)),
@@ -126,6 +139,33 @@ export function DokkaiDictionaryView({
 
   const toggleReveal = (id: string) => {
     setRevealedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const handleOnlineSearch = async (rawTerm?: string) => {
+    const q = (rawTerm ?? query).trim();
+    if (!q) return;
+    activeOnlineQueryRef.current = q;
+    setOnlineSearch({ query: q, loading: true, error: "", result: null });
+    const res = await lookupWordOnline(q, {
+      includeUrdu: true,
+      includeSindhi: explanationLang === "all" || explanationLang === "sd",
+      forceRetry: true,
+    });
+    if (activeOnlineQueryRef.current !== q) return;
+    if (!res) {
+      const isOffline =
+        typeof navigator !== "undefined" && navigator.onLine === false;
+      setOnlineSearch({
+        query: q,
+        loading: false,
+        error: isOffline
+          ? "You appear to be offline — connect to the internet to search online."
+          : `No online dictionary match found for "${q}". You can still add it manually.`,
+        result: null,
+      });
+      return;
+    }
+    setOnlineSearch({ query: q, loading: false, error: "", result: res });
   };
 
   return (
@@ -219,7 +259,7 @@ export function DokkaiDictionaryView({
 
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <div
-              className="relative flex flex-1 items-center sm:w-60 rounded-xl border px-3 py-2"
+              className="relative flex flex-1 items-center sm:w-64 rounded-xl border px-3 py-2"
               style={{
                 borderColor: "var(--lj-border)",
                 background: "var(--lj-inset)",
@@ -232,13 +272,43 @@ export function DokkaiDictionaryView({
               <input
                 type="search"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search saved or built-in words..."
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setQuery(val);
+                  if (!val.trim()) {
+                    activeOnlineQueryRef.current = "";
+                    setOnlineSearch({ query: "", loading: false, error: "", result: null });
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && query.trim()) {
+                    e.preventDefault();
+                    void handleOnlineSearch();
+                  }
+                }}
+                placeholder="Search saved, built-in, or online..."
                 aria-label="Search personal dictionary"
                 className="w-full bg-transparent text-xs outline-none"
                 style={{ color: "var(--lj-text)" }}
               />
             </div>
+
+            {query.trim() && (
+              <button
+                type="button"
+                disabled={onlineSearch.loading}
+                onClick={() => void handleOnlineSearch()}
+                className="lj-tab-btn whitespace-nowrap disabled:opacity-60"
+                title="Look up this word in online Japanese dictionaries"
+              >
+                {onlineSearch.loading ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Globe className="h-3.5 w-3.5" />
+                )}
+                <span>{onlineSearch.loading ? "Searching..." : "Search Online"}</span>
+              </button>
+            )}
 
             <select
               aria-label="Sort dictionary words"
@@ -282,6 +352,171 @@ export function DokkaiDictionaryView({
           </div>
         )}
       </div>
+
+      {/* Online Dictionary Lookup Result */}
+      {query.trim() &&
+        (onlineSearch.loading ||
+          onlineSearch.result ||
+          onlineSearch.error ||
+          (filteredWords.length === 0 && builtInMatches.length === 0)) && (
+          <div
+            className="rounded-2xl border p-4 space-y-2.5"
+            style={{
+              borderColor: "var(--lj-border)",
+              background: "var(--neu-surface-grad)",
+              boxShadow: "var(--neu-raised-sm)",
+            }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div
+                className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider"
+                style={{ color: "var(--lj-accent)" }}
+              >
+                <Globe className="h-3.5 w-3.5" />
+                <span>
+                  Online Dictionary Lookup
+                  {onlineSearch.result?.provider
+                    ? ` · ${onlineSearch.result.provider}`
+                    : ""}
+                </span>
+              </div>
+              {!onlineSearch.loading && !onlineSearch.result && (
+                <button
+                  type="button"
+                  onClick={() => void handleOnlineSearch()}
+                  className="lj-cta-btn text-xs whitespace-nowrap"
+                >
+                  <Globe className="h-3.5 w-3.5" />
+                  <span>Lookup「{query.trim()}」Online</span>
+                </button>
+              )}
+            </div>
+
+            {onlineSearch.loading && (
+              <div
+                className="flex items-center gap-2 text-xs font-medium py-1"
+                style={{ color: "var(--lj-muted)" }}
+              >
+                <Loader2
+                  className="h-3.5 w-3.5 animate-spin shrink-0"
+                  style={{ color: "var(--lj-accent)" }}
+                />
+                <span>Searching online dictionary for "{onlineSearch.query}"...</span>
+              </div>
+            )}
+
+            {onlineSearch.error && (
+              <p className="text-xs" style={{ color: "var(--lj-muted)" }}>
+                {onlineSearch.error}
+              </p>
+            )}
+
+            {onlineSearch.result && (() => {
+              const resEntry = onlineSearch.result.entry;
+              const isAlreadySaved = savedWordSet.has(resEntry.word);
+              return (
+                <div
+                  className="flex flex-wrap items-start justify-between gap-3 rounded-xl border px-3.5 py-3"
+                  style={{
+                    borderColor: isAlreadySaved
+                      ? "rgba(16, 185, 129, 0.55)"
+                      : "var(--lj-border)",
+                    background: "var(--lj-inset)",
+                  }}
+                >
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-[var(--font-jp)] text-base font-bold">
+                        {resEntry.word}
+                      </span>
+                      {resEntry.reading && resEntry.reading !== resEntry.word && (
+                        <span
+                          className="font-[var(--font-jp)] text-xs font-semibold"
+                          style={{ color: "var(--lj-accent)" }}
+                        >
+                          ({resEntry.reading})
+                        </span>
+                      )}
+                      {showRomaji && resEntry.romaji && (
+                        <span className="text-xs italic" style={{ color: "var(--lj-muted)" }}>
+                          {resEntry.romaji}
+                        </span>
+                      )}
+                      {onlineSearch.result.pos && (
+                        <span
+                          className="rounded-md border px-1.5 py-0.5 text-[10px] font-bold uppercase"
+                          style={{
+                            borderColor: "var(--lj-border)",
+                            color: "var(--lj-accent)",
+                          }}
+                        >
+                          {onlineSearch.result.pos}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-xs font-semibold">{resEntry.meaning}</div>
+                    {(explanationLang === "all" || explanationLang === "ur") &&
+                      resEntry.urduMeaning && (
+                        <div
+                          dir="rtl"
+                          lang="ur"
+                          className="text-xs font-semibold"
+                          style={{
+                            color: "var(--lj-accent)",
+                            fontFamily: "'Noto Naskh Arabic', sans-serif",
+                          }}
+                        >
+                          اردو: {resEntry.urduMeaning}
+                        </div>
+                      )}
+                    {(explanationLang === "all" || explanationLang === "sd") &&
+                      resEntry.sindhiMeaning && (
+                        <div
+                          dir="rtl"
+                          lang="sd"
+                          className="text-xs font-semibold"
+                          style={{
+                            color: "var(--lj-muted)",
+                            fontFamily: "'Noto Naskh Arabic', sans-serif",
+                          }}
+                        >
+                          سنڌي: {resEntry.sindhiMeaning}
+                        </div>
+                      )}
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => speakJapanese(resEntry.word)}
+                      aria-label={`Pronounce ${resEntry.word}`}
+                      title="Listen"
+                      className="ns-mini-btn"
+                    >
+                      <SpeakerGlyph className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onQuickAddBuiltIn(resEntry)}
+                      className="lj-tab-btn whitespace-nowrap"
+                      style={
+                        isAlreadySaved
+                          ? {
+                              borderColor: "#10B981",
+                              color: "#059669",
+                            }
+                          : undefined
+                      }
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>{isAlreadySaved ? "Saved ✓" : "Save Word"}</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        )}
 
       {/* Quick-Add Suggestions from Built-in Core 2000 / Lexicon when searching */}
       {builtInMatches.length > 0 && (
@@ -385,14 +620,24 @@ export function DokkaiDictionaryView({
             No saved words match {query.trim() ? `"${query.trim()}"` : "this filter"}.
           </p>
           {query.trim() && (
-            <button
-              type="button"
-              onClick={() => onOpenAddModal(query.trim())}
-              className="lj-cta-btn"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Add "{query.trim()}" as a New Word</span>
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleOnlineSearch()}
+                className="lj-tab-btn"
+              >
+                <Globe className="h-3.5 w-3.5" />
+                <span>Lookup "{query.trim()}" Online</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenAddModal(query.trim())}
+                className="lj-cta-btn"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Add "{query.trim()}" as a New Word</span>
+              </button>
+            </div>
           )}
         </div>
       ) : (

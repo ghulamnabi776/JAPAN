@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { AnkiStudio } from "./components/AnkiStudio";
 import { BunpoStudio } from "./components/BunpoStudio";
 import { CardPortalOverlay } from "./components/CardPortalOverlay";
 import { ChoukaiStudio } from "./components/ChoukaiStudio";
@@ -406,8 +407,10 @@ export default function App() {
       const sealMap: Record<TangoSubAppId, string> = {
         kanjikaku: "漢字 · STROKE STUDIO",
         core2000: "語彙 · CORE 2000",
+        anki: "暗記 · SPACED REPETITION",
       };
       const origin = getClickOrigin(ev);
+      const isEmbedTarget = subId !== "anki";
 
       setCardTransition({
         phase: "in",
@@ -422,9 +425,17 @@ export default function App() {
 
       const t1 = window.setTimeout(() => {
         applySub();
-        portalIframePendingRef.current = true;
-        const tCap = window.setTimeout(() => releasePortalOut(), 240);
-        transitionTimersRef.current.push(tCap);
+        if (isEmbedTarget) {
+          portalIframePendingRef.current = true;
+          const tCap = window.setTimeout(() => releasePortalOut(), 240);
+          transitionTimersRef.current.push(tCap);
+        } else {
+          setCardTransition((prev) =>
+            prev ? { ...prev, phase: "out" } : null
+          );
+          const tDone = window.setTimeout(() => setCardTransition(null), 200);
+          transitionTimersRef.current.push(tDone);
+        }
       }, 155);
 
       transitionTimersRef.current = [t1];
@@ -652,12 +663,14 @@ export default function App() {
         targetRuleId: null,
       };
     }
-    if (activeSection === "tango" && tangoSubApp) {
+    if (activeSection === "tango" && tangoSubApp && tangoSubApp !== "anki") {
+      const subKey: "core2000" | "kanjikaku" =
+        tangoSubApp === "core2000" ? "core2000" : "kanjikaku";
       const found =
-        TANGO_SUBAPPS.find((a) => a.id === tangoSubApp) || TANGO_SUBAPPS[0];
+        TANGO_SUBAPPS.find((a) => a.id === subKey) || TANGO_SUBAPPS[0];
       return {
-        key: found.id,
-        subappId: found.id,
+        key: subKey,
+        subappId: subKey,
         src: found.url,
         title: found.badgeLabel,
         targetRuleId: null,
@@ -666,9 +679,25 @@ export default function App() {
     return null;
   }, [activeSection, bunpoSubMode, tangoSubApp, bunpoTargetRuleId]);
 
+  const showAnkiStudio = activeSection === "tango" && tangoSubApp === "anki";
+
   return (
     <>
-      {embeddedApp ? (
+      {showAnkiStudio ? (
+        <div
+          className={shellClass}
+          aria-hidden={introState === "visible"}
+        >
+          <AnkiStudio
+            showFurigana={showFurigana}
+            showRomaji={settings.showRomaji}
+            explanationLang={explanationLang}
+            speechRate={Number(mainCore.speechRate) || 0.92}
+            onBackToTango={() => setTangoSubApp(null)}
+            onBackHome={() => openSection(null)}
+          />
+        </div>
+      ) : embeddedApp ? (
         <div
           className={shellClass}
           aria-hidden={introState === "visible"}

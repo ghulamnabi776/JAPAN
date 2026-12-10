@@ -2,383 +2,383 @@ import type { PureDefinitionEntry } from "../types/grammar";
 
 export const PURE_DEFINITIONS_N4: Record<string, PureDefinitionEntry> = {
   "n4-41": {
-    "en": "Used when an action is easy or comfortable to do — attach やすい to the verb stem, like 'easy to write' (書きやすい) or 'easy to understand' (分かりやすい).",
-    "ur": "جب یہ بتانا ہو کہ کوئی کام کرنا آسان ہے تو فعل کی stem (ます ہٹا کر) کے ساتھ やすい لگاتے ہیں، جیسے 書きやすい (لکھنے میں آسان) یا 分かりやすい (سمجھنے میں آسان)۔",
-    "sd": "جڏهن اهو ٻڌائڻو هجي ته ڪو ڪم ڪرڻ سولو آهي ته فعل جي stem (ます هٽائي) سان やすい لڳائبو آهي، جيئن 書きやすい (لکڻ ۾ سولو) يا 分かりやすい (سمجهڻ ۾ سولو)."
+    en: "Means 'EASY to do'. Use it whenever a task or tool feels smooth and comfortable — e.g. 'This pen is easy to write with' or 'This lesson is easy to understand'.",
+    ur: "مطلب 'کرنے میں آسان'۔ جب کوئی کام کرنا یا کوئی چیز استعمال کرنا آسان اور آرام دہ لگے تو یہ استعمال ہوتا ہے — جیسے 'یہ قلم لکھنے میں آسان ہے' یا 'یہ بات سمجھنے میں آسان ہے'۔",
+    sd: "مطلب 'ڪرڻ ۾ سولو'۔ جڏهن ڪو ڪم ڪرڻ يا ڪا شيءِ استعمال ڪرڻ سولي ۽ آرامده لڳي ته هي استعمال ٿيندو آهي — جيئن 'هي قلم لکڻ ۾ سولو آهي' يا 'هي سبق سمجهڻ ۾ سولو آهي'."
   },
   "n4-r02": {
-    "en": "Used when something is hard, awkward, or tough to do — attach にくい to the verb stem, like 'hard to read' (読みにくい) or 'hard to memorize' (覚えにくい).",
-    "ur": "جب کوئی کام کرنا مشکل، غیر آرام دہ یا دشوار ہو تو فعل کی stem کے ساتھ にくい لگاتے ہیں، جیسے 覚えにくい (یاد کرنا مشکل) یا 歩きにくい (چلنا مشکل)۔",
-    "sd": "جڏهن ڪو ڪم ڪرڻ ڏکيو يا مشڪل هجي ته فعل جي stem سان にくい لڳائبو آهي، جيئن 覚えにくい (ياد ڪرڻ ڏکيو) يا 歩きにくい (هلڻ ڏکيو)."
+    en: "Means 'HARD to do' — the opposite of 〜やすい. Use it when something feels difficult, slow, or awkward — e.g. 'Small letters are hard to read' or 'These shoes are hard to walk in'.",
+    ur: "مطلب 'کرنے میں مشکل' — یہ 〜やすい کا الٹ ہے۔ جب کوئی کام کرنا مشکل یا غیر آرام دہ لگے تو یہ آتا ہے — جیسے 'چھوٹا لکھا ہوا پڑھنے میں مشکل ہے' یا 'ان جوتوں میں چلنا مشکل ہے'۔",
+    sd: "مطلب 'ڪرڻ ۾ ڏکيو' — هي 〜やすい جو ابتڙ آهي. جڏهن ڪو ڪم ڪرڻ ڏکيو يا مشڪل لڳي ته هي ايندو آهي — جيئن 'ننڍي لکت پڙهڻ ۾ ڏکي آهي'."
   },
   "n4-28": {
-    "en": "Used to express an uncertain possibility (\"maybe / might\") — like \"Because traffic is heavy, I might be late for the meeting.\"",
-    "ur": "یہ کسی بات کے ہونے کا امکان (\"شاید / ہو سکتا ہے\") بتانے کے لیے استعمال ہوتا ہے — جیسے \"ٹریفک کی وجہ سے شاید مجھے میٹنگ میں دیر ہو جائے\"۔",
-    "sd": "اهو ڪنهن ڳالھ جو امڪان (\"شايد / ٿي سگهي ٿو\") ٻڌائڻ لاءِ استعمال ٿئي ٿو — جيئن \"ٽريفڪ سبب شايد مون کي ميٽنگ ۾ دير ٿي وڃي\"."
+    en: "Means 'MAYBE' or 'MIGHT'. Use it when you are guessing and aren't 100% sure — e.g. 'It might rain tomorrow' or 'The train might be late'.",
+    ur: "مطلب 'شاید / ہو سکتا ہے'۔ جب آپ کو پورا یقین نہ ہو اور صرف اندازہ لگا رہے ہوں — جیسے 'شاید کل بارش ہو' یا 'ہو سکتا ہے ٹرین دیر سے آئے'۔",
+    sd: "مطلب 'شايد / ٿي سگهي ٿو'۔ جڏهن توهان کي پورو يقين نه هجي ۽ رڳو اندازو هجي — جيئن 'شايد سڀاڻي برسات پوي' يا 'ٿي سگهي ٿو ٽرين ليٽ هجي'."
   },
   "n4-66": {
-    "en": "Used to say someone overdid an action beyond a reasonable limit — attach すぎる to the verb stem, like 'eat too much' (食べすぎる) or 'work too much' (働きすぎる).",
-    "ur": "جب بتانا ہو کہ کوئی کام حد سے زیادہ کر لیا گیا ہے (جیسے زیادہ کھانا یا زیادہ کام کرنا) تو فعل کی stem کے بعد すぎる لگاتے ہیں، جیسے 食べすぎる یا 飲みすぎる۔",
-    "sd": "جڏهن ٻڌائڻو هجي ته ڪو ڪم حد کان وڌيڪ ڪيو ويو آهي (جيئن گهڻو کائڻ يا گهڻو ڪم ڪرڻ) ته فعل جي stem کان پوءِ すぎる لڳائبو آهي."
+    en: "Means 'TOO MUCH' or 'OVERDID IT'. Shows something went past a good limit — e.g. 'I ate too much', 'It is way too hot today', or 'This bag is too expensive'.",
+    ur: "مطلب 'حد سے زیادہ / بہت ہی زیادہ'۔ بتاتا ہے کہ کوئی کام یا چیز مناسب حد سے بڑھ گئی — جیسے 'بہت زیادہ کھا لیا'، 'آج بہت ہی زیادہ گرمی ہے' یا 'یہ بہت مہنگا ہے'۔",
+    sd: "مطلب 'حد کان وڌيڪ / تمام گهڻو'۔ ٻڌائي ٿو ته ڪو ڪم يا شيءِ مناسب حد کان وڌي وئي — جيئن 'گهڻو کائي ويس'، 'اڄ تمام گهڻي گرمي آهي' يا 'تمام مهانگو آهي'."
   },
   "n4-r05": {
-    "en": "Used when trying something out to see how it goes — like tasting new food, trying on clothes, or giving a new activity an attempt.",
-    "ur": "یہ کسی چیز کو آزما کر دیکھنے کے لیے استعمال ہوتا ہے کہ کیسا تجربہ رہتا ہے — جیسے نیا کیک چکھ کر دیکھنا یا نیا کوٹ پہن کر دیکھنا۔",
-    "sd": "اهو ڪنهن شيءِ کي آزمائي ڏسڻ لاءِ استعمال ٿئي ٿو ته ڪيئن لڳي ٿو — جيئن نئون ڪيڪ چکي ڏسڻ يا ڪوٽ پائي ڏسڻ."
+    en: "Means 'TRY doing something to see how it is'. Use it when testing food, clothes, or a new idea — e.g. 'Please try tasting this cake' or 'I tried using the new app'.",
+    ur: "مطلب 'آزما کر دیکھنا / کر کے دیکھنا'۔ جب آپ کوئی نیا کھانا چکھ کر، کپڑے پہن کر یا کوئی کام کر کے دیکھنا چاہیں کہ کیسا لگتا ہے — جیسے 'براہِ کرم چکھ کر دیکھیے' یا 'نئی ایپ چلا کر دیکھی'۔",
+    sd: "مطلب 'آزمائي ڏسڻ / ڪري ڏسڻ'۔ جڏهن توهان نئون کاڌو چکي، ڪپڙا پائي يا ڪو ڪم ڪري ڏسڻ چاهيو ته ڪيئن لڳي ٿو — جيئن 'مهرباني ڪري چکي ڏسو'."
   },
   "n4-20": {
-    "en": "Used to state a clear purpose (\"in order to study abroad, I save money\") or for whose benefit something is done (\"for my family\"), as well as a formal cause (\"because of the accident\").",
-    "ur": "یہ کسی کام کا مقصد بتانے (\"بیرونِ ملک پڑھنے کے لیے پیسے جمع کر رہا ہوں\")، کسی کی خاطر (\"خاندان کی خاطر\") یا کسی رسمی وجہ کے لیے استعمال ہوتا ہے۔",
-    "sd": "اهو ڪنهن ڪم جو مقصد ٻڌائڻ (\"پرڏيهه پڙهڻ لاءِ پئسا گڏ ڪري رهيو آهيان\")، ڪنهن جي خاطر (\"خاندان جي خاطر\") يا ڪنهن سبب لاءِ استعمال ٿيندو آهي."
+    en: "Explains the GOAL or BENEFIT behind what you do:\n1. 'In order to ~': shows the target you are working toward — e.g. 'study hard in order to pass'.\n2. 'For ~': shows who or what you do it for — e.g. 'exercise for my health' or 'work for my family'.",
+    ur: "کسی کام کا مقصد یا فائدہ بتانے کے دو طریقے ہیں:\n1. 'تاکہ / کے لیے': جب آپ کسی ہدف کے لیے محنت کریں — جیسے 'امتحان پاس کرنے کے لیے پڑھنا'۔\n2. 'کی خاطر': جب آپ کسی شخص یا اچھی چیز کے فائدے کے لیے کام کریں — جیسے 'صحت کے لیے ورزش کرنا' یا 'خاندان کے لیے کام کرنا'۔",
+    sd: "ڪنهن ڪم جو مقصد يا فائدو ٻڌائڻ جا ٻه طريقا آهن:\n1. 'جي لاءِ': جڏهن توهان ڪنهن هدف لاءِ محنت ڪريو — جيئن 'امتحان پاس ڪرڻ لاءِ پڙهڻ'.\n2. 'جي خاطر': جڏهن توهان ڪنهن جي فائدي لاءِ ڪم ڪريو — جيئن 'صحت جي خاطر ورزش ڪرڻ'."
   },
   "n4-57": {
-    "en": "Used either to show that you finished something completely (\"I read the whole book\"), OR to express regret over a mistake (\"I accidentally left my umbrella on the train\").",
-    "ur": "یہ دو باتیں دکھانے کے لیے آتا ہے: (1) کوئی کام بالکل پورا ختم کر دینا (\"پوری کتاب پڑھ ڈالی\")، یا (2) کسی غلطی یا نقصان پر افسوس (\"غلطی سے چھتری ٹرین میں بھول گیا\")۔",
-    "sd": "اهو ٻه ڳالهيون ڏيکارڻ لاءِ اچي ٿو: (1) ڪو ڪم مڪمل ختم ڪري ڇڏڻ (\"سڄو ڪتاب پڙهي پورو ڪيو\")، يا (2) ڪنهن غلطيءَ تي افسوس (\"غلطيءَ سان ڇٽي ٽرين ۾ وساري آيس\")."
+    en: "Adds two very common feelings to an action (often shortened to 〜ちゃう / 〜じゃう in casual chat):\n1. Completely finished: emphasizes doing 100% of it — e.g. 'I finished reading the whole book'.\n2. Oops / regret: shows it happened by mistake or feels unfortunate — e.g. 'I accidentally dropped my phone'.",
+    ur: "کام میں تکمیل یا افسوس کا احساس لانے کے دو عام استعمال ہیں (عام گفتگو میں مختصر ہو کر ちゃう / じゃう ہو جاتا ہے):\n1. بالکل پورا ختم کر دینا: جیسے 'پوری کتاب پڑھ ڈالی' یا 'سارا کھانا ختم کر دیا'۔\n2. غلطی یا پچھتاوا: جب کوئی کام نہ چاہتے ہوئے ہو جائے — جیسے 'غلطی سے فون گر گیا' یا 'چابی بھول گیا'۔",
+    sd: "ڪم ۾ مڪمل ٿيڻ يا افسوس جو احساس آڻڻ جا ٻه عام استعمال آهن (ڳالهائڻ ۾ ちゃう / じゃう ٿي وڃي ٿو):\n1. بلڪل پورو ڪري ڇڏڻ: جيئن 'سڄو ڪتاب پڙهي پورو ڪيو'.\n2. غلطي يا افسوس: جڏهن ڪو ڪم اوچتو يا غلطيءَ سان ٿي پوي — جيئن 'غلطيءَ سان فون ڪري پيو'."
   },
   "n4-r08": {
-    "en": "Used to state a firm personal plan or intention for the future — whether you plan to do something (\"I intend to enter university\") or plan NOT to do it.",
-    "ur": "یہ مستقبل کے لیے اپنا پکا ارادہ یا منصوبہ بتانے کے لیے استعمال ہوتا ہے — جیسے \"میرا اگلے سال یونیورسٹی میں داخلہ لینے کا ارادہ ہے\"۔",
-    "sd": "اهو مستقبل لاءِ پنهنجو پڪو ارادو يا منصوبو ٻڌائڻ لاءِ استعمال ٿئي ٿو — جيئن \"منهنجو ايندڙ سال يونيورسٽيءَ وڃڻ جو ارادو آهي\"."
+    en: "Means 'I PLAN to ~' or 'I INTEND NOT to ~'. Used for your own personal decision about the future — e.g. 'I plan to go to Japan next year' or 'I don't plan to go out today'.",
+    ur: "مطلب 'میرا ارادہ ہے کہ...' یا 'میرا نہ کرنے کا ارادہ ہے'۔ مستقبل کے بارے میں اپنا پکا ذاتی منصوبہ بتانے کے لیے آتا ہے — جیسے 'اگلے سال جاپان جانے کا ارادہ ہے'۔",
+    sd: "مطلب 'منهنجو ارادو آهي ته...' يا 'نه ڪرڻ جو ارادو اٿم'۔ مستقبل لاءِ پنهنجو ذاتي منصوبو ٻڌائڻ لاءِ اچي ٿو — جيئن 'ايندڙ سال جاپان وڃڻ جو ارادو آهي'."
   },
   "n4-r09": {
-    "en": "Used with い-adjectives and な-adjectives to say someone makes or changes something into a state ('make the room bright', 'make the coffee sweet'). Change い → く + する for い-adjectives, and add に + する for な-adjectives.",
-    "ur": "جب بتانا ہو کہ کوئی شخص یا چیز کسی دوسری چیز کو کسی حالت میں بدل دیتی یا بنا دیتی ہے (جیسے کمرہ روشن کرنا، کافی میٹھی کرنا، آواز بلند کرنا) تو い-صفت کا い ہٹا کر く + する اور な-صفت کے ساتھ に + する لگاتے ہیں۔",
-    "sd": "جڏهن ٻڌائڻو هجي ته ڪو ماڻهو يا شيءِ ٻي شيءِ کي ڪنهن حالت ۾ تبديل ڪري يا بڻائي ٿي (جيئن ڪمرو روشن ڪرڻ، ڪافي مٺي ڪرڻ، آواز وڏو ڪرڻ) ته い-صفت جو い هٽائي く + する ۽ な-صفت سان に + する لڳائبو آهي."
+    en: "Means 'MAKE something ~'. Used when someone actively changes something on purpose — e.g. 'make the room bright', 'make the soup hotter', or 'make the desk clean'. (Unlike 〜なる, which happens on its own.)",
+    ur: "مطلب 'کسی چیز کو ویسا کر دینا / بنا دینا'۔ جب کوئی شخص خود کوشش کر کے کسی چیز کی حالت بدل دے — جیسے 'کمرہ روشن کرنا'، 'آواز کم کرنا' یا 'میز صاف کرنا'۔ (جبکہ なる خودبخود ہونے کے لیے آتا ہے)۔",
+    sd: "مطلب 'ڪنهن شيءِ کي ائين ڪري ڇڏڻ / بڻائڻ'۔ جڏهن ڪو ماڻهو پاڻ ڪوشش ڪري شيءِ جي حالت مٽائي — جيئن 'ڪمرو روشن ڪرڻ' يا 'ميز صاف ڪرڻ'. (جڏهن ته なる پاڻمرادو ٿيڻ لاءِ آهي)."
   },
   "n4-34": {
-    "en": "Used when an action or event starts taking place — attach 始める to the verb stem, like 'started raining' (降り始めた) or 'began reading' (読み始めた).",
-    "ur": "جب کوئی کام یا عمل شروع ہو (جیسے بارش برسنا شروع ہونا یا پڑھنا شروع کرنا) تو فعل کی stem کے بعد 始める（はじめる）لگاتے ہیں۔",
-    "sd": "جڏهن ڪو ڪم يا عمل شروع ٿئي (جيئن برسات وسڻ شروع ٿيڻ يا پڙهڻ شروع ڪرڻ) ته فعل جي stem کان پوءِ 始める（はじめる）لڳائبو آهي."
+    en: "Means 'START doing ~'. Shows an action or weather has just begun — e.g. 'It started raining', 'I started studying Japanese', or 'The baby started walking'.",
+    ur: "مطلب 'شروع ہو جانا / شروع کر دینا'۔ جب کوئی کام، عادت یا موسم شروع ہو جائے — جیسے 'بارش برسنا شروع ہوئی' یا 'جاپانی پڑھنا شروع کیا'۔",
+    sd: "مطلب 'شروع ٿي وڃڻ / شروع ڪرڻ'۔ جڏهن ڪو ڪم، عادت يا موسم شروع ٿئي — جيئن 'برسات وسڻ شروع ٿي' يا 'جاپاني پڙهڻ شروع ڪيو'."
   },
   "n4-r11": {
-    "en": "Used when someone or something continues an action without stopping — attach 続ける to the verb stem, like 'keep studying' (勉強し続ける) or 'keep snowing' (降り続ける).",
-    "ur": "جب بتانا ہو کہ کوئی کام رکے بغیر مسلسل جاری ہے تو فعل کی stem کے بعد 続ける（つづける）لگاتے ہیں، جیسے 降り続ける (مسلسل برستے رہنا)۔",
-    "sd": "جڏهن ٻڌائڻو هجي ته ڪو ڪم رڪجڻ کانسواءِ لڳاتار جاري آهي ته فعل جي stem کان پوءِ 続ける（つづける）لڳائبو آهي."
+    en: "Means 'KEEP doing ~' without stopping. Shows steady effort or an action that keeps going — e.g. 'I keep studying every day' or 'It kept raining all morning'.",
+    ur: "مطلب 'مسلسل کرتے رہنا'۔ بتاتا ہے کہ کوئی کام رکے بغیر لگاتار جاری ہے — جیسے 'میں روزانہ پڑھتا جا رہا ہوں' یا 'ساری صبح بارش ہوتی رہی'۔",
+    sd: "مطلب 'لڳاتار ڪندو رهڻ'۔ ٻڌائي ٿو ته ڪو ڪم رڪجڻ کانسواءِ هلي رهيو آهي — جيئن 'مان روزانو پڙهندو رهان ٿو' يا 'سڄي صبح برسات پوندي رهي'."
   },
   "n4-r12": {
-    "en": "Used to mark that you have finished an action from start to end — attach 終わる to the verb stem, like 'finish reading' (読み終わる) or 'finish eating' (食べ終わる).",
-    "ur": "جب یہ بتانا ہو کہ کوئی کام شروع سے آخر تک مکمل ہو گیا ہے تو فعل کی stem کے بعد 終わる（おわる）لگاتے ہیں، جیسے 読み終わる (پڑھ کر ختم کرنا)۔",
-    "sd": "جڏهن اهو ٻڌائڻو هجي ته ڪو ڪم شروع کان آخر تائين مڪمل ٿي ويو آهي ته فعل جي stem کان پوءِ 終わる（おわる）لڳائبو آهي."
+    en: "Means 'FINISH doing ~'. Clearly states you completed something from start to end — e.g. 'I finished reading the book' or 'After finishing dinner...'. Unlike 〜てしまう, it carries no regret.",
+    ur: "مطلب 'کر کے ختم کر دینا / پورا کر لینا'۔ سیدھے سادے انداز میں بتاتا ہے کہ کام پورا ہو چکا — جیسے 'کتاب پڑھ کر ختم کر لی' یا 'کھانا کھا چکے'۔ اس میں کوئی افسوس یا غلطی کا احساس نہیں ہوتا۔",
+    sd: "مطلب 'ڪري پورو ڪرڻ / ختم ڪرڻ'۔ سادي طرح ٻڌائي ٿو ته ڪم شروع کان آخر تائين پورو ٿيو — جيئن 'ڪتاب پڙهي ختم ڪيو'. ان ۾ افسوس جو احساس ناهي هوندو."
   },
   "n4-06": {
-    "en": "Used to show that a result stays the same \"even if\" or \"even though\" something happens — like \"Even if it rains, the match will be held.\"",
-    "ur": "یہ دکھانے کے لیے آتا ہے کہ پہلی صورتحال جو بھی ہو، نتیجہ نہیں بدلے گا (\"چاہے ... بھی\") — جیسے \"چاہے بارش ہو، میچ ضرور ہوگا\"۔",
-    "sd": "اهو ڏيکارڻ لاءِ اچي ٿو ته پهرين صورتحال ڪجهه به هجي، نتيجو نه بدلجندو (\"توڙي ... به\") — جيئن \"توڙي مينهن پوي، ميچ ضرور ٿيندو\"."
+    en: "Means 'EVEN IF ~'. Shows that even if a situation happens, the result stays the same — e.g. 'Even if it rains, I will go' or 'Even if it is expensive, I want to buy it'.",
+    ur: "مطلب 'چاہے ... ہو بھی جائے'۔ بتاتا ہے کہ کسی رکاوٹ یا صورتحال کے باوجود نتیجہ نہیں بدلے گا — جیسے 'چاہے بارش ہو، میں ضرور جاؤں گا' یا 'چاہے مہنگا ہو، خریدوں گا'۔",
+    sd: "مطلب 'ڀلي ... ٿئي به'۔ ٻڌائي ٿو ته ڪنهن رڪاوٽ جي باوجود نتيجو نه بدلجندو — جيئن 'ڀلي برسات پوي، مان ويندس' يا 'ڀلي مهانگو هجي، وٺندس'."
   },
   "n4-86": {
-    "en": "Used to state an official schedule, timetable, or fixed plan — like \"I am scheduled to go on a business trip next month\" or \"The meeting ends at 3 o’clock.\"",
-    "ur": "یہ کوئی طے شدہ پروگرام، شیڈول یا رسمی منصوبہ بتانے کے لیے استعمال ہوتا ہے — جیسے \"اگلے مہینے سفر پر جانے کا پروگرام ہے\" یا \"میٹنگ 3 بجے ختم ہوگی\"۔",
-    "sd": "اهو ڪو طئي ٿيل پروگرام، شيڊول يا رسمي منصوبو ٻڌائڻ لاءِ استعمال ٿئي ٿو — جيئن \"ايندڙ مهيني سفر تي وڃڻ جو پروگرام آهي\"."
+    en: "Means 'IS SCHEDULED TO ~'. Used for fixed plans on a calendar, timetable, or official schedule — e.g. 'I'm scheduled to fly to Tokyo next week' or 'The meeting is set for 2 PM'.",
+    ur: "مطلب 'طے شدہ ہے / شیڈول ہے'۔ کیلنڈر یا ٹائم ٹیبل کے مطابق پکا پروگرام بتانے کے لیے آتا ہے — جیسے 'اگلے ہفتے ٹوکیو جانے کا شیڈول ہے' یا 'میٹنگ دو بجے طے ہے'۔",
+    sd: "مطلب 'طئي ٿيل آهي / شيڊول آهي'۔ ڪئلينڊر يا ٽائيم ٽيبل موجب پڪو پروگرام ٻڌائڻ لاءِ اچي ٿو — جيئن 'ايندڙ هفتي ٽوڪيو وڃڻ جو شيڊول آهي'."
   },
   "n4-26": {
-    "en": "Used when you have solid logic, facts, or a schedule backing up what \"should\" be true — like \"He’s Japanese, so he should be able to read this kanji.\"",
-    "ur": "یہ مضبوط دلیل، علم یا شیڈول کی بنیاد پر یقین دکھانے کے لیے آتا ہے کہ \"ایسا ہونا چاہیے\" — جیسے \"وہ جاپانی ہیں، اس لیے انہیں یہ کانجی پڑھنی آنی چاہیے\"۔",
-    "sd": "اهو مضبوط دليل، ڄاڻ يا شيڊول جي بنياد تي يقين ڏيکارڻ لاءِ اچي ٿو ته \"ائين هجڻ گهرجي\" — جيئن \"هو جاپاني آهن، تنهنڪري کين هيءَ ڪانجي اچڻ گهرجي\"."
+    en: "Means 'SHOULD BE ~' / 'IS BOUND TO BE ~'. Used when you have a solid reason, fact, or schedule making you confident — e.g. 'He studies every day, so he should pass' or 'The shop should be open now'.",
+    ur: "مطلب 'ضرور ایسا ہونا چاہیے'۔ جب آپ کے پاس کوئی مضبوط وجہ، ثبوت یا شیڈول ہو جس سے پورا یقین ہو — جیسے 'وہ روز پڑھتا ہے، اس لیے پاس ہو جانا چاہیے'۔ محض تکے کے لیے نہیں آتا۔",
+    sd: "مطلب 'ضرور ائين هجڻ گهرجي'۔ جڏهن توهان وٽ پڪو سبب، دليل يا شيڊول هجي — جيئن 'هو روز پڙهي ٿو، تنهنڪري پاس ٿيڻ گهرجي'."
   },
   "n4-51": {
-    "en": "Used to gently show cause-and-effect — especially why you feel an emotion ('surprised to hear'), why you couldn't do something ('too tired to study'), or why you apologize ('sorry for being late').",
-    "ur": "جب کسی احساس (خوشی، حیرت)، مجبوری یا معذرت/شکریہ کی وجہ بتانی ہو تو فعل یا صفت کی て-فارم استعمال ہوتی ہے، جیسے 聞いてびっくりしました (سن کر حیران ہوا)۔",
-    "sd": "جڏهن ڪنهن احساس (خوشي، حيراني)، مجبوري يا معافي/شڪريي جو سبب ٻڌائڻو هجي ته فعل يا صفت جي て-فارم استعمال ٿيندي آهي، جيئن 聞いてびっくりしました."
+    en: "Gives a gentle, natural 'BECAUSE' leading to a feeling or inability — e.g. 'I had a headache so I couldn't study' or 'Thank you for coming, I'm happy'. Best when the second half is a feeling or couldn't-do situation.",
+    ur: "مطلب '... کی وجہ سے' (ہلکی اور قدرتی وجہ) — خاص طور پر جب آگے کوئی احساس، خوشی، شکریہ یا مجبوری بیان کی جائے، جیسے 'سر درد کی وجہ سے پڑھ نہ سکا' یا 'آپ سے مل کر خوشی ہوئی'۔",
+    sd: "مطلب '... جي ڪري' (هلڪو ۽ قدرتي سبب) — خاص ڪري جڏهن اڳيان ڪو احساس، خوشي يا مجبوري هجي، جيئن 'مٿي جي سور سبب پڙهي نه سگهيس' يا 'توهان سان ملي خوشي ٿي'."
   },
   "n4-38": {
-    "en": "Used when action B keeps going continuously from start to finish throughout the entire period A — like 'While you're away, I'll watch the house' or 'All summer break, I lived in Osaka.'",
-    "ur": "جب ایک کام پورے وقت A کے شروع سے آخر تک لگاتار جاری رہے تو 間（あいだ）بغیر に کے استعمال ہوتا ہے (جیسے جب تک میں کھانا پکا رہا تھا، وہ پڑھتی رہی)۔",
-    "sd": "جڏهن هڪ ڪم سڄي عرصي A جي شروع کان آخر تائين لڳاتار جاري رهي ته 間（あいだ）بنا に جي استعمال ٿئي ٿو."
+    en: "Means 'WHILE / DURING THE WHOLE TIME'. Used when one action stays happening from start to end of the whole period — e.g. 'I stayed in Japan throughout summer vacation'.",
+    ur: "مطلب 'پورے وقت کے دوران'۔ جب ایک کام پورے دورانیے کے شروع سے آخر تک لگاتار جاری رہے — جیسے 'گرمیوں کی پوری چھٹیوں کے دوران میں جاپان میں رہا'۔",
+    sd: "مطلب 'سڄي وقت دوران'۔ جڏهن هڪ ڪم سڄي مدي جي شروع کان آخر تائين لڳاتار هلي — جيئن 'گرمين جي سڄين موڪلن دوران مان جاپان ۾ رهيس'."
   },
   "n4-r18": {
-    "en": "Used when a quick or single event happens at some point DURING an ongoing state A — like 'While the baby slept, I cleaned up' or 'Someone called while I was showering.'",
-    "ur": "جب کسی جاری حالت یا وقت A کے بیچ میں کوئی کام ہو جائے (پورا وقت نہیں بلکہ اس دوران کسی لمحے) تو 間に（あいだに）استعمال ہوتا ہے۔",
-    "sd": "جڏهن ڪنهن جاري حالت يا وقت A جي وچ ۾ ڪو ڪم ٿي وڃي (سڄو وقت نه پر ان دوران ڪنهن گهڙيءَ) ته 間に（あいだに）استعمال ٿيندو آهي."
+    en: "Means 'AT SOME MOMENT WHILE ~'. Used when a quick event happens inside a longer time period — e.g. 'A friend visited while I was away' or 'I bought lunch during the break'.",
+    ur: "مطلب 'اس دوران کسی وقت / بیچ میں'۔ جب کسی جاری حالت کے درمیان کوئی ایک کام اچانک یا تھوڑی دیر میں ہو جائے — جیسے 'میری غیر موجودگی کے دوران دوست آیا'۔",
+    sd: "مطلب 'انهيءَ دوران ڪنهن وقت'۔ جڏهن ڪنهن جاري حالت جي وچ ۾ ڪو هڪ ڪم ٿي پوي — جيئن 'منهنجي غيرموجودگيءَ دوران دوست آيو'."
   },
   "n4-16": {
-    "en": "Used to state a personal decision or resolution you made by your own choice — like \"I decided to walk every day for my health\" or \"I decided not to eat late at night.\"",
-    "ur": "یہ اپنا ذاتی فیصلہ یا عہد بتانے کے لیے استعمال ہوتا ہے جو آپ نے خود طے کیا ہو — جیسے \"صحت کے لیے میں نے روزانہ پیدل چلنے کا فیصلہ کیا ہے\"۔",
-    "sd": "اهو پنهنجو ذاتي فيصلو يا عهد ٻڌائڻ لاءِ استعمال ٿئي ٿو جيڪو توهان پاڻ طئي ڪيو هجي — جيئن \"صحت لاءِ مون روزانو پنڌ هلڻ جو فيصلو ڪيو آهي\"."
+    en: "Means 'I DECIDED TO ~' or 'I DECIDED NOT TO ~'. Shows a personal choice YOU made for yourself — e.g. 'I decided to exercise every morning' or 'I'll have the ramen (right now)'.",
+    ur: "مطلب 'میں نے فیصلہ کیا ہے کہ...'۔ اپنا ذاتی فیصلہ یا عزم بتانے کے لیے آتا ہے — جیسے 'روزانہ صبح ورزش کرنے کا فیصلہ کیا' یا 'سگریٹ چھوڑنے کا فیصلہ کیا'۔",
+    sd: "مطلب 'مون فيصلو ڪيو آهي ته...'۔ پنهنجو ذاتي فيصلو ٻڌائڻ لاءِ اچي ٿو — جيئن 'روزانو صبح ورزش ڪرڻ جو فيصلو ڪيو'."
   },
   "n4-17": {
-    "en": "Used when a decision or outcome was set by external rules, a company, or circumstances rather than your personal wish — like \"It was decided that I’ll transfer to Tokyo.\"",
-    "ur": "یہ تب استعمال ہوتا ہے جب کوئی فیصلہ کمپنی، حالات یا کسی اور کی طرف سے طے پا جائے — جیسے \"طے پایا ہے کہ اگلے مہینے میرا تبادلہ ٹوکیو ہو جائے گا\"۔",
-    "sd": "اهو تڏهن استعمال ٿئي ٿو جڏهن ڪو فيصلو ڪمپني، حالتن يا ٻئي پاران طئي ٿي وڃي — جيئن \"طئي ٿيو آهي ته ايندڙ مهيني منهنجي بدلي ٽوڪيو ٿي ويندي\"."
+    en: "Means 'IT HAS BEEN DECIDED THAT ~'. Shows a rule or decision made by a company, school, family, or circumstances — e.g. 'It's been decided that I will move to Tokyo next month'. Also softens personal announcements politely.",
+    ur: "مطلب 'یہ طے پایا ہے کہ...'۔ جب کوئی فیصلہ آپ کی بجائے کمپنی، اسکول، گھر والوں یا حالات کی طرف سے طے ہوا ہو — جیسے 'طے پایا ہے کہ اگلے مہینے ٹوکیو جانا ہوگا'۔ عاجزی سے اپنی خبر سنانے میں بھی آتا ہے۔",
+    sd: "مطلب 'طئي ٿيو آهي ته...'۔ جڏهن ڪو فيصلو ڪمپني، اسڪول يا حالتن پاران طئي ٿئي — جيئن 'طئي ٿيو آهي ته ايندڙ مهيني ٽوڪيو وڃڻو پوندو'."
   },
   "n4-r21": {
-    "en": "Used with a present/negative verb (Dictionary or ない form) to say 'sometimes ~' or 'there are times when ~', like 'Sometimes I skip breakfast.' (Don't confuse with N5 Vた+ことがある 'have done before'!).",
-    "ur": "جب فعلِ حال (Dictionary یا ない فارم) کے ساتھ ことがある لگے تو اس کا مطلب ہوتا ہے \"کبھی کبھی ایسا ہوتا ہے کہ...\" (N5 میں Vた+ことがある ماضی کے تجربے کے لیے تھا)۔",
-    "sd": "جڏهن موجوده يا ناڪاري فعل (Dictionary يا ない فارم) سان ことがある لڳي ته مطلب آهي \"ڪڏهن ڪڏهن ائين ٿئي ٿو ته...\" (N5 ۾ Vた+ことがある تجربي لاءِ هو)."
+    en: "Means 'SOMETIMES ~' / 'There are times when ~'. Tells that something happens now and then — e.g. 'Trains are sometimes late' or 'I sometimes skip breakfast when I'm busy'.",
+    ur: "مطلب 'کبھی کبھار ایسا ہوتا ہے'۔ بتاتا ہے کہ کوئی بات کبھی کبھی پیش آتی ہے — جیسے 'کبھی کبھار ٹرین لیٹ ہو جاتی ہے' یا 'مصروف ہونے پر کبھی ناشتہ چھوٹ جاتا ہے'۔",
+    sd: "مطلب 'ڪڏهن ڪڏهن ائين ٿيندو آهي'۔ ٻڌائي ٿو ته ڪا ڳالھ ڪڏهن ڪڏهن پيش اچي ٿي — جيئن 'ڪڏهن ڪڏهن ٽرين ليٽ ٿي وڃي ٿي'."
   },
   "n4-01": {
-    "en": "Used to show that someone is able to do something or has the skill/opportunity to do it — like \"I can speak Japanese\" or \"I can swim 100 meters.\"",
-    "ur": "یہ دکھانے کے لیے استعمال ہوتا ہے کہ کوئی شخص کوئی کام کر سکتا ہے یا اس میں صلاحیت موجود ہے — جیسے \"میں جاپانی بول سکتا ہوں\" یا \"اب میں سو میٹر تیر سکتا ہوں\"۔",
-    "sd": "اهو ڏيکارڻ لاءِ استعمال ٿئي ٿو ته ڪو ماڻهو ڪو ڪم ڪري سگهي ٿو يا ان ۾ اها صلاحيت آهي — جيئن \"مان جاپاني ڳالهائي سگهان ٿو\" يا \"هاڻي مان 100 ميٽر تري سگهان ٿو\"."
+    en: "Means 'CAN ~' directly in the verb:\n1. Skill: things you know how to do — e.g. 'I can speak Japanese' or 'I can swim'.\n2. Situation: things that are possible right now — e.g. 'You can see Mt. Fuji today' or 'You can buy tickets here'.",
+    ur: "مطلب 'کر سکتا ہوں' (براہِ راست فعل میں):\n1. ذاتی ہنر: جو کام آپ جانتے ہوں — جیسے 'جاپانی بول سکتا ہوں' یا 'تیر سکتا ہوں'۔\n2. حالات کا امکان: جو کام اس وقت ممکن ہو — جیسے 'آج یہاں سے پہاڑ نظر آ سکتا ہے' یا 'یہاں ٹکٹ مل سکتے ہیں'۔",
+    sd: "مطلب 'ڪري سگهان ٿو' (سڌو فعل ۾):\n1. ذاتي هنر: جيڪو ڪم توهان کي اچي — جيئن 'جاپاني ڳالهائي سگهان ٿو' یا 'تري سگهان ٿو'.\n2. حالتن جو امڪان: جيڪو ڪم هن وقت ممڪن هجي — جيئن 'اڄ هتان جبل ڏسي سگهجي ٿو'."
   },
   "n4-49": {
-    "en": "Used inside a sentence to talk about \"whether or not\" something is true or will happen — like \"I don’t know whether Mr. Tanaka will come or not.\"",
-    "ur": "یہ جملے کے اندر \"آیا ایسا ہوگا یا نہیں\" بتانے یا پوچھنے کے لیے آتا ہے — جیسے \"مجھے نہیں معلوم کہ تاناکا صاحب آئیں گے یا نہیں\"۔",
-    "sd": "اهو جملي اندر \"ته ائين ٿيندو يا نه\" ٻڌائڻ يا پڇڻ لاءِ اچي ٿو — جيئن \"مون کي خبر ناهي ته تاناڪا صاحب ايندا يا نه\"."
+    en: "Means 'WHETHER OR NOT ~'. Fits a yes/no uncertainty inside a longer sentence — e.g. 'I don't know whether it will rain tomorrow or not' or 'Please check whether the door is locked'.",
+    ur: "مطلب 'کہ آیا ... یا نہیں'۔ بڑے جملے کے اندر کسی ہاں یا نہ والے شک کو جوڑنے کے کام آتا ہے — جیسے 'مجھے نہیں پتا کہ کل بارش ہوگی یا نہیں' یا 'چیک کریں کہ دروازہ بند ہے یا نہیں'۔",
+    sd: "مطلب 'ته ... يا نه'۔ وڏي جملي اندر ها يا نه وارو شڪ ڳنڍڻ لاءِ ڪم اچي ٿو — جيئن 'خبر ناهي سڀاڻي برسات پوندي يا نه' یا 'چيڪ ڪريو ته دروازو بند آهي يا نه'."
   },
   "n4-50": {
-    "en": "Used when placing a specific question word (who, what, where, when) inside a bigger sentence — like \"Do you know where the station is?\" or \"I forgot when the test starts.\"",
-    "ur": "یہ تب استعمال ہوتا ہے جب کسی سوال (\"کون، کہاں، کب، کیا\") کو ایک بڑے جملے کا حصہ بنانا ہو — جیسے \"کیا آپ جانتے ہیں کہ اسٹیشن کہاں ہے؟\"۔",
-    "sd": "اهو تڏهن استعمال ٿئي ٿو جڏهن ڪنهن سوال (\"ڪير، ڪٿي، ڪڏهن، ڇا\") کي وڏي جملي اندر رکڻو هجي — جيئن \"ڇا توهان ڄاڻو ٿا ته اسٽيشن ڪٿي آهي؟\"."
+    en: "Puts a question word ('where', 'when', 'who', 'what') inside a longer sentence — e.g. 'I don't know where the station is' or 'Tell me what time the meeting starts'.",
+    ur: "'کہاں، کب، کون، کیا' والے سوال کو بڑے جملے کے اندر رکھنے کے کام آتا ہے — جیسے 'مجھے نہیں معلوم اسٹیشن کہاں ہے' یا 'بتائیے میٹنگ کتنے بجے شروع ہوگی'۔",
+    sd: "'ڪٿي، ڪڏهن، ڪير، ڇا' واري سوال کي وڏي جملي اندر رکڻ لاءِ ڪم اچي ٿو — جيئن 'خبر ناهي اسٽيشن ڪٿي آهي' یا 'ٻڌايو ميٽنگ ڪيتري وڳي شروع ٿيندي'."
   },
   "n4-71": {
-    "en": "Used to introduce the name of a person, place, or thing ('a city called Kyoto') and to explain what a word or sign means ('A means B').",
-    "ur": "کسی چیز، شخص یا جگہ کا نام بتانے (\"ساکورا نامی ریسٹورنٹ\") یا کسی لفظ/نشان کا مطلب سمجھانے کے لیے という استعمال ہوتا ہے۔",
-    "sd": "ڪنهن شيءِ، ماڻهوءَ يا جاءِ جو نالو ٻڌائڻ (\"ساڪورا نالي ريسٽورنٽ\") يا ڪنهن لفظ جو مطلب سمجهائڻ لاءِ という استعمال ٿيندو آهي."
+    en: "という does two everyday things (often shortened to って in casual chat):\n1. Naming ('called ~'): introduces the name of a person, place, food, or flower — e.g. 'a flower called sakura'.\n2. Meaning / quoting ('means ~ / says ~'): explains what a sign means or shares what someone said.",
+    ur: "という دو عام کام کرتا ہے (دوستانہ گفتگو میں اسے って بھی بولتے ہیں):\n1. نام بتانا ('... نامی'): جب کسی چیز یا جگہ کا نام بتانا ہو — جیسے 'ساکورا نامی پھول'۔\n2. مطلب یا بات بتانا ('اس کا مطلب ہے / کہا ہے'): کسی لفظ کا مطلب سمجھانے یا کسی کی کہی ہوئی بات بتانے کے لیے۔",
+    sd: "という ٻه عام ڪم ڪري ٿو (ڳالهائڻ ۾ って به چئبو آهي):\n1. نالو ٻڌائڻ ('... نالي'): جڏهن ڪنهن شيءِ يا جاءِ جو نالو ٻڌائجي — جيئن 'ساڪورا نالي گل'.\n2. معنيٰ يا ڳالھ ٻڌائڻ ('مطلب آهي / چيو آهي'): ڪنهن لفظ جي معنيٰ سمجهائڻ يا ڪنهن جي ڳالھ ٻڌائڻ لاءِ."
   },
   "n4-r26": {
-    "en": "Used to say \"only\" while adding the feeling that the amount is small or not enough — like \"I only have 1,000 yen left\" or \"I can only write hiragana.\"",
-    "ur": "یہ بھی \"صرف\" کے معنی میں آتا ہے مگر اس میں کمی یا ناکافی ہونے کا احساس ہوتا ہے — جیسے \"میرے پاس صرف 1,000 ین ہی رہ گئے ہیں\"۔",
-    "sd": "اهو به \"رڳو\" جي معنيٰ ۾ اچي ٿو پر ان ۾ گهٽتائي يا اڻپوري هجڻ جو احساس هوندو آهي — جيئن \"مون وٽ رڳو 1,000 ين ئي بچيا آهن\"."
+    en: "Means 'ONLY ~' with a disappointed 'that's not enough!' feeling — e.g. 'I only have 100 yen left!' or 'Only two people came'. Always paired with a negative verb.",
+    ur: "مطلب 'صرف اتنا ہی (کافی نہیں ہے)'۔ بتاتا ہے کہ کوئی چیز توقع سے بہت کم ہے — جیسے 'میرے پاس صرف 100 ین بچے ہیں!' یا 'صرف دو لوگ آئے'۔ اس کے ساتھ ہمیشہ منفی فعل آتا ہے۔",
+    sd: "مطلب 'رڳو ايترو ئي (گهٽ آهي)'۔ ٻڌائي ٿو ته ڪا شيءِ اميد کان تمام گهٽ آهي — جيئن 'مون وٽ رڳو 100 ين بچيا آهن!' يا 'رڳو ٻه ماڻهو آيا'. ان سان هميشه ناڪاري فعل ايندو آهي."
   },
   "n4-03": {
-    "en": "The most versatile 'if' in Japanese — add ら to any plain past form (行ったら 'if you go', 暇だったら 'if you are free') before plans, invitations, or requests.",
-    "ur": "جاپانی زبان میں \"اگر\" کہنے کا سب سے عام طریقہ: فعل یا صفت کی ماضی سادہ (た-فارم) کے بعد ら لگا دیں، جیسے 降ったら (اگر بارش ہو) یا 暇だったら (اگر فارغ ہوں)۔",
-    "sd": "جاپانيءَ ۾ \"جيڪڏهن\" چوڻ جو سڀ کان عام طريقو: سادي ماضي (た-فارم) کان پوءِ ら لڳايو، جيئن 降ったら يا 暇だったら."
+    en: "The easiest all-purpose 'IF' — e.g. 'If it rains, I'll stay home' or 'If you have time, let's get coffee'. You can follow it with anything: plans, requests, wishes, or advice.",
+    ur: "'اگر ... ہو تو' کہنے کا سب سے آسان اور ہر جگہ چلنے والا طریقہ — جیسے 'اگر بارش ہوئی تو گھر رہوں گا' یا 'اگر وقت ہو تو کافی پیتے ہیں'۔ اس کے بعد درخواست، خواہش یا مشورہ سب آ سکتے ہیں۔",
+    sd: "'جيڪڏهن ... ٿئي ته' چوڻ جو سڀ کان سولو ۽ هر هنڌ هلندڙ طريقو — جيئن 'جيڪڏهن برسات پئي ته گهر رهندس' يا 'جيڪڏهن وقت هجي ته ڪافي پيئون'."
   },
   "n4-84": {
-    "en": "Used to mean 'when / once A happens, then B' for future routines ('When I get home, I'll eat') or a surprising thing you noticed in the past ('When I woke up, it was snowing!').",
-    "ur": "جب کوئی کام مکمل ہونے پر فوراً دوسرا کام ہو (\"گھر پہنچتے ہی کھاؤں گا\") یا ماضی میں کوئی کام کرنے پر کوئی نئی بات نظر آئے (\"دروازہ کھولا تو بارش ہو رہی تھی\") تو 〜たら استعمال ہوتا ہے۔",
-    "sd": "جڏهن ڪو ڪم پورو ٿيڻ تي فورا ٻيو ڪم ٿئي يا ماضيءَ ۾ ڪو ڪم ڪرڻ تي ڪا نئين ڳالھ نظر اچي ته 〜たら استعمال ٿيندو آهي."
+    en: "〜たら also shows WHEN something finishes or a surprise discovery:\n1. Next step ('Once / When A happens'): e.g. 'Once I get home, I'll call you'.\n2. Surprise in the past ('When I did A, B happened'): e.g. 'When I opened the door, snow was falling!'.",
+    ur: "〜たら دو اور وقتوں میں کام آتا ہے:\n1. اگلا قدم ('جیسے ہی یہ کام پورا ہو'): جیسے 'گھر پہنچتے ہی آپ کو فون کروں گا'۔\n2. ماضی میں اچانک کوئی منظر دیکھنا: جیسے 'دروازہ کھولا تو باہر برف گر رہی تھی'۔",
+    sd: "〜たら ٻين ٻن حالتن ۾ پڻ ڪم اچي ٿو:\n1. اڳيون قدم ('جيئن ئي هي ڪم پورو ٿئي'): جيئن 'گهر پهچندي ئي فون ڪندس'.\n2. ماضيءَ ۾ اوچتو نظارو ڏسڻ: جيئن 'دروازو کوليو ته ٻاهر برف پئي پئي'."
   },
   "n4-91": {
-    "en": "Used whenever you naturally notice a smell, sound, taste, voice, or gut feeling — like \"It smells delicious in the kitchen\" or \"I have a feeling something good will happen.\"",
-    "ur": "یہ تب استعمال ہوتا ہے جب کوئی خوشبو، آواز، ذائقہ یا دل کا احساس خودبخود محسوس ہو — جیسے \"کچن سے اچھی خوشبو آ رہی ہے\" یا \"لگتا ہے کچھ اچھا ہونے والا ہے\"۔",
-    "sd": "اهو تڏهن استعمال ٿئي ٿو جڏهن ڪا خوشبو، آواز، ذائقو يا دل جو احساس پاڻمرادو محسوس ٿئي — جيئن \"رڌڻي مان سٺي خوشبو اچي رهي آهي\"."
+    en: "Used when a smell, sound, taste, voice, or feeling reaches you naturally on its own — e.g. 'It smells good', 'That tastes weird', or 'I hear a strange noise'.",
+    ur: "جب کوئی خوشبو، آواز، ذائقہ یا دل کا احساس خودبخود محسوس ہو — جیسے 'اچھی خوشبو آ رہی ہے'، 'عجیب ذائقہ لگ رہا ہے' یا 'باہر سے آواز آ رہی ہے'۔",
+    sd: "جڏهن ڪا خوشبو، آواز، ذائقو يا احساس پاڻمرادو محسوس ٿئي — جيئن 'سٺي خوشبو اچي رهي آهي'، 'عجيب ذائقو آهي' يا 'ٻاهران آواز اچي رهيو آهي'."
   },
   "n4-23": {
-    "en": "Used to pass along news or information you heard from another person, TV, or newspaper — like \"I heard it will snow tomorrow\" or \"I heard Mr. Tanaka is getting married.\"",
-    "ur": "یہ کسی سے سنی سنائی خبر، ٹی وی یا اخبار کی اطلاع آگے بتانے کے لیے استعمال ہوتا ہے — جیسے \"سنا ہے کل برف باری ہوگی\" یا \"سنا ہے تاناکا صاحب شادی کر رہے ہیں\"۔",
-    "sd": "اهو ڪنهن کان ٻڌل خبر، ٽي وي يا اخبار جي اطلاع اڳتي ٻڌائڻ لاءِ استعمال ٿئي ٿو — جيئن \"ٻڌو آهي سڀاڻي برفباري ٿيندي\"."
+    en: "Means 'I HEARD THAT ~' / 'They say ~'. Use it to pass along news you heard on TV, read online, or heard from someone else — e.g. 'I heard tomorrow will be sunny'.",
+    ur: "مطلب 'سنا ہے کہ... / خبر کے مطابق...'۔ جب آپ کسی دوسرے سے سنی ہوئی یا ٹی وی/اخبار میں دیکھی ہوئی بات آگے بتائیں — جیسے 'سنا ہے کل دھوپ نکلے گی'۔",
+    sd: "مطلب 'ٻڌو آهي ته... / چون ٿا ته...'۔ جڏهن توهان ڪنهن کان ٻڌل يا ٽي وي/اخبار جي ڳالھ اڳتي ٻڌايو — جيئن 'ٻڌو آهي ته سڀاڻي اس نڪرندي'."
   },
   "n4-22": {
-    "en": "Used when describing how something looks right now to your eyes or what looks about to happen any second — like \"This cake looks delicious!\" or \"It looks like it’s about to rain.\"",
-    "ur": "یہ آنکھوں سے دیکھ کر فوری تاثر بتانے کے لیے آتا ہے کہ کوئی چیز دیکھنے میں کیسی لگتی ہے یا ابھی کیا ہونے والا ہے — جیسے \"یہ کیک مزیدار لگ رہا ہے\" یا \"بارش ہونے والی لگتی ہے\"۔",
-    "sd": "اهو اکين سان ڏسي فوري تاثر ٻڌائڻ لاءِ اچي ٿو ته ڪا شيءِ ڏسڻ ۾ ڪيئن لڳي ٿي يا ڇا ٿيڻ وارو آهي — جيئن \"هي ڪيڪ مزيدار لڳي رهيو آهي\" يا \"مينهن وسڻ وارو لڳي ٿو\"."
+    en: "Shares what you feel just by LOOKING:\n1. Current look ('Looks ~'): e.g. 'That cake looks delicious' or 'He looks busy'.\n2. About to happen ('Looks like it's about to ~'): e.g. 'It looks like it's about to rain' or 'That button is about to fall off'.",
+    ur: "کسی چیز کو دیکھ کر فوراً ہونے والا اندازہ دو طرح بتاتا ہے:\n1. دیکھنے میں کیسا لگتا ہے: جیسے 'یہ کیک مزیدار لگ رہا ہے' یا 'وہ مصروف لگ رہے ہیں'۔\n2. ابھی ہونے ہی والا لگتا ہے: جیسے 'کالے بادل دیکھ کر لگتا ہے ابھی بارش ہونے والی ہے'۔",
+    sd: "ڪنهن شيءِ کي ڏسي فورن ٿيندڙ اندازو ٻن نمونن ٻڌائي ٿو:\n1. ڏسڻ ۾ ڪيئن لڳي ٿو: جيئن 'هي ڪيڪ مزيدار پيو لڳي' يا 'هو مصروف پيا لڳن'.\n2. هاڻي ٿيڻ وارو لڳي ٿو: جيئن 'لڳي ٿو ته بس برسات پوڻ واري آهي'."
   },
   "n4-56": {
-    "en": "Used to show that you do something ahead of time to stay prepared for later — like booking a hotel before a trip or copying notes before tomorrow’s meeting.",
-    "ur": "یہ بتانے کے لیے آتا ہے کہ آپ مستقبل کی تیاری کے لیے کوئی کام پہلے ہی کر کے رکھ لیتے ہیں — جیسے سفر سے پہلے ہوٹل بک کر لینا۔",
-    "sd": "اهو ٻڌائڻ لاءِ اچي ٿو ته توهان اڳتي جي تياريءَ لاءِ ڪو ڪم اڳواٽ ڪري رکو ٿا — جيئن سفر کان اڳ هوٽل بڪ ڪري ڇڏڻ."
+    en: "Shows preparing or keeping things ready ahead of time (often 〜とく in casual chat):\n1. Prepare early ('do in advance'): e.g. 'book a hotel before the trip'.\n2. Keep ready ('leave as is'): e.g. 'leave the window open' or 'leave the tools out for later'.",
+    ur: "پہلے سے تیاری کر لینے کے دو قریبی استعمال ہیں (گفتگو میں とく بولتے ہیں):\n1. وقت سے پہلے انتظام کرنا: جیسے 'سفر سے پہلے ہوٹل بک کر کے رکھ لینا'۔\n2. بعد کے لیے ویسے ہی چھوڑ دینا: جیسے 'ہوا کے لیے کھڑکی کھلی چھوڑ دینا'۔",
+    sd: "اڳواٽ تياري ڪري رکڻ جا ٻه استعمال آهن (ڳالهائڻ ۾ とく چئبو آهي):\n1. وقت کان اڳ بندوبست ڪرڻ: جيئن 'سفر کان اڳ هوٽل بڪ ڪري رکڻ'.\n2. سهولت لاءِ تيئن ئي ڇڏڻ: جيئن 'هوا لاءِ دري کليل ڇڏڻ'."
   },
   "n4-69": {
-    "en": "Used to describe something that has already been prepared in advance and is currently sitting ready for use — like \"Beer is chilled in the fridge\" or \"A memo is left on the desk.\"",
-    "ur": "یہ بتانے کے لیے آتا ہے کہ کسی چیز کو پہلے ہی کسی مقصد کے لیے تیار کر کے رکھا گیا ہے — جیسے \"فریج میں مشروب ٹھنڈا کر کے رکھا ہے\" یا \"میز پر نوٹ لکھ کر رکھا ہے\"۔",
-    "sd": "اهو ٻڌائڻ لاءِ اچي ٿو ته ڪا شيءِ اڳواٽ تيار ڪري رکي وئي آهي — جيئن \"فريج ۾ شربت ٿڌو ڪري رکيل آهي\" يا \"ميز تي نوٽ لکي رکيل آهي\"."
+    en: "Shows something was ALREADY done earlier and is sitting ready right now — e.g. 'The door is already open', 'Dinner is made and on the table', or 'My name is written on the list'.",
+    ur: "بتاتا ہے کہ کسی نے پہلے سے کام کر کے چیز کو تیار حالت میں رکھا ہوا ہے — جیسے 'دروازہ کھلا رکھا ہوا ہے'، 'میز پر کھانا سجا ہوا ہے' یا 'کاغذ پر نام لکھا ہوا ہے'۔",
+    sd: "ٻڌائي ٿو ته ڪنهن اڳواٽ ڪم ڪري شيءِ کي تيار حالت ۾ رکيو آهي — جيئن 'دروازو کليل رکيل آهي'، 'ميز تي ماني تيار رکيل آهي' يا 'ڪاغذ تي نالو لکيل آهي'."
   },
   "n4-46": {
-    "en": "Used by parents, teachers, or written test instructions to give a firm yet polite command — like \"Go to sleep early!\" or \"Listen carefully and write the answer.\"",
-    "ur": "یہ والدین کا بچوں کو، استاد کا شاگردوں کو یا پرچے میں ہدایت کے طور پر پختہ مگر شائستہ حکم دینے کے لیے آتا ہے — جیسے \"جلدی سو جاؤ!\" یا \"جواب لکھو\"۔",
-    "sd": "اهو والدين پاران ٻارن کي، استاد پاران شاگردن کي يا امتحان ۾ هدايت طور پختو حڪم ڏيڻ لاءِ اچي ٿو — جيئن \"جلد سمهي پئو!\" يا \"جواب لکو\"."
+    en: "A firm command ('Do ~!') used by parents to children, teachers to students, or printed in test instructions — e.g. 'Go to sleep early!' or 'Read the passage carefully'. Never use it to elders or your boss.",
+    ur: "بڑوں کی طرف سے بچوں کو، استاد کی طرف سے شاگردوں کو یا امتحان میں سخت اور واضح ہدایت دینے کے لیے آتا ہے — جیسے 'جلدی سو جاؤ!' یا 'دھیان سے پڑھو'۔ یہ کسی بڑے یا باس کو نہیں بولا جاتا۔",
+    sd: "وڏن پاران ٻارن کي، استاد پاران شاگردن کي يا امتحان ۾ واضح حڪم ڏيڻ لاءِ اچي ٿو — جيئن 'جلد سمهي پئو!' يا 'ڌيان سان پڙهو'. هي وڏن يا باس کي ناهي ڳالهائبو."
   },
   "n4-105": {
-    "en": "Used to compare two things by saying one does NOT reach the level of the other — like \"This winter is not as cold as last year.\"",
-    "ur": "یہ دکھانے کے لیے استعمال ہوتا ہے کہ ایک چیز کسی دوسری چیز جتنی زیادہ نہیں ہے — جیسے \"اس سال کی سردی پچھلے سال جتنی سخت نہیں ہے\"۔",
-    "sd": "اهو ڏيکارڻ لاءِ استعمال ٿئي ٿو ته هڪ شيءِ ٻئي شيءِ جيتري وڌيڪ ناهي — جيئن \"هن سال جو سيءُ گذريل سال جيترو سخت ناهي\"."
+    en: "Means 'NOT AS ~ AS ~'. Used when comparing two things to say the first is less than the second — e.g. 'Today is not as cold as yesterday' or 'Japanese is not as hard as I thought'.",
+    ur: "مطلب 'اتنا زیادہ ... نہیں جتنا ...'۔ دو چیزوں کا موازنہ کر کے بتانے کے لیے کہ پہلی چیز دوسری جتنی زیادہ نہیں — جیسے 'آج کل جتنی سردی نہیں ہے' یا 'یہ امتحان اتنا مشکل نہیں تھا'۔",
+    sd: "مطلب 'اوترو وڌيڪ ... ناهي جيترو ...'۔ ٻن شين جو مقابلو ڪري ٻڌائڻ لاءِ ته پهرين شيءِ ٻيءَ جيتري وڌيڪ ناهي — جيئن 'اڄ ڪالھ جيتري ٿڌ ناهي'."
   },
   "n4-05": {
-    "en": "Used to give advice or share information based on what the other person just mentioned (\"If it’s about X...\") — like \"If you’re going to Kyoto, the bullet train is convenient.\"",
-    "ur": "یہ سامنے والے کی بات یا منصوبے کے حوالے سے مشورہ یا رائے دینے کے لیے استعمال ہوتا ہے — جیسے \"اچھا، اگر آپ کیوٹو جا رہے ہیں تو بلٹ ٹرین بہت سہولت بخش ہے\"۔",
-    "sd": "اهو سامهون واري جي ڳالھ يا منصوبي موجب صلاح ڏيڻ لاءِ استعمال ٿئي ٿو — جيئن \"جيڪڏهن توهان ڪيوٽو وڃي رهيا آهيو ته بلٽ ٽرين سٺي آهي\"."
+    en: "Means 'IF IT'S ABOUT X / THEN...'. Picks up what the other person just said so you can give advice or a suggestion — e.g. 'If you're going to Kyoto, autumn is the best time!'.",
+    ur: "مطلب 'اگر آپ ... کی بات کر رہے ہیں تو ...'۔ سامنے والے کی بات سن کر اس کے مطابق اچھا مشورہ دینے کے لیے آتا ہے — جیسے 'اگر آپ جاپان جا رہے ہیں تو یہ جگہ ضرور دیکھیں'۔",
+    sd: "مطلب 'جيڪڏهن ... جي ڳالھ آهي ته ...'۔ سامهون واري جي ڳالھ ٻڌي ان موجب سٺي صلاح ڏيڻ لاءِ اچي ٿو — جيئن 'جيڪڏهن توهان جاپان وڃو پيا ته هيءَ جاءِ ضرور ڏسو'."
   },
   "n4-93": {
-    "en": "Used right after a number, price, or duration to express surprise that it is 'as much as' or 'as many as' that amount — like 'waited a full 2 hours!'",
-    "ur": "جب کسی تعداد، قیمت یا وقت کو بہت زیادہ محسوس کر کے حیرت ظاہر کرنی ہو تو عدد کے فوراً بعد も لگایا جاتا ہے، جیسے 5杯も (پورے پانچ کپ)۔",
-    "sd": "جڏهن ڪنهن انگ، قيمت يا وقت کي تمام گهڻو محسوس ڪري حيرت ظاهر ڪرڻي هجي ته انگ کان فورا پوءِ も لڳائبو آهي."
+    en: "Means 'AS MANY AS / A WHOLE ~'. Adds surprise when a number, price, or time feels huge — e.g. 'He ate a whole 3 apples!' or 'I waited for 2 whole hours!'.",
+    ur: "مطلب 'پورے ... / اتنے زیادہ ...'۔ جب کوئی گنتی، قیمت یا وقت توقع سے بہت زیادہ لگے اور حیرت ہو — جیسے 'اس نے پورے تین سیب کھا لیے!' یا 'پورا دو گھنٹے انتظار کیا!'۔",
+    sd: "مطلب 'سڄا ... / ايترا گهڻا ...'۔ جڏهن ڪو انگ، قيمت يا وقت اميد کان تمام گهڻو لڳي ۽ حيرت ٿئي — جيئن 'هن سڄا ٽي صوف کائي ويا!' يا 'سڄا ٻه ڪلاڪ انتظار ڪيو!'."
   },
   "n4-r38": {
-    "en": "Used whenever you pick one option out of several — like ordering food ('I'll go with ramen') or choosing a date ('Let's make it Monday').",
-    "ur": "جب کئی چیزوں میں سے کسی ایک کا انتخاب کرنا ہو، جیسے ہوٹل میں آرڈر دینا (\"میں کافی لوں گا\") یا تاریخ طے کرنا (\"جمعہ طے کرتے ہیں\") تو Noun にする کہتے ہیں۔",
-    "sd": "جڏهن ڪيترين شين مان هڪ شيءِ چونڊڻي هجي، جيئن هوٽل ۾ آرڊر ڏيڻ (\"مان چانهه وٺندس\") يا تاريخ طئي ڪرڻ، ته Noun にする چئبو آهي."
+    en: "Means 'I'LL CHOOSE ~ / I'LL GO WITH ~'. Used all the time when ordering food ('I'll have coffee'), shopping ('I'll take this shirt'), or picking a meeting day ('Let's make it Monday').",
+    ur: "مطلب 'میں یہ لوں گا / یہ پسند کرتا ہوں'۔ ہوٹل میں آرڈر دینے ('میں کافی لوں گا')، دکان سے کوئی چیز چننے ('میں یہ قمیض لوں گا') یا دن طے کرنے کے لیے سب سے عام جملہ ہے۔",
+    sd: "مطلب 'مان هي وٺندس / هي چونڊيان ٿو'۔ هوٽل ۾ آرڊر ڏيڻ ('مان ڪافي وٺندس')، دڪان تان شيءِ چونڊڻ يا ڏينهن طئي ڪرڻ لاءِ عام جملو آهي."
   },
   "n4-12": {
-    "en": "Used to politely and gently ask someone to do a favor for you — softer than a direct request, like \"Could you please take a photo for me?\"",
-    "ur": "یہ کسی سے نہایت نرمی اور شائستگی سے کوئی مدد مانگنے کے لیے استعمال ہوتا ہے — جیسے \"کیا آپ براہِ کرم میری تصویر اتار دیں گے؟\"۔",
-    "sd": "اهو ڪنهن کان تمام نرميءَ ۽ ادب سان ڪا مدد گهرڻ لاءِ استعمال ٿئي ٿو — جيئن \"ڇا توهان مهرباني ڪري منهنجي تصوير ڪڍي ڏيندؤ؟\"."
+    en: "Means 'COULD YOU PLEASE POSSIBLY ~?'. A super polite favor request — much softer than 〜てください. Ideal with teachers, bosses, hotel staff, or strangers.",
+    ur: "مطلب 'کیا آپ براہِ کرم میرے لیے ... فرما دیں گے؟'۔ بہت ہی ادب اور عاجزی سے مدد مانگنے کا طریقہ ہے — استاد، باس، عملے یا اجنبیوں سے بات کرنے کے لیے بہترین ہے۔",
+    sd: "مطلب 'ڇا توهان مهرباني ڪري منهنجي لاءِ ... ڪندا؟'۔ تمام گهڻي ادب ۽ عزت سان مدد گهرڻ جو طريقو آهي — استاد، باس يا عملي سان ڳالهائڻ لاءِ بهترين آهي."
   },
   "n4-25": {
-    "en": "Used when you repeat something you heard, read, or inferred indirectly ('Apparently it will snow tomorrow' or 'I heard this café is great').",
-    "ur": "جب آپ کسی خبر، افواہ یا سنی سنائی بات کی بنیاد پر کہیں \"لگتا ہے ایسا ہے\" یا \"سنا ہے کہ...\" تو جملے کی سادہ فارم (بغیر だ) کے بعد らしい لگاتے ہیں۔",
-    "sd": "جڏهن ڪنهن خبر، ٻڌل ڳالھ يا اشاري جي بنياد تي چئجي ته \"لڳي ٿو ائين آهي\" ته سادي فارم (بنا だ) کان پوءِ らしい لڳائبو آهي."
+    en: "Means 'IT SEEMS / APPARENTLY' based on news, rumors, or indirect clues you heard — e.g. 'Apparently that restaurant is famous' or 'It seems the train was delayed'.",
+    ur: "مطلب 'سنا ہے / لگتا ہے کہ...'۔ کسی خبر، افواہ یا اشارے سے اندازہ لگانے کے لیے آتا ہے — جیسے 'لگتا ہے یہ ریسٹورنٹ بہت مشہور ہے' یا 'سنا ہے آج بارش ہوگی'۔",
+    sd: "مطلب 'لڳي ٿو / ٻڌو آهي ته...'۔ ڪنهن خبر، افواهه يا اشاري مان اندازو لڳائڻ لاءِ اچي ٿو — جيئن 'لڳي ٿو هي هوٽل تمام مشهور آهي'."
   },
   "n4-r41": {
-    "en": "Used with a noun to say someone or something acts just the way you expect a classic example to act — like 'spring-like weather' (春らしい天気) or 'just like you' (あなたらしい).",
-    "ur": "جب کسی اسم کے ساتھ らしい لگے تو مطلب ہوتا ہے \"بالکل اس کے جیسا / شایانِ شان\"، جیسے 春らしい (بالکل بہار جیسا) یا 子どもらしい (بچوں جیسا)۔",
-    "sd": "جڏهن ڪنهن اسم سان らしい لڳي ته مطلب هوندو آهي \"بلڪل ان جهڙو / مناسب\"، جيئن 春らしい (بهار جهڙو) يا 子どもらしい (ٻارن جهڙو)."
+    en: "Means 'TYPICAL OF / JUST LIKE A TRUE ~'. Praises or describes something matching its classic image — e.g. 'a true summer day', 'innocent like a kid', or 'very much like him'.",
+    ur: "مطلب 'بالکل ... جیسا / عین مطابق'۔ جب کوئی چیز یا شخص بالکل اپنی پہچان کے مطابق ہو — جیسے 'بالکل گرمیوں جیسا دن'، 'بچوں جیسی معصومیت' یا 'بالکل ان کے مزاج جیسا کام'۔",
+    sd: "مطلب 'بلڪل ... جهڙو / حقيقي'۔ جڏهن ڪا شيءِ يا ماڻهو بلڪل پنهنجي سڃاڻپ موجب هجي — جيئن 'بلڪل اونهاري جهڙو ڏينهن' يا 'ٻارن جهڙي معصوميت'."
   },
   "n4-31": {
-    "en": "Used to express surprise, disappointment, or frustration when reality turns out opposite to expectation (\"Even though I studied so hard, I did poorly on the test!\").",
-    "ur": "یہ حیرت، افسوس یا شکوہ دکھانے کے لیے استعمال ہوتا ہے جب امید کچھ ہو اور نتیجہ الٹا نکلے — جیسے \"حالانکہ اتنی محنت کی تھی، پھر بھی ٹیسٹ خراب ہوا!\"۔",
-    "sd": "اهو حيرت، افسوس يا شڪايت ڏيکارڻ لاءِ استعمال ٿئي ٿو جڏهن اميد ڪجهه هجي ۽ نتيجو الٽو نڪري — جيئن \"جيتوڻيڪ ايتري محنت ڪئي، پوءِ به ٽيسٽ خراب ٿيو!\"."
+    en: "Means 'EVEN THOUGH A, SURPRISINGLY B'. Used when something goes wrong or surprises you compared to your effort — e.g. 'Even though I studied so hard, I failed!' or 'Even though I took medicine, I still have a fever'.",
+    ur: "مطلب 'اتنا کرنے کے باوجود بھی (الٹا نتیجہ)'۔ جب امید کے خلاف نتیجہ نکلے اور حیرت یا مایوسی ہو — جیسے 'اتنی محنت کی، پھر بھی فیل ہو گیا!' یا 'دوا لی، پھر بھی بخار نہیں اترا'۔",
+    sd: "مطلب 'ايترو ڪرڻ جي باوجود به (ابتڙ نتيجو)'۔ جڏهن اميد جي ابتڙ نتيجو نڪري ۽ حيرت يا مايوسي ٿئي — جيئن 'ايتري محنت ڪئي، تڏهن به پاس نه ٿيس!'."
   },
   "n4-53": {
-    "en": "Used to compare things by saying something is \"like\" or \"similar to\" something else, or to give examples — like \"a smile like an angel\" or \"speak like a native.\"",
-    "ur": "یہ کسی چیز سے تشبیہ دینے (\"فرشتوں جیسی مسکراہٹ\") یا مثال دینے کے لیے استعمال ہوتا ہے کہ کوئی کام فلاں کی طرح ہو رہا ہے (\"جاپانی شخص کی طرح بولنا\")۔",
-    "sd": "اهو ڪنهن شيءِ سان تشبيه ڏيڻ (\"فرشتن جهڙي مرڪ\") يا مثال ڏيڻ لاءِ استعمال ٿئي ٿو ته ڪو ڪم فلاڻي وانگر ٿي رهيو آهي."
+    en: "Polite way to compare things or give examples:\n1. 'Like ~' (comparison): paints a vivid picture — e.g. 'a story like a dream' or 'fly like a bird'.\n2. 'Such as ~' (examples): gives helpful examples — e.g. 'sports such as soccer or tennis'.",
+    ur: "شائستہ انداز میں تشبیہ یا مثال دینے کے دو طریقے ہیں:\n1. 'کی طرح / جیسا': کسی چیز کی تصویر دکھانے کے لیے — جیسے 'خواب جیسی کہانی' یا 'پرندے کی طرح اڑنا'۔\n2. 'جیسے کہ': مثالیں دینے کے لیے — جیسے 'فٹ بال اور ٹینس جیسے کھیل'۔",
+    sd: "مهذب انداز ۾ تشبيهه يا مثال ڏيڻ جا ٻه طريقا آهن:\n1. 'وانگر / جهڙو': ڪنهن شيءِ جو عڪس ڏيکارڻ لاءِ — جيئن 'خواب جهڙو قصو' يا 'پکيءَ وانگر اڏامڻ'.\n2. 'جيئن ته': مثال ڏيڻ لاءِ — جيئن 'فٽبال ۽ ٽينس جهڙيون رانديون'."
   },
   "n4-r44": {
-    "en": "Used in everyday speech to compare something to a noun ('hot like summer', 'a voice like a pro'). Put みたいな before a noun and みたいに before a verb or adjective.",
-    "ur": "روزمرہ گفتگو میں کسی چیز کو دوسری چیز سے تشبیہ دینے کے لیے: اسم سے پہلے みたいな اور فعل یا صفت سے پہلے みたいに لگاتے ہیں (اسم کے بعد の کی ضرورت نہیں ہوتی)۔",
-    "sd": "روزمره ڳالهائڻ ۾ تشبيهه ڏيڻ لاءِ: اسم کان اڳ みたいな ۽ فعل يا صفت کان اڳ みたいに لڳايو (اسم کان پوءِ の جي ضرورت ناهي)."
+    en: "The casual spoken version of ような/ように — means 'just like ~' or 'things like ~' in everyday chat, e.g. 'a room like a cafe' or 'acting like a teacher'.",
+    ur: "روزمرہ گفتگو میں ような/ように کا آسان اور دوستانہ انداز — مطلب 'بالکل ... جیسا' یا 'جیسے کہ'، جیسے 'یہ کمرہ بالکل کیفے جیسا ہے' یا 'بچے کی طرح ہنسنا'۔",
+    sd: "روزمره ڳالهائڻ ۾ ような/ように جو سولو ۽ دوستانه انداز — مطلب 'بلڪل ... جهڙو' يا 'جيئن ته'، جيئن 'هي ڪمرو بلڪل ڪيفي جهڙو آهي'."
   },
   "n4-24": {
-    "en": "Used to express an educated guess based on clues you personally saw or noticed (\"The ground is wet, so it seems it rained last night\"), or to compare something (\"a smile like an angel\").",
-    "ur": "یہ کسی ثبوت یا آثار کو دیکھ کر اندازہ لگانے کے لیے آتا ہے (\"سڑک گیلی ہے، لگتا ہے رات بارش ہوئی تھی\")، یا کسی چیز سے تشبیہ دینے کے لیے۔",
-    "sd": "اهو ڪنهن ثبوت يا نشانيءَ کي ڏسي اندازو لڳائڻ لاءِ اچي ٿو (\"روڊ آلو آهي، لڳي ٿو رات مينهن پيو هو\")، يا ڪنهن شيءِ سان تشبيه ڏيڻ لاءِ."
+    en: "Means 'IT LOOKS LIKE / IT SEEMS' based on clues you saw, heard, or noticed yourself — e.g. seeing wet streets and saying 'It looks like it rained'. みたい sounds casual; よう sounds slightly more formal.",
+    ur: "اپنی آنکھوں دیکھے یا سنے ثبوت سے اندازہ لگانا ('لگتا ہے کہ...') — جیسے باہر گیلی سڑک دیکھ کر کہنا 'لگتا ہے بارش ہوئی ہے'۔ عام گفتگو میں みたい زیادہ اور تحریر یا ادب میں よう آتا ہے۔",
+    sd: "پنهنجين اکين ڏٺل يا ٻڌل نشانيءَ تان اندازو لڳائڻ ('لڳي ٿو ته...') — جيئن ٻاهر گلي سڙڪ ڏسي چوڻ 'لڳي ٿو ته برسات پئي آهي'."
   },
   "n4-08": {
-    "en": "Used when something happens TO someone (\"I was praised by the teacher\") or when someone else’s action bothers or affects you (\"Someone stepped on my foot on the train\").",
-    "ur": "یہ تب استعمال ہوتا ہے جب کوئی کام کسی شخص پر واقع ہو (\"استاد سے شاباش ملی\") یا کسی اور کے کام سے آپ کو پریشانی یا تکلیف پہنچے (\"ٹرین میں میرا پاؤں کچلا گیا\")۔",
-    "sd": "اهو تڏهن استعمال ٿئي ٿو جڏهن ڪو ڪم ڪنهن تي واقع ٿئي (\"استاد کان شاباس ملي\") يا ٻئي جي ڪم سبب توهان کي تڪليف پهچي (\"ٽرين ۾ منهنجو پير چيڀاٽجي ويو\")."
+    en: "Puts focus on WHO RECEIVED the action instead of who did it:\n1. Normal passive ('was ~ed'): simple facts like 'I was praised by the teacher' or 'This book was written long ago'.\n2. Unwanted trouble: when someone else's action or weather bothers you — like getting rained on or having your foot stepped on.",
+    ur: "جب کام کرنے والے کے بجائے اس پر توجہ دینی ہو جس کے ساتھ کچھ ہوا، تو یہ دو کام آتا ہے:\n1. عام Passive ('... کیا گیا'): سادہ بات بتانے کے لیے — جیسے 'استاد نے شاباش دی (شاباش ملی)' یا 'یہ کتاب سالوں پہلے لکھی گئی'۔\n2. تکلیف یا پریشانی: جب کسی دوسرے کے کام یا بارش سے آپ کو زحمت ہو — جیسے 'بارش میں بھیگ جانا' یا 'کسی کا پاؤں پر چڑھ جانا'۔",
+    sd: "جڏهن ڪندڙ بدران ان تي ڌيان ڏيڻو هجي جنهن سان ڪجھ ٿيو، ته هي ٻن نمونن ڪم اچي ٿو:\n1. عام Passive ('... ڪيو ويو'): سادي حقيقت ٻڌائڻ لاءِ — جيئن 'استاد کان ساراهيو ويو'.\n2. تڪليف يا پريشاني: جڏهن ڪنهن ٻئي جي ڪم يا برسات سبب تڪليف رسي — جيئن 'برسات ۾ پسي وڃڻ' يا 'پير تي چڙهي وڃڻ'."
   },
   "n4-35": {
-    "en": "Used when an action bursts out or begins suddenly and unexpectedly — like \"The baby suddenly started crying\" or \"Everyone burst out laughing.\"",
-    "ur": "یہ تب استعمال ہوتا ہے جب کوئی کام اچانک اور بے ساختہ شروع ہو جائے — جیسے \"بچہ اچانک رونے لگا\" یا \"سب ایک دم ہنس پڑے\"۔",
-    "sd": "اهو تڏهن استعمال ٿئي ٿو جڏهن ڪو ڪم اوچتو ۽ هڪدم شروع ٿي وڃي — جيئن \"ٻار اوچتو روئڻ لڳو\" يا \"سڀ هڪدم کلڻ لڳا\"."
+    en: "Means 'SUDDENLY START ~ing' out of nowhere — e.g. 'The baby suddenly burst out crying' or 'It suddenly started raining'. (Also used literally when pulling or taking something out.)",
+    ur: "مطلب 'اچانک / ایک دم شروع کر دینا' — جیسے 'بچہ اچانک رونے لگا'، 'سب ایک دم ہنس پڑے' یا 'اچانک بارش برس پڑی'۔ (کبھی چیز باہر نکالنے کے معنی میں بھی آتا ہے)۔",
+    sd: "مطلب 'اوچتو / هڪدم شروع ڪرڻ' — جيئن 'ٻار اوچتو روئڻ لڳو'، 'سڀ هڪدم کلڻ لڳا' يا 'اوچتو برسات وسڻ لڳي'."
   },
   "n4-09": {
-    "en": "Used either when you make/instruct someone to do something (\"Mom made my sister eat vegetables\") OR when you give someone permission (\"Please let me do that job\").",
-    "ur": "یہ دو باتوں کے لیے آتا ہے: (1) کسی سے کوئی کام کروانا (\"امّی نے بہن کو سبزیاں کھلائیں\")، یا (2) کسی کو کچھ کرنے کی اجازت دینا (\"براہِ کرم مجھے یہ کام کرنے دیجیے\")۔",
-    "sd": "اهو ٻن ڳالهين لاءِ اچي ٿو: (1) ڪنهن کان ڪو ڪم ڪرائڻ (\"امان ڀيڻ کي ڀاڄيون کارايون\")، يا (2) ڪنهن کي اجازت ڏيڻ (\"مون کي اهو ڪم ڪرڻ ڏيو\")."
+    en: "Means someone gets ANOTHER person to do something, with two opposite meanings:\n1. Make / order ('make someone do'): when an elder, parent, or boss requires someone to act — e.g. 'Mom made the kids eat vegetables'.\n2. Let / allow ('let someone do'): when you kindly allow someone to do what they want — e.g. 'Let the kids play outside'.",
+    ur: "جب ایک شخص دوسرے سے کام کروائے یا اسے کرنے دے تو حالت کے حساب سے دو مطلب بنتے ہیں:\n1. حکم سے کروانا: جیسے 'امّی نے بچے کو سبزی کھلائی' یا 'استاد نے کام کروایا'۔\n2. اجازت دینا: کسی کی خواہش پر اسے کرنے دینا — جیسے 'بچوں کو باہر کھیلنے دیا'۔",
+    sd: "جڏهن هڪ ماڻهو ٻئي کان ڪم ڪرائي يا کيس ڪرڻ ڏئي ته حالت موجب ٻه مطلب ٿين ٿا:\n1. حڪم سان ڪرائڻ: جيئن 'امان ٻار کي ڀاڄي کارائي'.\n2. اجازت ڏيڻ: ڪنهن کي مرضيءَ جو ڪم ڪرڻ ڏيڻ — جيئن 'ٻارن کي ٻاهر کيڏڻ ڏنو'."
   },
   "n4-r49": {
-    "en": "Used to politely ask someone to allow you to do something — like 'Please let me go home early' (帰らせてください) or 'Please let me explain' (説明させてください).",
-    "ur": "جب آپ شائستگی سے کسی سے اپنے کام کرنے کی اجازت مانگیں (\"مجھے گھر جانے دیں\"، \"مجھے وضاحت کرنے دیں\") تو فعل کی Causative て-فارم کے بعد ください لگاتے ہیں۔",
-    "sd": "جڏهن توهان مهذب طريقي سان ڪنهن کان پنهنجي ڪم جي اجازت گهرو (\"مون کي گهر وڃڻ ڏيو\"، \"مون کي سمجھائڻ ڏيو\") ته Causative て-فارم کان پوءِ ください لڳايو."
+    en: "Means 'PLEASE LET ME DO ~'. A polite, respectful way to ask permission for yourself — e.g. 'Please let me go home early' or 'Please let me try doing that too'.",
+    ur: "مطلب 'براہِ کرم مجھے ... کرنے دیجیے'۔ اپنے لیے کسی کام کی اجازت نہایت ادب سے مانگنے کا طریقہ ہے — جیسے 'مجھے آج جلدی گھر جانے دیجیے' یا 'مجھے بھی کوشش کرنے دیجیے'۔",
+    sd: "مطلب 'مهرباني ڪري مون کي ... ڪرڻ ڏيو'۔ پنهنجي لاءِ ڪنهن ڪم جي اجازت ادب سان گهرڻ جو طريقو آهي — جيئن 'مون کي جلد گهر وڃڻ ڏيو' يا 'مون کي به ڪوشش ڪرڻ ڏيو'."
   },
   "n4-45": {
-    "en": "Used to offer a friendly, gentle suggestion without sounding pushy — like \"Why don’t you take a little rest?\" or \"Why don’t you try asking the teacher?\"",
-    "ur": "یہ نرمی اور دوستی سے کسی کو کوئی تجویز دینے کے لیے استعمال ہوتا ہے — جیسے \"کیوں نہ آپ تھوڑا آرام کر لیں؟\" یا \"استاد سے پوچھ کر دیکھیں تو کیسا رہے گا؟\"۔",
-    "sd": "اهو نرميءَ ۽ دوستيءَ سان ڪا تجويز ڏيڻ لاءِ استعمال ٿئي ٿو — جيئن \"ڇو نه توهان ٿورو آرام ڪري وٺو؟\" يا \"استاد کان پڇي ڏسو؟\"."
+    en: "Means 'WHY DON'T YOU ~?'. Offers a warm, gentle suggestion — e.g. 'Why don't you take a little rest?'. Much friendlier than saying 'you should'.",
+    ur: "مطلب 'کیوں نہ آپ ... کر لیں؟'۔ دوستی اور نرمی سے اچھا مشورہ دینے کے لیے آتا ہے — جیسے 'تھوڑا آرام کیوں نہیں کر لیتے؟'۔ یہ حکم یا سخت نصیحت سے زیادہ نرم لگتا ہے۔",
+    sd: "مطلب 'ڇو نه توهان ... ڪريو؟'۔ دوستانه ۽ نرم انداز ۾ سٺي صلاح ڏيڻ لاءِ اچي ٿو — جيئن 'ٿورو آرام ڇو نه ٿا ڪريو؟'. هي سخت نصيحت بدران نرم صلاح آهي."
   },
   "n4-90": {
-    "en": "Used to ask someone for practical advice on what you should do — like \"How should I get to the station?\" or \"Where should I exchange money?\"",
-    "ur": "یہ کسی سے عملی مشورہ پوچھنے کے لیے استعمال ہوتا ہے کہ \"مجھے کیا کرنا چاہیے؟ / کہاں جانا چاہیے؟ / کیسے جانا بہتر رہے گا؟\"۔",
-    "sd": "اهو ڪنهن کان عملي صلاح پڇڻ لاءِ استعمال ٿئي ٿو ته \"مون کي ڇا ڪرڻ گهرجي؟ / ڪٿي وڃڻ بهتر رهندو؟\"."
+    en: "Means 'WHAT / HOW / WHERE SHOULD I ~?'. Used when asking someone else for advice or directions — e.g. 'I'm lost, what should I do?' or 'What gift should I buy?'.",
+    ur: "مطلب 'مجھے کیا کرنا چاہیے؟ / کیسے کروں؟ / کہاں جاؤں؟'۔ جب خود سمجھ نہ آئے اور کسی سے مشورہ یا راستہ پوچھنا ہو — جیسے 'راستہ بھول گیا ہوں، کیا کروں؟'۔",
+    sd: "مطلب 'مون کي ڇا ڪرڻ گهرجي؟ / ڪيئن ڪريان؟ / ڪٿي وڃان؟'۔ جڏهن پاڻ کي خبر نه پوي ۽ ٻئي کان صلاح پڇڻي هجي — جيئن 'رستو ڀلجي ويو آهيان، ڇا ڪريان؟'."
   },
   "n4-29": {
-    "en": "Used to explain the hidden reason or background behind something you or the listener sees (\"The thing is, I have a headache\"), or to ask gently why something happened (\"Why were you late?\").",
-    "ur": "یہ کسی بات کا پس منظر یا وجہ سمجھانے کے لیے استعمال ہوتا ہے (\"اصل بات یہ ہے کہ میرے سر میں درد ہے\")، یا کسی سے نرمی سے وجہ پوچھنے کے لیے۔",
-    "sd": "اهو ڪنهن ڳالھ جو پسمنظر يا سبب سمجهائڻ لاءِ استعمال ٿئي ٿو (\"اصل ڳالھ هي آهي ته منهنجي مٿي ۾ سور آهي\")، يا ڪنهن کان نرميءَ سان سبب پڇڻ لاءِ."
+    en: "Adds explanation or curiosity to conversation:\n1. Giving a reason ('The thing is...'): explains why something happened — e.g. 'Actually, I have a fever today'.\n2. Curious questions: gently asks about something you see — e.g. 'Oh, are you going out somewhere?' or 'What's wrong?'.",
+    ur: "گفتگو میں وجہ سمجھانے یا دلچسپی سے سوال پوچھنے کے دو طریقے ہیں:\n1. وجہ بتانا ('دراصل بات یہ ہے کہ...'): جیسے 'دراصل آج میری طبیعت ٹھیک نہیں ہے'۔\n2. دیکھ کر نرمی سے پوچھنا ('کہیں جا رہے ہیں کیا؟' / 'کیا ہوا؟'): سامنے والے کی حالت دیکھ کر اپنائیت سے پوچھنے کے لیے۔",
+    sd: "ڳالھ ٻولھ ۾ سبب سمجهائڻ يا تجسس مان پڇڻ جا ٻه طريقا آهن:\n1. سبب ٻڌائڻ ('اصل ڳالھ هي آهي ته...'): جيئن 'اصل ۾ اڄ منهنجي طبيعت ٺيڪ ناهي'.\n2. ڏسي نرميءَ سان پڇڻ ('ڪٿي وڃو پيا ڇا؟' / 'ڇا ٿيو؟'): سامهون واري جي حالت ڏسي پيار سان پڇڻ لاءِ."
   },
   "n4-15": {
-    "en": "Used to share an idea or intention you are currently considering for the future — like \"I’m thinking of buying a car next year\" or \"thinking of working in Japan.\"",
-    "ur": "یہ بتانے کے لیے استعمال ہوتا ہے کہ آپ مستقبل میں کچھ کرنے کا سوچ رہے ہیں — جیسے \"میں اگلے سال گاڑی خریدنے کا سوچ رہا ہوں\"۔",
-    "sd": "اهو ٻڌائڻ لاءِ استعمال ٿئي ٿو ته توهان مستقبل ۾ ڪجهه ڪرڻ جو سوچي رهيا آهيو — جيئن \"مان ايندڙ سال گاڏي خريد ڪرڻ جو سوچي رهيو آهيان\"."
+    en: "Means 'I AM THINKING OF ~ing'. Shares a future plan you have been considering for a while — e.g. 'I'm thinking of going to Japan next year'. Sounds more thoughtful than a sudden on-the-spot decision.",
+    ur: "مطلب 'میں ... کرنے کا سوچ رہا ہوں'۔ ایسا منصوبہ بتانے کے لیے آتا ہے جس پر آپ کچھ وقت سے غور کر رہے ہیں — جیسے 'اگلے سال جاپان جانے کا سوچ رہا ہوں'۔",
+    sd: "مطلب 'مان ... ڪرڻ جو سوچي رهيو آهيان'۔ اهڙو منصوبو ٻڌائڻ لاءِ اچي ٿو جنهن بابت توهان ڪجھ وقت کان سوچي رهيا آهيو — جيئن 'ايندڙ سال جاپان وڃڻ جو سوچي رهيو آهيان'."
   },
   "n4-14": {
-    "en": "Used when someone tries hard to do something ('tried to open the jar') or is right at the moment of doing it ('was just about to leave when it started raining').",
-    "ur": "جب کوئی شخص کوئی کام کرنے کی کوشش کرے یا عین اسی لمحے وہ کام کرنے ہی والا ہو (جیسے \"گھر سے نکلنے ہی والا تھا کہ فون آ گیا\") تو Volitional فارم + とする لگاتے ہیں۔",
-    "sd": "جڏهن ڪو ماڻهو ڪو ڪم ڪرڻ جي ڪوشش ڪري يا بلڪل انهيءَ گهڙيءَ ڪرڻ ئي وارو هجي ته Volitional فارم + とする لڳائبو آهي."
+    en: "Used in two vivid moments:\n1. Trying hard ('try to ~'): showing physical or active effort right now — e.g. 'The baby is trying to stand up'.\n2. Right on the edge ('just about to ~'): when something happens right as you are about to act — e.g. 'Just as I was about to leave, it started raining'.",
+    ur: "دو واضح لمحوں کو دکھانے کے کام آتا ہے:\n1. کوشش کرنا: جب کوئی ابھی کوئی کام کرنے کی کوشش کر رہا ہو — جیسے 'بچہ کھڑا ہونے کی کوشش کر رہا ہے'۔\n2. عین وقت پر: جب آپ بس کام کرنے ہی والے ہوں کہ کوئی اور واقعہ ہو جائے — جیسے 'نکلنے ہی والا تھا کہ فون آ گیا'۔",
+    sd: "ٻن واضح لمحن کي ڏيکارڻ لاءِ ڪم اچي ٿو:\n1. ڪوشش ڪرڻ: جڏهن ڪو هاڻي ڪجهه ڪرڻ جي ڪوشش پيو ڪري — جيئن 'ٻار بيهڻ جي ڪوشش پيو ڪري'.\n2. عين وقت تي: جڏهن توهان بس ڪم ڪرڻ ئي وارا هجو ته ٻيو واقعو ٿي پوي — جيئن 'نڪرڻ ئي وارو هوس ته فون آيو'."
   },
   "n4-32": {
-    "en": "Used to stack multiple reasons, good points, or complaints together to support a conclusion — like \"This shop is cheap AND delicious, so I come here often.\"",
-    "ur": "یہ ایک سے زیادہ وجوہات یا خوبیاں گنوانے کے لیے استعمال ہوتا ہے — جیسے \"یہ دکان سستی بھی ہے اور کھانا مزیدار بھی ہے، اس لیے یہاں آتا ہوں\"۔",
-    "sd": "اهو هڪ کان وڌيڪ سبب يا خوبيون گڏ ڳڻائڻ لاءِ استعمال ٿئي ٿو — جيئن \"هي دڪان سستو به آهي ۽ مزيدار به آهي، ان ڪري هتي ايندو آهيان\"."
+    en: "Lists two or more reasons or good points together ('Not only A, but also B...') — e.g. 'This shop is delicious, cheap, and close to the station'.",
+    ur: "ایک ساتھ دو یا زیادہ وجوہات یا خوبیاں گنوانے کے کام آتا ہے ('یہ بھی ... ہے اور وہ بھی ...') — جیسے 'یہ دکان مزیدار بھی ہے، سستی بھی ہے اور اسٹیشن کے قریب بھی ہے'۔",
+    sd: "هڪ ئي وقت ٻه يا وڌيڪ سبب يا خوبيون گڏ ڳڻائڻ لاءِ ڪم اچي ٿو ('هي به ... آهي ۽ هو به ...') — جيئن 'هي دڪان مزيدار به آهي، سستو به آهي ۽ ويجهو به آهي'."
   },
   "n4-92": {
-    "en": "Used to distinguish whether something happens on its own / is in a state (\"The door is open\") versus when someone deliberately does the action (\"Please open the window\").",
-    "ur": "یہ فرق دکھانے کے لیے آتا ہے کہ کوئی کام خودبخود ہو رہا ہے یا اس حالت میں ہے (\"دروازہ کھلا ہے\") بمقابلہ کسی شخص کا جان بوجھ کر وہ کام کرنا (\"براہِ کرم کھڑکی کھولیں\")۔",
-    "sd": "اهو فرق ڏيکارڻ لاءِ اچي ٿو ته ڪو ڪم پاڻمرادو ٿي رهيو آهي يا ان حالت ۾ آهي (\"دروازو کليل آهي\") بمقابله ڪنهن ماڻهوءَ جو ارادي سان اهو ڪم ڪرڻ (\"دري کوليو\")."
+    en: "Separates two types of Japanese verbs:\n1. Action by someone: when a person deliberately does it ('I open the door', 'I turn off the light').\n2. Automatic or resulting state: when it happens on its own or you describe how it sits ('The door opens', 'The light goes out').",
+    ur: "جاپانی میں افعال کے دو جوڑوں کا فرق واضح کرتا ہے:\n1. خود کوئی کام کرنا: جب کوئی شخص ارادے سے کام کرے — جیسے 'میں دروازہ کھولتا ہوں' یا 'بتی بند کرتا ہوں'۔\n2. خودبخود ہونا یا حالت بتانا: جب کام خود ہو جائے یا اس کی حالت بتانی ہو — جیسے 'دروازہ کھلتا ہے' یا 'بتی بجھ گئی'۔",
+    sd: "جاپانيءَ ۾ فعلن جي ٻن جوڙن جو فرق واضح ڪري ٿو:\n1. پاڻ ڪو ڪم ڪرڻ: جڏهن ڪو ماڻهو پاڻ ڪم ڪري — جيئن 'مان دروازو کوليان ٿو' يا 'بتي بند ڪريان ٿو'.\n2. پاڻمرادو ٿيڻ يا حالت ٻڌائڻ: جڏهن ڪم پاڻ ٿئي يا حالت ٻڌائجي — جيئن 'دروازو کلي ٿو' يا 'بتي وسامي وئي'."
   },
   "n4-37": {
-    "en": "Used to express that something feels very recent to the speaker — whether 5 minutes ago (\"I just woke up\") or last month (\"I just arrived in Japan\").",
-    "ur": "یہ اس احساس کو دکھانے کے لیے آتا ہے کہ کوئی کام ابھی حال ہی میں یا نیا نیا ہوا ہے — چاہے دو منٹ پہلے جاگے ہوں یا پچھلے مہینے جاپان آئے ہوں۔",
-    "sd": "اهو ان احساس کي ڏيکارڻ لاءِ اچي ٿو ته ڪو ڪم هاڻي تازو ئي ٿيو آهي — چاهي ٿوري دير اڳ جاڳيا هجو يا گذريل مهيني جاپان آيا هجو."
+    en: "Means 'I JUST ~ed'. Used when an event still feels brand-new to you — whether 5 minutes ago ('I just ate') or last month ('I just arrived in Japan last month').",
+    ur: "مطلب 'ابھی ابھی ... کیا ہے'۔ جب کوئی کام آپ کو بالکل نیا یا حال ہی کا لگے — چاہے پانچ منٹ پہلے کھایا ہو یا پچھلے مہینے جاپان آئے ہوں۔",
+    sd: "مطلب 'هاڻي تازو ئي ... ڪيو آهي'۔ جڏهن ڪو ڪم توهان کي بلڪل نئون يا تازو لڳي — چاهي پنج منٽ اڳ کاڌو هجي يا گذريل مهيني جاپان آيا هجو."
   },
   "n4-42": {
-    "en": "Used to describe someone else’s visible desire or feeling based on how they act — like \"My little brother wants a new phone\" or \"The cat seems cold.\"",
-    "ur": "یہ کسی تیسرے شخص کے انداز اور حرکتوں سے اس کی خواہش یا احساس بتانے کے لیے آتا ہے — جیسے \"میرا چھوٹا بھائی نیا فون لینا چاہتا ہے\" یا \"بلی کو سردی لگ رہی ہے\"۔",
-    "sd": "اهو ڪنهن ٽئين ماڻهوءَ جي رويي مان سندس خواهش يا احساس ٻڌائڻ لاءِ اچي ٿو — جيئن \"منهنجو ننڍو ڀاءُ نئون فون وٺڻ چاهي ٿو\" يا \"ٻليءَ کي سيءُ لڳي رهيو آهي\"."
+    en: "Describes what SOMEONE ELSE appears to feel or want based on how they look or act — e.g. 'The child looks scared', 'He wants a new phone', or 'She looks hot'.",
+    ur: "کسی دوسرے شخص کے چہرے یا حرکتوں کو دیکھ کر اس کا احساس یا خواہش بتانے کے کام آتا ہے — جیسے 'بچہ ڈرا ہوا لگ رہا ہے'، 'وہ نیا فون چاہتا ہے' یا 'اسے گرمی لگ رہی ہے'۔",
+    sd: "ڪنهن ٻئي ماڻهوءَ جو چهرو يا عمل ڏسي سندس احساس يا خواهش ٻڌائڻ لاءِ ڪم اچي ٿو — جيئن 'ٻار ڊنل پيو لڳي'، 'هو نئون فون گهري ٿو' يا 'کيس گرمي لڳي پئي'."
   },
   "n4-103": {
-    "en": "Used when you do something and take it with you or move away from where you are — like \"I’ll buy a lunch box and take it with me\" or \"The bird flew away.\"",
-    "ur": "یہ بتانے کے لیے آتا ہے کہ آپ کوئی کام کر کے یا کوئی چیز ساتھ لے کر یہاں سے آگے جا رہے ہیں — جیسے \"لنچ باکس خرید کر ساتھ لے جاؤں گا\" یا \"پرندہ اڑ کر دور چلا گیا\"۔",
-    "sd": "اهو ٻڌائڻ لاءِ اچي ٿو ته توهان ڪو ڪم ڪري يا ڪا شيءِ ساڻ کڻي هتان اڳتي وڃي رهيا آهيو — جيئن \"مانيءَ جو دٻو خريد ڪري ساڻ کڻي ويندس\"."
+    en: "Shows movement or change moving AWAY from here:\n1. Moving away in space: doing something and leaving — e.g. 'The bird flew away'.\n2. Changing into the future: a gradual trend going forward — e.g. 'From now on it will keep getting warmer'.",
+    ur: "دور جانے یا آگے بڑھنے کے دو معنوں میں آتا ہے:\n1. جگہ میں دور جانا: کوئی کام کر کے یہاں سے چلے جانا — جیسے 'پرندہ اڑ کر دور چلا گیا'۔\n2. مستقبل میں تبدیلی: حال سے آگے آہستہ آہستہ تبدیلی آنا — جیسے 'اب موسم آہستہ آہستہ گرم ہوتا جائے گا'۔",
+    sd: "پري وڃڻ يا اڳتي وڌڻ جي ٻن معنئن ۾ اچي ٿو:\n1. جاءِ ۾ پري وڃڻ: ڪو ڪم ڪري هتان هليو وڃڻ — جيئن 'پکي اڏامي پري هليو ويو'.\n2. مستقبل ۾ تبديلي: هاڻي کان اڳتي آهستي تبديلي اچڻ — جيئن 'هاڻي موسم گرم ٿيندي ويندي'."
   },
   "n4-104": {
-    "en": "Used when you briefly go somewhere to do something and come right back — like \"I’ll run to the store to buy a drink and be right back\" or \"I’ll go wash my hands.\"",
-    "ur": "یہ روزمرہ میں تب استعمال ہوتا ہے جب آپ تھوڑی دیر کے لیے کہیں جا کر کوئی کام کر کے فوراً واپس آنے والے ہوں — جیسے \"ابھی ہاتھ دھو کر آتا ہوں\"۔",
-    "sd": "اهو روزمره ۾ تڏهن استعمال ٿئي ٿو جڏهن توهان ٿوري دير لاءِ ڪٿي وڃي ڪم ڪري فورن واپس اچڻ وارا هجو — جيئن \"هاڻي هٿ ڌوئي واپس اچان ٿو\"."
+    en: "Has three common everyday uses:\n1. Moving closer: something coming toward you — e.g. 'A dog came running over'.\n2. Changing up to now: a gradual shift leading up to today — e.g. 'It has gotten colder lately'.\n3. Quick errand: going briefly to do something and coming right back — e.g. 'I'll go buy coffee and come back'.",
+    ur: "تین آسان روزمرہ معنوں میں آتا ہے:\n1. اپنی طرف آنا: جیسے 'کتا دوڑتا ہوا ادھر آیا'۔\n2. اب تک کی تبدیلی: ماضی سے اب تک آہستہ آہستہ کوئی تبدیلی آنا — جیسے 'اب موسم ٹھنڈا ہو گیا ہے'۔\n3. کام کر کے واپس آنا: جلدی سے کوئی کام کر کے لوٹ آنا — جیسے 'کافی لے کر ابھی آتا ہوں'۔",
+    sd: "ٽن سولن روزمره معنئن ۾ اچي ٿو:\n1. پنهنجي طرف اچڻ: جيئن 'ڪتو ڊوڙي هيڏانهن آيو'.\n2. هاڻي تائين تبديلي: اڳ کان هاڻي تائين آهستي تبديلي اچڻ — جيئن 'موسم ٿڌي ٿي وئي آهي'.\n3. ڪم ڪري موٽي اچڻ: جلدي ڪم ڪري واپس اچڻ — جيئن 'ڪافي وٺي هاڻي اچان ٿو'."
   },
   "n4-36": {
-    "en": "Used to pinpoint the exact moment of an action — whether you are JUST about to start (\"about to eat lunch\"), right in the middle of it, or literally just finished seconds ago.",
-    "ur": "یہ کسی کام کا بالکل عین لمحہ بتانے کے لیے استعمال ہوتا ہے: بس شروع کرنے ہی والے ہیں، عین اس وقت کر رہے ہیں، یا ابھی چند سیکنڈ پہلے ختم کیا ہے۔",
-    "sd": "اهو ڪنهن ڪم جو بلڪل عين لمحو ٻڌائڻ لاءِ استعمال ٿئي ٿو: بس شروع ڪرڻ وارا آهيون، عين هن وقت ڪري رهيا آهيون، يا هاڻي ئي ٿوري دير اڳ ختم ڪيو آهي."
+    en: "Shows the EXACT moment an action is at right now:\n1. Just about to start: 'I'm about to leave / eat'.\n2. Right in the middle: 'I'm right in the middle of writing it now'.\n3. Literally just finished: 'I just arrived a moment ago'.",
+    ur: "کام کا بالکل ٹھیک وقت دکھانے کے تین حصے ہیں:\n1. شروع ہونے ہی والا: 'ابھی نکلنے ہی والا ہوں'۔\n2. عین درمیان میں: 'ابھی بالکل یہی کام کر رہا ہوں'۔\n3. ابھی ابھی ختم ہوا: 'بس چند سیکنڈ یا منٹ پہلے ہی پہنچا ہوں'۔",
+    sd: "ڪم جو بلڪل صحيح وقت ڏيکارڻ جا ٽي حصا آهن:\n1. شروع ٿيڻ وارو: 'هاڻي نڪرڻ ئي وارو آهيان'.\n2. عين وچ ۾: 'هن وقت بلڪل اهو ئي ڪم پيو ڪريان'.\n3. هاڻي ئي پورو ٿيو: 'بس چند سيڪنڊ يا منٽ اڳ پهتو آهيان'."
   },
   "n4-r63": {
-    "en": "Used with a negative verb to show that something takes longer or is harder than expected ('The bus still hasn't arrived', 'Kanji won't stick easily').",
-    "ur": "جب منفی فعل سے پہلے なかなか آئے تو مطلب ہوتا ہے کہ امید یا کوشش کے باوجود کوئی کام آسانی یا جلدی سے نہیں ہو رہا (\"بس آ کر ہی نہیں دے رہی\")۔",
-    "sd": "جڏهن ناڪاري فعل کان اڳ なかなか اچي ته مطلب هوندو آهي ته اميد يا ڪوشش جي باوجود ڪو ڪم آسانيءَ يا جلديءَ سان نٿو ٿئي."
+    en: "Changes meaning depending on positive or negative endings:\n1. With negative ('not easily / just won't'): shows frustration when waiting or trying — e.g. 'The bus just won't come!'.\n2. With positive ('quite / pretty good'): praises something better than expected — e.g. 'Your Japanese is quite good!'.",
+    ur: "مثبت یا منفی کے لحاظ سے اس کے دو الگ مطلب ہیں:\n1. منفی جملے میں ('آسانی سے نہیں / جلدی نہیں'): جب انتظار یا کوشش کے باوجود کام نہ ہو — جیسے 'بس آ کر ہی نہیں دے رہی'۔\n2. مثبت جملے میں ('خاصا اچھا'): جب کوئی چیز امید سے بہتر ہو — جیسے 'آپ کی جاپانی خاصی اچھی ہے'۔",
+    sd: "هاڪاري يا ناڪاريءَ موجب ان جا ٻه الگ مطلب آهن:\n1. ناڪاري جملي ۾ ('آسانيءَ سان نه / جلد نه'): جڏهن انتظار يا ڪوشش جي باوجود ڪم نه ٿئي — جيئن 'بس اچي ئي نه پئي'.\n2. هاڪاري جملي ۾ ('خاصو سٺو'): جڏهن ڪا شيءِ اميد کان بهتر لڳي."
   },
   "n4-30": {
-    "en": "Used to state a calm, polite, or objective reason (\"Because I have an errand, I’ll head home first\") — preferred in polite requests, apologies, and formal situations.",
-    "ur": "یہ نرمی اور شائستگی سے کسی کام کی وجہ بتانے کے لیے آتا ہے (\"چونکہ مجھے ضروری کام ہے، اس لیے میں پہلے جا رہا ہوں\") — خاص طور پر معذرت یا دفتر میں بہت مناسب لگتا ہے۔",
-    "sd": "اهو نرميءَ ۽ ادب سان ڪنهن ڪم جو سبب ٻڌائڻ لاءِ اچي ٿو (\"ڇاڪاڻ ته مون کي ضروري ڪم آهي، تنهنڪري اڳ ۾ وڃان ٿو\") — معذرت يا آفيس ۾ تمام بهتر لڳي ٿو."
+    en: "A calm, polite way to say 'BECAUSE' or 'SINCE'. Better than から when apologizing, politely saying no to an invitation, or speaking to bosses, teachers, or customers.",
+    ur: "نرم اور شائستہ انداز میں وجہ ('کیونکہ / چونکہ') بتانے کا طریقہ ہے۔ معذرت کرتے وقت، دعوت سے نرمی سے انکار کرتے وقت یا استاد اور باس سے بات کرتے وقت から سے زیادہ بہتر لگتا ہے۔",
+    sd: "نرم ۽ مهذب انداز ۾ سبب ('ڇاڪاڻ ته / جيئن ته') ٻڌائڻ جو طريقو آهي. معافي وٺندي، دعوت کان نرميءَ سان انڪار ڪندي يا استاد ۽ باس سان ڳالهائيندي から کان بهتر لڳي ٿو."
   },
   "n4-95": {
-    "en": "Used to put a spotlight on one piece of information at the end of a sentence — like 'The one who made this is Mom' or 'Where I want to live is Tokyo.'",
-    "ur": "جب جملے کے کسی خاص حصے (جیسے شخص، جگہ، وقت یا چیز) پر زور دینا ہو تو پہلے حصے کے بعد のは اور اصل جواب کے بعد です لگاتے ہیں: \"جس نے بنایا وہ امی ہیں\"۔",
-    "sd": "جڏهن جملي جي ڪنهن خاص حصي (ماڻهو، جاءِ يا وقت) تي زور ڏيڻو هجي ته پهرين حصي کان پوءِ のは ۽ اصل جواب کان پوءِ です لڳايو."
+    en: "Highlights the most important answer at the end ('The thing that ~ is X' / 'The person who ~ is Y') — e.g. 'What I like most is traveling' or 'The one who helped me was Ken'.",
+    ur: "جملے میں اصل جواب یا خاص بات کو آخر میں نمایاں کرنے کے کام آتا ہے ('جو چیز سب سے زیادہ ... ہے وہ ... ہے') — جیسے 'مجھے جو چیز سب سے زیادہ پسند ہے وہ سفر کرنا ہے'۔",
+    sd: "جملي ۾ مکيه جواب يا خاص ڳالھ کي آخر ۾ نمايان ڪرڻ لاءِ ڪم اچي ٿو ('جيڪا شيءِ سڀ کان وڌيڪ ... آهي سا ... آهي') — جيئن 'مون کي جيڪا شيءِ سڀ کان وڌيڪ پسند آهي سا سفر ڪرڻ آهي'."
   },
   "n4-04": {
-    "en": "Used to state a general rule or logical condition (\"If A happens, then B naturally follows\") — like \"If you practice more, you will get better\" or \"If it’s cheap, I want to buy it.\"",
-    "ur": "یہ عام اصول یا منطقی شرط بتانے کے لیے استعمال ہوتا ہے کہ اگر یہ ہو گا تو وہ نتیجہ نکلے گا — جیسے \"اگر زیادہ مشق کرو گے تو ماہر ہو جاؤ گے\" یا \"اگر سستا ہو تو خرید لوں گا\"۔",
-    "sd": "اهو عام اصول يا منطقي شرط ٻڌائڻ لاءِ استعمال ٿئي ٿو ته جيڪڏهن ائين ٿيندو ته اهو نتيجو نڪرندو — جيئن \"جيڪڏهن وڌيڪ مشق ڪندؤ ته ماهر ٿي ويندؤ\"."
+    en: "Used for logical 'IF' conditions in two clear ways:\n1. Logical rule or advice: 'If you turn right here, you'll see the station' or 'If you practice, you'll improve'.\n2. 'The more A, the more B': paired with ほど to show two things growing together ('The more you study, the easier it gets').",
+    ur: "منطقی شرط بتانے کے دو آسان طریقے ہیں:\n1. قدرتی نتیجہ یا مشورہ: جیسے 'اگر دائیں مڑیں تو اسٹیشن نظر آ جائے گا' یا 'اگر مشق کریں تو بہتری آئے گی'۔\n2. 'جتنا زیادہ ... اتنا ہی زیادہ...': ほど کے ساتھ مل کر بتاتا ہے کہ 'جتنا زیادہ پڑھیں، اتنا ہی آسان لگتا ہے'۔",
+    sd: "منطقي شرط ٻڌائڻ جا ٻه سولا طريقا آهن:\n1. قدرتي نتيجو يا صلاح: جيئن 'جيڪڏهن ساڄي مڙندؤ ته اسٽيشن نظر ايندي' يا 'جيڪڏهن مشق ڪندؤ ته سڌارو ايندو'.\n2. 'جيترو وڌيڪ ... اوترو ئي وڌيڪ...': ほど سان ملي ٻڌائي ٿو ته 'جيترو وڌيڪ پڙهجي، اوترو سولو لڳندو'."
   },
   "n4-55": {
-    "en": "Used when someone eats, buys, or does ONE thing over and over ('eating only sweets', 'doing nothing but sleeping'). Unlike だけ, ばかり often carries a hint of 'way too much of that one thing!'",
-    "ur": "جب کوئی صرف ایک ہی چیز کھائے، خریدے یا ایک ہی کام بار بار کرتا رہے (اکثر ہلکی شکایت کے ساتھ) تو Noun ばかり یا Verbて + ばかりいます استعمال ہوتا ہے۔",
-    "sd": "جڏهن ڪو رڳو هڪ ئي شيءِ کائي، خريد ڪري يا هڪ ئي ڪم بار بار ڪندو رهي ته Noun ばかり يا Verbて + ばかりいます استعمال ٿئي ٿو."
+    en: "Means 'NOTHING BUT / ONLY' — often showing there is way too much of one thing:\n1. Objects/people: 'This neighborhood has nothing but cafes'.\n2. Actions: 'He keeps doing nothing but play games all day'.",
+    ur: "مطلب 'بس یہی ... / صرف یہی کرتے رہنا' (اکثر زیادہ ہونے کی شکایت یا حیرت کے ساتھ):\n1. چیزیں یا لوگ: جیسے 'اس گلی میں صرف دکانیں ہی دکانیں ہیں'۔\n2. کام: جیسے 'وہ سارا دن بس گیم ہی کھیلتا رہتا ہے'۔",
+    sd: "مطلب 'رڳو اهو ئي ... / بس اهو ئي ڪندو رهڻ':\n1. شيون يا ماڻهو: جيئن 'هن گهٽيءَ ۾ رڳو دڪان ئي دڪان آهن'.\n2. ڪم: جيئن 'هو سڄو ڏينهن رڳو گيم ئي کيڏندو رهي ٿو'."
   },
   "n4-85": {
-    "en": "Use まで when an activity keeps going UNTIL a point ('Wait until noon'), and までに when a task just needs to be finished BY a deadline ('Finish by noon').",
-    "ur": "جب کوئی کام مسلسل ایک وقت تک جاری رہے تو まで (\"5 بجے تک پڑھنا\")، اور جب کوئی کام کسی آخری وقت یا ڈیڈ لائن سے پہلے مکمل کرنا ہو تو までに (\"جمعہ تک جمع کرانا\") استعمال ہوتا ہے۔",
-    "sd": "جڏهن ڪو ڪم لڳاتار هڪ وقت تائين جاري رهي ته まで (\"5 وڳي تائين پڙهڻ\")، ۽ جڏهن آخري تاريخ کان اڳ ڪم پورو ڪرڻو هجي ته までに لڳائبو آهي."
+    en: "Shows the difference between continuing up to a time vs a final deadline:\n1. まで ('until'): an ongoing activity lasts up to that point — e.g. 'I'll study until 9:00'.\n2. までに ('by'): a task must be completed BEFORE that deadline — e.g. 'Submit your homework by Friday'.",
+    ur: "وقت کی دو مختلف حدوں کا فرق بتاتا ہے:\n1. まで ('تک'): جب کوئی کام کسی وقت تک مسلسل چلتا رہے — جیسے '9 بجے تک پڑھتا رہوں گا'۔\n2. までに ('آخری وقت سے پہلے تک'): جب کوئی کام ڈیڈ لائن سے پہلے پورا کرنا ضروری ہو — جیسے 'جمعہ تک ہوم ورک جمع کرا دیں'۔",
+    sd: "وقت جي ٻن مختلف حدن جو فرق ٻڌائي ٿو:\n1. まで ('تائين'): جڏهن ڪو ڪم ڪنهن وقت تائين لڳاتار هلي — جيئن '9 وڳي تائين پڙهندو رهندس'.\n2. までに ('آخري حد کان اڳ تائين'): جڏهن ڪو ڪم آخري تاريخ کان اڳ پورو ڪرڻو هجي — جيئن 'جمعي تائين رپورٽ جمع ڪرايو'."
   },
   "n4-40": {
-    "en": "Used to describe leaving a situation just as it is without changing it while doing something else — like \"falling asleep with the TV left on\" or \"entering with shoes still on.\"",
-    "ur": "یہ دکھانے کے لیے آتا ہے کہ کسی چیز کو ویسے کا ویسا چھوڑ کر کوئی دوسرا کام کیا گیا — جیسے \"ٹی وی کھلا چھوڑ کر سو جانا\" یا \"جوتے پہنے ہوئے اندر آ جانا\"۔",
-    "sd": "اهو ڏيکارڻ لاءِ اچي ٿو ته ڪنهن شيءِ کي جيئن جو تيئن ڇڏي ٻيو ڪم ڪيو ويو — جيئن \"ٽي وي هلندڙ ڇڏي سمهي پوڻ\" يا \"بوٽ پائي اندر اچڻ\"."
+    en: "Means leaving something AS IT IS without changing it while doing something else — e.g. 'I fell asleep with the TV still on' or 'I went out without locking the door'.",
+    ur: "مطلب 'پہلی حالت کو بدلے بغیر ویسے ہی چھوڑ کر' — جیسے 'ٹی وی چلتا چھوڑ کر سو گیا'، 'دروازہ بند کیے بغیر نکل گیا' یا 'جوتے پہنے ہوئے اندر آ گیا'۔",
+    sd: "مطلب 'پهرين حالت کي مٽائڻ کانسواءِ جيئن جو تيئن ڇڏي' — جيئن 'ٽي وي هلندڙ ڇڏي سمهي پيس' يا 'دروازو بند ڪرڻ کانسواءِ نڪري ويس'."
   },
   "n4-19": {
-    "en": "Used to show that you are consciously making an effort or building a habit — like \"I try to eat vegetables every day\" or \"Please make sure not to be late.\"",
-    "ur": "یہ دکھانے کے لیے استعمال ہوتا ہے کہ آپ جان بوجھ کر کسی بات کی کوشش یا احتیاط کر رہے ہیں — جیسے \"میں روز سبزیاں کھانے کی کوشش کرتا ہوں\"۔",
-    "sd": "اهو ڏيکارڻ لاءِ استعمال ٿئي ٿو ته توهان ارادي سان ڪنهن ڳالھ جي ڪوشش يا خيال رکو ٿا — جيئن \"مان روزانو ڀاڄيون کائڻ جي ڪوشش ڪندو آهيان\"."
+    en: "Means 'TRY TO / MAKE SURE TO ~'. Shows a personal effort to build a good habit or be careful — e.g. 'I try to walk every day' or 'I'll make sure not to forget'.",
+    ur: "مطلب 'کوشش کرتا ہوں / خیال رکھتا ہوں کہ...'۔ اچھی عادت بنانے یا غلطی سے بچنے کے لیے جان بوجھ کر کوشش کرنا — جیسے 'روزانہ پیدل چلنے کی کوشش کرتا ہوں' یا 'وقت پر سونے کا خیال رکھتا ہوں'۔",
+    sd: "مطلب 'ڪوشش ڪريان ٿو / خيال رکان ٿو ته...'۔ سٺي عادت اپنائڻ يا احتياط لاءِ ارادي سان ڪوشش ڪرڻ — جيئن 'روزانو پنڌ هلڻ جي ڪوشش ڪريان ٿو'."
   },
   "n4-18": {
-    "en": "Used to show a gradual change or new ability that developed over time — like \"I’ve finally become able to ride a bicycle\" or \"Recently I started waking up early.\"",
-    "ur": "یہ وقت کے ساتھ آہستہ آہستہ آنے والی تبدیلی یا نئی صلاحیت کو دکھانے کے لیے آتا ہے — جیسے \"آخرکار میں سائیکل چلانے لگا ہوں\" یا \"اب جلدی اٹھنے لگا ہوں\"۔",
-    "sd": "اهو وقت سان آهستي آهستي ايندڙ تبديلي يا نئين صلاحيت ڏيکارڻ لاءِ اچي ٿو — جيئن \"آخرڪار مان سائيڪل هلائي سگهڻ لڳو آهيان\"."
+    en: "Means 'CAME TO BE ABLE TO / STARTED TO ~' over time — e.g. 'I can speak Japanese now' or 'I've started cooking for myself'. Unlike ようにする (your effort), ようになる shows the change that happened.",
+    ur: "مطلب 'وقت کے ساتھ اب کرنے لگا ہوں / اب کر سکتا ہوں' — جیسے 'اب جاپانی بولنے لگا ہوں' یا 'اب خود کھانا پکانے لگا ہوں'۔ (ようにする آپ کی کوشش ہے اور ようになる وقت کے ساتھ آنے والی تبدیلی)۔",
+    sd: "مطلب 'وقت گذرڻ سان هاڻي ڪري سگهان ٿو / ڪرڻ لڳو آهيان' — جيئن 'هاڻي جاپاني ڳالهائي سگهان ٿو'. (ようにする توهان جي ڪوشش آهي ۽ ようになる آيل تبديلي)."
   },
   "n4-r72": {
-    "en": "Used to express a friendly hope or wish — add といい(ですね) after a plain verb or adjective, like 'I hope tomorrow is sunny' or 'I hope you feel better soon.'",
-    "ur": "جب کسی کے لیے نیک خواہش یا کسی بات کی امید ظاہر کرنی ہو (\"امید ہے کل موسم اچھا ہو\"، \"کاش میں کامیاب ہو جاؤں\") تو سادہ فارم کے بعد といい لگاتے ہیں۔",
-    "sd": "جڏهن ڪنهن لاءِ نيڪ تمنا يا اميد ظاهر ڪرڻي هجي (\"اميد آهي سڀاڻي موسم سٺي هجي\") ته سادي فارم کان پوءِ といい لڳائبو آهي."
+    en: "Used for wishes and gentle advice:\n1. Wishing ('I hope ~'): expresses hoping for a good result — e.g. 'I hope tomorrow is sunny'.\n2. Soft suggestion ('It'd be good if ~'): gives friendly advice — e.g. 'It'd be good if you called them first'.",
+    ur: "امید اور ہلکا مشورہ دینے کے دو استعمال ہیں:\n1. نیک تمنا ('امید ہے کہ / کاش ایسا ہو'): جیسے 'امید ہے کل موسم اچھا ہوگا'۔\n2. ہلکی تجویز ('اگر یہ کر لیں تو اچھا رہے گا'): دوست کو پیار سے مشورہ دینا — جیسے 'پہلے فون کر لیں تو اچھا ہے'۔",
+    sd: "اميد ۽ هلڪي صلاح ڏيڻ جا ٻه استعمال آهن:\n1. سٺي تمنا ('اميد آهي ته / شل ائين ٿئي'): جيئن 'اميد آهي سڀاڻي موسم سٺي هوندي'.\n2. نرم صلاح ('جيڪڏهن ائين ڪريو ته سٺو آهي'): دوست کي نرميءَ سان صلاح ڏيڻ."
   },
   "n4-21": {
-    "en": "Used to explain the goal behind an arrangement or precaution, especially for things you hope can happen or not happen — like \"I took notes so that I wouldn’t forget.\"",
-    "ur": "یہ کسی احتیاط یا کوشش کا مقصد بتانے کے لیے آتا ہے تاکہ کوئی اچھا نتیجہ نکلے یا غلطی نہ ہو — جیسے \"میں نے نوٹ لکھ لیا تاکہ بھول نہ جاؤں\"۔",
-    "sd": "اهو ڪنهن احتياط يا ڪوشش جو مقصد ٻڌائڻ لاءِ اچي ٿو ته جيئن سٺو نتيجو نڪري يا غلطي نه ٿئي — جيئن \"مون نوٽ لکيو ته جيئن وسري نه وڃي\"."
+    en: "Means 'SO THAT ~ CAN / SO THAT ~ WON'T'. Explains the careful goal behind your action — e.g. 'Speak loudly so everyone can hear' or 'Write it down so you don't forget'.",
+    ur: "مطلب 'تاکہ ایسا ہو سکے / تاکہ ایسا نہ ہو'۔ کسی احتیاط یا کوشش کا مقصد بتانے کے کام آتا ہے — جیسے 'اونچی آواز میں بولنا تاکہ سب سن سکیں' یا 'لکھ لینا تاکہ بھول نہ جاؤں'۔",
+    sd: "مطلب 'ته جيئن ائين ٿي سگهي / ته جيئن ائين نه ٿئي'۔ ڪنهن احتياط يا ڪوشش جو مقصد ٻڌائڻ لاءِ ڪم اچي ٿو — جيئن 'وڏي آواز ۾ ڳالهائڻ ته جيئن سڀ ٻڌي سگهن'."
   },
   "n4-10": {
-    "en": "Used to show that you were forced or pressured to do something against your will — like \"When I was a child, I was forced to eat bell peppers I hated.\"",
-    "ur": "یہ دکھانے کے لیے استعمال ہوتا ہے کہ آپ کو اپنی مرضی کے خلاف مجبوراً کوئی کام کرنا پڑا — جیسے \"بچپن میں مجھے مجبوراً ناپسندیدہ شملہ مرچ کھانی پڑتی تھی\"۔",
-    "sd": "اهو ڏيکارڻ لاءِ استعمال ٿئي ٿو ته توهان کي پنهنجي مرضيءَ جي خلاف مجبوريءَ ۾ ڪو ڪم ڪرڻو پيو — جيئن \"ننڍپڻ ۾ مون کي زبردستي شملو مرچ کائڻو پوندو هو\"."
+    en: "Means 'WAS FORCED TO ~' against your will — e.g. 'I was made to eat vegetables I disliked' or 'The coach made us run 10 laps'.",
+    ur: "مطلب 'مجبوراً یا زبردستی کروایا گیا'۔ جب اپنی مرضی کے خلاف کوئی کام کرنا پڑے — جیسے 'ناپسند سبزی زبردستی کھلائی گئی' یا 'کوچ نے دس چکر دوڑ لگوائی'۔",
+    sd: "مطلب 'مجبوريءَ يا زبردستيءَ سان ڪرايو ويو'۔ جڏهن پنهنجي مرضيءَ خلاف ڪو ڪم ڪرڻو پوي — جيئن 'ناپسند ڀاڄي زبردستي کارائي وئي' یا 'ڪوچ ڏھ چڪر ڊوڙ لڳرائي'."
   },
   "n4-r75": {
-    "en": "Used to show an automatic, unavoidable result whenever something happens — great for machines, seasons, and giving directions (\"Press this button, and change comes out\").",
-    "ur": "یہ بتانے کے لیے استعمال ہوتا ہے کہ جب پہلا کام ہو تو دوسرا نتیجہ خودبخود سامنے آتا ہے — جیسے مشین کا بٹن دبانا، موسم بدلنا یا راستہ بتانا (\"سیدھے جائیں تو اسٹیشن آئے گا\")۔",
-    "sd": "اهو ٻڌائڻ لاءِ استعمال ٿئي ٿو ته جڏهن پهريون ڪم ٿئي ته ٻيو نتيجو پاڻمرادو نڪري ٿو — جيئن مشين جو بٽڻ دٻائڻ يا رستو ٻڌائڻ (\"سڌو وڃو ته اسٽيشن ايندي\")."
+    en: "Means 'WHENEVER A HAPPENS, B ALWAYS FOLLOWS'. Great for machines ('Press this button and the door opens'), nature ('When spring comes, flowers bloom'), and directions ('Turn right and you'll see the bank').",
+    ur: "مطلب 'جیسے ہی یہ ہو تو قدرتی طور پر یا مشینی اصول سے وہ ہوتا ہے'۔ بٹن بتانے ('یہ بٹن دبائیں تو بتی جلے گی')، موسموں اور راستہ سمجھانے ('دائیں مڑیں تو بینک نظر آئے گا') کے لیے بہترین ہے۔",
+    sd: "مطلب 'جيئن ئي هي ٿئي ته پاڻمرادو هو ٿئي ٿو'۔ مشين جا بٽڻ ٻڌائڻ ('هي بٽڻ دٻايو ته بتي ٻرندي')، موسمن ۽ رستو سمجهائڻ ('ساڄي مڙو ته بئنڪ نظر ايندي') لاءِ بهترين آهي."
   },
   "n4-11": {
-    "en": "Used to describe doing or receiving a favor as an action: doing something for someone else, someone kindly doing something for you, or getting someone to do something for you.",
-    "ur": "یہ کسی کے لیے کوئی کام کر کے مدد یا احسان دکھانے کے لیے آتا ہے: آپ کسی کے لیے کریں، کوئی آپ کے لیے کرے، یا آپ کسی سے اپنے لیے کام کروائیں۔",
-    "sd": "اهو ڪنهن لاءِ ڪو ڪم ڪري مدد يا مهرباني ڏيکارڻ لاءِ اچي ٿو: توهان ٻئي لاءِ ڪريو، ڪو توهان لاءِ ڪري، يا توهان ڪنهن کان پنهنجي لاءِ ڪم ڪرايو."
+    en: "Shows WHO is helping WHOM:\n1. 〜てあげる: I kindly do something FOR someone else ('I carried her bag').\n2. 〜てくれる: someone else kindly does something FOR ME ('My friend helped me').\n3. 〜てもらう: I ask or receive help from someone ('I had the teacher check my essay').",
+    ur: "مدد یا احسان کس کی طرف سے کس کے لیے ہوا، یہ بتانے کے تین طریقے ہیں:\n1. 〜てあげる: میں کسی دوسرے کے لیے مدد کروں ('میں نے اس کا بیگ اٹھا دیا')۔\n2. 〜てくれる: کوئی اور مہربانی کر کے میرے لیے کرے ('دوست نے میری مدد کی')۔\n3. 〜てもらう: میں کسی سے اپنے لیے کام کرواؤں ('استاد سے مضمون چیک کروایا')۔",
+    sd: "مدد يا احسان ڪنهن پاران ڪنهن لاءِ ٿيو، اهو ٻڌائڻ جا ٽي طريقا آهن:\n1. 〜てあげる: مان ڪنهن ٻئي جي مدد ڪريان ('مون هن جو ٿيلهو کنيو').\n2. 〜てくれる: ڪو مهرباني ڪري منهنجي لاءِ ڪم ڪري ('دوست منهنجي مدد ڪئي').\n3. 〜てもらう: مان ڪنهن کان پنهنجي لاءِ ڪم ڪرايان ('استاد کان مضمون چيڪ ڪرايو')."
   },
   "n4-61": {
-    "en": "Used when you talk humbly about your OWN action toward a boss, teacher, or customer — like \"Shall I carry your luggage?\" or \"I will contact you tomorrow.\"",
-    "ur": "یہ تب استعمال ہوتا ہے جب آپ کسی بڑے شخص یا گاہک کے سامنے عاجزی سے اپنے کام کا ذکر کریں — جیسے \"کیا میں آپ کا سامان اٹھا لوں؟\"۔",
-    "sd": "اهو تڏهن استعمال ٿئي ٿو جڏهن توهان ڪنهن وڏي شخص يا گراهڪ اڳيان عاجزيءَ سان پنهنجي ڪم جو ذڪر ڪريو — جيئن \"ڇا مان توهان جو سامان کڻان؟\"."
+    en: "Humble, respectful language for YOUR OWN actions when helping a customer, teacher, guest, or boss — e.g. 'Allow me to carry your bag', 'I'll check that for you', or 'I'll contact you'.",
+    ur: "جب آپ کسی گاہک، استاد، مہمان یا بڑے شخص کے لیے کوئی کام کریں تو عاجزی اور عزت دکھانے کے لیے آتا ہے — جیسے 'میں آپ کا سامان اٹھا لیتا ہوں'، 'ابھی چیک کر کے بتاتا ہوں' یا 'آپ سے رابطہ کروں گا'۔",
+    sd: "جڏهن توهان ڪنهن گراهڪ، استاد، مهمان يا وڏي شخص لاءِ ڪو ڪم ڪريو ته عاجزي ۽ عزت ڏيکارڻ لاءِ اچي ٿو — جيئن 'مان اوهان جو سامان کڻان ٿو' یا 'چيڪ ڪري ٻڌايان ٿو'."
   }
 };

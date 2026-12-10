@@ -11,6 +11,7 @@ import animeShrineFestival from "../assets/images/anime_shrine_festival_17962258
 import animeStarryObservatory from "../assets/images/anime_starry_observatory_1796225881876.jpg";
 import animeTrainCommute from "../assets/images/anime_train_commute_1796225879053.jpg";
 import arashiyamaBambooDawn from "../assets/images/arashiyama_bamboo_dawn.jpg";
+import cardAnkiSpacedRepetition from "../assets/images/card_anki_spaced_repetition_1796837883518.jpg";
 import cardBunpoGrammar from "../assets/images/card_bunpo_grammar_1796309617918.jpg";
 import cardChoukaiListening from "../assets/images/card_choukai_listening_1796309619430.jpg";
 import cardCore2000Flashcards from "../assets/images/card_core2000_flashcards_1796309620091.jpg";
@@ -125,6 +126,7 @@ export const SECTION_MEDIA = {
   choukaiListening: cardChoukaiListening,
   kanjikakuCalligraphy: cardKanjikakuCalligraphy,
   core2000Flashcards: cardCore2000Flashcards,
+  ankiFlashcards: cardAnkiSpacedRepetition,
   jftExam: cardJftExam,
   kyotoCanopy: kyotoMistyToriiCanopy,
   kyotoWaterfall: kyotoShrineWaterfall,

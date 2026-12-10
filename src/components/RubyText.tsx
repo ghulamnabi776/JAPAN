@@ -16,7 +16,7 @@ export function RubyText({
   className = "",
 }: RubyTextProps) {
   const regex =
-    /((?:[\u4e00-\u9faf\u3400-\u4dbf々]+[\u3040-\u309F]{0,3})|[\u30A0-\u30FFーA-Za-z0-9]+)\[([^\]]+)\]/g;
+    /((?:[0-9\uFF10-\uFF19]*[\u4e00-\u9faf\u3400-\u4dbf々]+[\u3040-\u309F]{0,3})|[0-9\uFF10-\uFF19]+[\u3040-\u309F]{1,3}|[\u30A0-\u30FFーA-Za-z0-9]+)\[([^\]]+)\]/g;
   const parts: ReactNode[] = [];
   let lastIndex = 0;
   let match: RegExpExecArray | null;

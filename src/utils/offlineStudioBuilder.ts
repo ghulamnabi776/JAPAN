@@ -1000,9 +1000,9 @@ const OFFLINE_STUDIO_JS_BODY = `
         '<div class="ns-box">' +
           '<div class="ns-pre"><strong>' + esc(formLbl) + ':</strong>\n' + esc(r.verbForm || r.formation) + '</div>' +
           '<div class="ns-pre" style="margin-top:6px;"><strong>Grammar Pattern:</strong>\n' + esc(r.formation) + '</div>' +
-          (showEn ? '<p style="margin:6px 0 0;">' + esc(r.explanation) + '</p>' : '') +
-          (showUr && r.explanationUr ? '<p class="ns-rtl" dir="rtl" lang="ur" style="margin:4px 0 0;">' + esc(r.explanationUr) + '</p>' : '') +
-          (showSd && r.explanationSd ? '<p class="ns-rtl" dir="rtl" lang="sd" style="margin:4px 0 0;">' + esc(r.explanationSd) + '</p>' : '') +
+          (showEn ? '<p style="margin:6px 0 0;white-space:pre-line;">' + esc(r.explanation) + '</p>' : '') +
+          (showUr && r.explanationUr ? '<p class="ns-rtl" dir="rtl" lang="ur" style="margin:4px 0 0;white-space:pre-line;">' + esc(r.explanationUr) + '</p>' : '') +
+          (showSd && r.explanationSd ? '<p class="ns-rtl" dir="rtl" lang="sd" style="margin:4px 0 0;white-space:pre-line;">' + esc(r.explanationSd) + '</p>' : '') +
         '</div>' +
         '<div><div class="ns-ex-sec-title">Examples (' + (r.examples ? r.examples.length : 0) + ')</div>' + exHtml + exerHtml + '</div>' +
         '<div class="ns-actions">' +

@@ -13,13 +13,13 @@ interface TangoStudioProps {
 export function TangoStudio({ onOpenSubApp }: TangoStudioProps) {
   return (
     <div className="lj-container">
-      <div className="lj-pillar-grid lj-pillar-grid--2 mx-auto">
+      <div className="lj-pillar-grid mx-auto">
         {TANGO_SUBAPPS.map((card, idx) => (
           <button
             key={card.id}
             type="button"
             onClick={(e) => onOpenSubApp(card.id, e)}
-            className={`lj-pillar-card ${idx === 0 ? "lj-pillar-card--active" : ""}`}
+            className={`lj-pillar-card ${idx === 0 || card.id === "anki" ? "lj-pillar-card--active" : ""}`}
           >
             <div className="lj-pillar-art-well">
               <img
@@ -59,9 +59,11 @@ export function TangoStudio({ onOpenSubApp }: TangoStudioProps) {
                 <span
                   className="lj-pillar-card-bar"
                   style={{
-                    width: idx === 0 ? "68%" : "44%",
+                    width: idx === 0 ? "68%" : idx === 1 ? "54%" : "78%",
                     backgroundColor:
-                      idx === 0 ? "var(--lj-accent)" : "var(--lj-muted)",
+                      idx === 0 || card.id === "anki"
+                        ? "var(--lj-accent)"
+                        : "var(--lj-muted)",
                   }}
                 />
               </div>

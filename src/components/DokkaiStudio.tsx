@@ -11,6 +11,7 @@ import {
   ChevronRight,
   Eye,
   EyeOff,
+  Globe,
   Languages,
   Plus,
   RotateCcw,
@@ -24,6 +25,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   buildDictEntryFromCustom,
   extractPassageDictionary,
+  kanaToRomaji,
   type PassageDictEntry,
 } from "../data/dokkaiDictionary";
 import {
@@ -2101,11 +2103,7 @@ export function DokkaiStudio({
             className="font-[var(--font-jp)] text-2xl sm:text-3xl font-bold leading-snug"
             style={{ color: "var(--lj-text)" }}
           >
-            {isBookMode ? (
-              renderClickableJpText(activeStory.titleJp)
-            ) : (
-              <RubyText text={activeStory.titleJp} showFurigana={showFurigana} />
-            )}
+            {renderClickableJpText(activeStory.titleJp)}
           </h2>
           {!isBookMode && (
             <p
@@ -2247,10 +2245,7 @@ export function DokkaiStudio({
                   </div>
                   {activeStory.strategyTip.jp && (
                     <div className="font-[var(--font-jp)] font-semibold">
-                      <RubyText
-                        text={activeStory.strategyTip.jp}
-                        showFurigana={showFurigana}
-                      />
+                      {renderClickableJpText(activeStory.strategyTip.jp)}
                     </div>
                   )}
                   <div>{activeStory.strategyTip.en}</div>
@@ -2276,14 +2271,7 @@ export function DokkaiStudio({
                           color: "var(--lj-accent)",
                         }}
                       >
-                        {isBookMode ? (
-                          renderClickableJpText(section.heading)
-                        ) : (
-                          <RubyText
-                            text={section.heading}
-                            showFurigana={showFurigana}
-                          />
-                        )}
+                        {renderClickableJpText(section.heading)}
                       </div>
                     )}
 
@@ -2381,14 +2369,7 @@ export function DokkaiStudio({
                             color: "var(--lj-accent)",
                           }}
                         >
-                          {isBookMode ? (
-                            renderClickableJpText(section.structuredTable.title)
-                          ) : (
-                            <RubyText
-                              text={section.structuredTable.title}
-                              showFurigana={showFurigana}
-                            />
-                          )}
+                          {renderClickableJpText(section.structuredTable.title)}
                         </div>
                       )}
                       <table className="w-full border-collapse text-left text-xs sm:text-sm">
@@ -2408,14 +2389,7 @@ export function DokkaiStudio({
                                       className="px-3.5 py-2 font-[var(--font-jp)] font-bold whitespace-nowrap"
                                       style={{ color: "var(--lj-accent)" }}
                                     >
-                                      {isBookMode ? (
-                                        renderClickableJpText(hCell)
-                                      ) : (
-                                        <RubyText
-                                          text={hCell}
-                                          showFurigana={showFurigana}
-                                        />
-                                      )}
+                                      {renderClickableJpText(hCell)}
                                     </th>
                                   )
                                 )}
@@ -2441,14 +2415,7 @@ export function DokkaiStudio({
                                   className="px-3.5 py-2.5 font-[var(--font-jp)] align-top leading-relaxed"
                                   style={{ color: "var(--lj-text)" }}
                                 >
-                                  {isBookMode ? (
-                                    renderClickableJpText(cell)
-                                  ) : (
-                                    <RubyText
-                                      text={cell}
-                                      showFurigana={showFurigana}
-                                    />
-                                  )}
+                                  {renderClickableJpText(cell)}
                                 </td>
                               ))}
                             </tr>
@@ -2624,10 +2591,7 @@ export function DokkaiStudio({
                         >
                           Q{qIdx + 1}.
                         </span>
-                        <RubyText
-                          text={q.question}
-                          showFurigana={showFurigana}
-                        />
+                        {renderClickableJpText(q.question)}
                       </h4>
                       {showQuestionEn && q.questionEn && (
                         <p
@@ -2852,6 +2816,29 @@ export function DokkaiStudio({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              {dictFilter.trim() && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const q = dictFilter.trim();
+                    setTappedWordPopup({
+                      token: {
+                        surface: q,
+                        rawJp: q,
+                        reading: q,
+                        romaji: kanaToRomaji(q),
+                        isPunctuation: false,
+                        entry: null,
+                      },
+                      anchorRect: { top: 0, left: 0, bottom: 0, width: 0 },
+                    });
+                  }}
+                  className="lj-tab-btn whitespace-nowrap"
+                >
+                  <Globe className="h-3.5 w-3.5" />
+                  <span>Lookup Online</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -2859,7 +2846,7 @@ export function DokkaiStudio({
                     typeof window !== "undefined"
                       ? window.getSelection()?.toString().trim() || ""
                       : "";
-                  openAddWordModal(selected);
+                  openAddWordModal(selected || dictFilter.trim());
                 }}
                 className="lj-tab-btn whitespace-nowrap"
               >
@@ -2881,7 +2868,24 @@ export function DokkaiStudio({
                   type="search"
                   value={dictFilter}
                   onChange={(e) => setDictFilter(e.target.value)}
-                  placeholder="Filter words..."
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && dictFilter.trim() && visibleDict.length === 0) {
+                      e.preventDefault();
+                      const q = dictFilter.trim();
+                      setTappedWordPopup({
+                        token: {
+                          surface: q,
+                          rawJp: q,
+                          reading: q,
+                          romaji: kanaToRomaji(q),
+                          isPunctuation: false,
+                          entry: null,
+                        },
+                        anchorRect: { top: 0, left: 0, bottom: 0, width: 0 },
+                      });
+                    }
+                  }}
+                  placeholder="Filter or lookup word..."
                   aria-label="Filter passage dictionary"
                   className="w-full bg-transparent text-xs outline-none"
                   style={{ color: "var(--lj-text)" }}
@@ -2891,9 +2895,34 @@ export function DokkaiStudio({
           </div>
 
           {visibleDict.length === 0 ? (
-            <p className="text-xs" style={{ color: "var(--lj-muted)" }}>
-              No vocabulary words match "{dictFilter}".
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs" style={{ color: "var(--lj-muted)" }}>
+                No key words match "{dictFilter}".
+              </p>
+              {dictFilter.trim() && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const q = dictFilter.trim();
+                    setTappedWordPopup({
+                      token: {
+                        surface: q,
+                        rawJp: q,
+                        reading: q,
+                        romaji: kanaToRomaji(q),
+                        isPunctuation: false,
+                        entry: null,
+                      },
+                      anchorRect: { top: 0, left: 0, bottom: 0, width: 0 },
+                    });
+                  }}
+                  className="lj-tab-btn text-xs whitespace-nowrap"
+                >
+                  <Globe className="h-3.5 w-3.5" />
+                  <span>Look up「{dictFilter.trim()}」online</span>
+                </button>
+              )}
+            </div>
           ) : (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {visibleDict.map((entry, dIdx) => {
@@ -3606,7 +3635,7 @@ export function DokkaiStudio({
                               : "rgba(0, 0, 0, 0.72)",
                           }}
                         >
-                          {isRead ? "✓ Understood" : "JFT 読解"}
+                          {isRead ? "✓ Understood" : "JFT A2 · N4"}
                         </span>
                         <span className="rounded-md bg-black/72 px-2 py-0.5 text-[10px] font-semibold text-white/90 tabular-nums">
                           Passage · {mcqCount} MCQs

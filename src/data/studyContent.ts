@@ -69,6 +69,16 @@ export const TANGO_SUBAPPS: TangoSubAppMeta[] = [
     badgeJp: "核心単語",
     badgeLabel: "Core 2000 Lexicon",
   },
+  {
+    id: "anki",
+    title: "ANKI",
+    jp: "暗記カード · 間隔反復",
+    subtitle: "Decks · Spaced repetition & card browser",
+    image: SECTION_MEDIA.ankiFlashcards,
+    url: "",
+    badgeJp: "暗記スタジオ",
+    badgeLabel: "AnkiDroid SRS Decks",
+  },
 ];
 
 export const CHOUKAI_TRACKS: ChoukaiTrack[] = [

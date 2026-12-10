@@ -48,8 +48,8 @@ function enrichWithTranslations(rules: RawGrammarRule[]): EnrichedGrammarRule[] 
       verbForm: rule.verbForm ?? extra?.verbForm ?? rule.formation,
       examples: rule.examples.map((ex, idx) => ({
         ...ex,
-        ur: extra?.examples[idx]?.ur,
-        sd: extra?.examples[idx]?.sd,
+        ur: extra?.examples[idx]?.ur ?? ex.ur,
+        sd: extra?.examples[idx]?.sd ?? ex.sd,
       })),
     };
   });
