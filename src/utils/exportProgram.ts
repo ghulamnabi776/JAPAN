@@ -56,10 +56,11 @@ export function triggerBlobDownload(blob: Blob, filename: string): void {
   const link = document.createElement("a");
   link.href = url;
   link.download = filename;
+  link.rel = "noopener";
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  window.setTimeout(() => URL.revokeObjectURL(url), 1200);
+  window.setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
 export function buildOfflineStudyBookHtml(
@@ -254,6 +255,12 @@ export function downloadOfflineStudyBook(
   );
 }
 
+import {
+  collectWebLocalStorageSnapshot,
+  exportAnkiStoreForBackup,
+  restoreFullWebSnapshot,
+} from "./webProgressBackup";
+
 export function buildStudyBackupPayload(
   rules: EnrichedGrammarRule[],
   progress: StudyProgress,
@@ -265,6 +272,26 @@ export function buildStudyBackupPayload(
     totalRules: rules.length,
     selectedPracticeRuleIds,
     progress,
+    rules,
+  };
+}
+
+export async function buildFullWebBackupPayload(
+  rules: EnrichedGrammarRule[],
+  progress: StudyProgress,
+  selectedPracticeRuleIds: string[]
+) {
+  const ankiStore = await exportAnkiStoreForBackup();
+  const webStorageSnapshot = collectWebLocalStorageSnapshot();
+  return {
+    app: "Nihongo Studio",
+    backupVersion: 2,
+    exportedAt: new Date().toISOString(),
+    totalRules: rules.length,
+    selectedPracticeRuleIds,
+    progress,
+    webStorageSnapshot,
+    ankiStore,
     rules,
   };
 }
@@ -285,6 +312,28 @@ export function downloadStudyBackupJson(
     }),
     "bunpou-studio-backup.json"
   );
+}
+
+export async function downloadFullWebBackupJson(
+  rules: EnrichedGrammarRule[],
+  progress: StudyProgress,
+  selectedPracticeRuleIds: string[]
+): Promise<{ trackedKeys: number; ankiCards: number }> {
+  const payload = await buildFullWebBackupPayload(
+    rules,
+    progress,
+    selectedPracticeRuleIds
+  );
+  triggerBlobDownload(
+    new Blob([JSON.stringify(payload, null, 2)], {
+      type: "application/json;charset=utf-8",
+    }),
+    "nihongo-studio-full-backup.json"
+  );
+  return {
+    trackedKeys: Object.keys(payload.webStorageSnapshot).length,
+    ankiCards: payload.ankiStore.customCards.length,
+  };
 }
 
 export function parseAndRestoreBackupJson(jsonText: string): {
@@ -339,6 +388,43 @@ export function parseAndRestoreBackupJson(jsonText: string): {
       nextProgress.masteredIds.length +
       nextProgress.bookmarkedIds.length +
       nextSelectedIds.length,
+  };
+}
+
+export async function parseAndRestoreFullWebBackupJson(
+  jsonText: string
+): Promise<{
+  progress: StudyProgress;
+  selectedPracticeRuleIds: string[];
+  restoredCount: number;
+  restoredKeysCount: number;
+  restoredAnki: boolean;
+}> {
+  const parsed = JSON.parse(jsonText);
+  if (!parsed || typeof parsed !== "object") {
+    throw new Error("Invalid backup file format.");
+  }
+
+  const base = parseAndRestoreBackupJson(jsonText);
+  const full = await restoreFullWebSnapshot({
+    webStorageSnapshot:
+      parsed.webStorageSnapshot && typeof parsed.webStorageSnapshot === "object"
+        ? (parsed.webStorageSnapshot as Record<string, unknown>)
+        : undefined,
+    ankiStore: parsed.ankiStore,
+  });
+
+  // Re-ensure progress and selected practice IDs remain intact in localStorage
+  localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(base.progress));
+  localStorage.setItem(
+    SELECTED_RULES_STORAGE_KEY,
+    JSON.stringify(base.selectedPracticeRuleIds)
+  );
+
+  return {
+    ...base,
+    restoredKeysCount: full.restoredKeysCount,
+    restoredAnki: full.restoredAnki,
   };
 }
 

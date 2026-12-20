@@ -64,6 +64,7 @@ import {
 } from "../utils/speech";
 import type { ParsedBulkWordRow } from "../utils/onlineDictionaryLookup";
 import { readCachedOnlineKanji } from "../utils/onlineWordCache";
+import { scheduleProgressIdbSync } from "../utils/webProgressBackup";
 import { BulkImportWordsModal } from "./BulkImportWordsModal";
 import { DokkaiAddWordModal } from "./DokkaiAddWordModal";
 import { DokkaiDictionaryView } from "./DokkaiDictionaryView";
@@ -100,6 +101,36 @@ type SkmSubFilter = "ALL" | SkmUnitKey;
 type ReaderTextSize = "compact" | "comfortable" | "large";
 
 const READER_SIZE_KEY = "dokkai_reader_size_v1";
+const DOKKAI_QUIZ_STATE_KEY = "nihongo_dokkai_quiz_state_v1";
+
+function loadDokkaiQuizState(): {
+  answers: Record<string, number>;
+  submitted: Record<string, boolean>;
+} {
+  try {
+    const raw = localStorage.getItem(DOKKAI_QUIZ_STATE_KEY);
+    if (!raw) return { answers: {}, submitted: {} };
+    const parsed = JSON.parse(raw) as {
+      answers?: Record<string, unknown>;
+      submitted?: Record<string, unknown>;
+    };
+    const answers: Record<string, number> = {};
+    if (parsed.answers && typeof parsed.answers === "object") {
+      for (const [k, v] of Object.entries(parsed.answers)) {
+        if (typeof v === "number" && Number.isFinite(v)) answers[k] = v;
+      }
+    }
+    const submitted: Record<string, boolean> = {};
+    if (parsed.submitted && typeof parsed.submitted === "object") {
+      for (const [k, v] of Object.entries(parsed.submitted)) {
+        if (typeof v === "boolean") submitted[k] = v;
+      }
+    }
+    return { answers, submitted };
+  } catch {
+    return { answers: {}, submitted: {} };
+  }
+}
 
 const SKM_UNIT_ORDER: Record<SkmUnitKey, number> = {
   UNIT1_SKILLS: 0,
@@ -191,6 +222,7 @@ export function DokkaiStudio({
     setReaderSize(nextSize);
     try {
       localStorage.setItem(READER_SIZE_KEY, nextSize);
+      scheduleProgressIdbSync();
     } catch {
       // ignore storage failure
     }
@@ -207,8 +239,52 @@ export function DokkaiStudio({
     null
   );
   const [isPlayingPassage, setIsPlayingPassage] = useState(false);
-  const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
-  const [submittedStories, setSubmittedStories] = useState<Record<string, boolean>>({});
+  const [initialQuizState] = useState(() => loadDokkaiQuizState());
+  const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>(
+    initialQuizState.answers
+  );
+  const [submittedStories, setSubmittedStories] = useState<
+    Record<string, boolean>
+  >(initialQuizState.submitted);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        DOKKAI_QUIZ_STATE_KEY,
+        JSON.stringify({ answers: quizAnswers, submitted: submittedStories })
+      );
+      scheduleProgressIdbSync();
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [quizAnswers, submittedStories]);
+
+  useEffect(() => {
+    const onRestored = () => {
+      setCompletedIds(loadDokkaiIdList(DOKKAI_COMPLETED_KEY));
+      setSavedIds(loadDokkaiIdList(DOKKAI_SAVED_KEY));
+      setPersonalDict(loadPersonalDict());
+      const nextQuiz = loadDokkaiQuizState();
+      setQuizAnswers(nextQuiz.answers);
+      setSubmittedStories(nextQuiz.submitted);
+      try {
+        const savedSize = localStorage.getItem(READER_SIZE_KEY);
+        if (
+          savedSize === "compact" ||
+          savedSize === "comfortable" ||
+          savedSize === "large"
+        ) {
+          setReaderSize(savedSize);
+        }
+      } catch {
+        // ignore
+      }
+    };
+    window.addEventListener("nihongo-web-progress-restored", onRestored);
+    return () => {
+      window.removeEventListener("nihongo-web-progress-restored", onRestored);
+    };
+  }, []);
   const detailPageRef = useRef<HTMLDivElement | null>(null);
   const dictSectionRef = useRef<HTMLElement | null>(null);
   const returnToDictRef = useRef(false);
@@ -235,6 +311,7 @@ export function DokkaiStudio({
   const [tappedWordPopup, setTappedWordPopup] = useState<{
     token: SentenceWordToken;
     anchorRect: PopoverAnchorRect;
+    sentence?: { jp: string; romaji?: string; en?: string };
   } | null>(null);
   const [customDetailEntry, setCustomDetailEntry] =
     useState<PassageDictEntry | null>(null);
@@ -446,7 +523,11 @@ export function DokkaiStudio({
 
   const togglePersonalWord = (
     entry: PassageDictEntry,
-    source?: { id: string; title: string }
+    source?: {
+      id: string;
+      title: string;
+      sentence?: { jp: string; romaji?: string; en?: string };
+    }
   ) => {
     setPersonalDict((prev) => {
       const exists = prev.some((w) => w.word === entry.word);
@@ -462,6 +543,9 @@ export function DokkaiStudio({
               meaningUrRo: entry.meaningUrRo,
               urduMeaning: entry.urduMeaning,
               sindhiMeaning: entry.sindhiMeaning,
+              exampleJp: source?.sentence?.jp,
+              exampleRomaji: source?.sentence?.romaji,
+              exampleEn: source?.sentence?.en,
               sourceStoryId: source?.id,
               sourceStoryTitle: source?.title,
               remembered: false,
@@ -1836,9 +1920,28 @@ export function DokkaiStudio({
       );
     }
 
+    const findSentenceInActiveStory = (
+      word: string
+    ): { jp: string; romaji?: string; en?: string } | undefined => {
+      const allSents = [
+        ...(activeStory.sentences || []),
+        ...((activeStory.pages || []).flatMap((p) => p.sentences || [])),
+      ];
+      const match = allSents.find((s) =>
+        stripFuriganaBrackets(s.jp).includes(word)
+      );
+      if (!match) return undefined;
+      return {
+        jp: stripFuriganaBrackets(match.jp),
+        romaji: match.romaji,
+        en: match.en,
+      };
+    };
+
     const openTokenPopup = (
       tok: SentenceWordToken,
-      el: HTMLElement
+      el: HTMLElement,
+      sentenceCtx?: { jp: string; romaji?: string; en?: string }
     ) => {
       const rect = el.getBoundingClientRect();
       setTappedWordPopup({
@@ -1849,10 +1952,16 @@ export function DokkaiStudio({
           bottom: rect.bottom,
           width: rect.width,
         },
+        sentence:
+          sentenceCtx ||
+          findSentenceInActiveStory(tok.entry?.word || tok.surface),
       });
     };
 
-    const renderClickableJpText = (jpText: string) => {
+    const renderClickableJpText = (
+      jpText: string,
+      sentenceCtx?: { jp: string; romaji?: string; en?: string }
+    ) => {
       const tokens = tokenizeSentenceWithFurigana(
         jpText,
         explicitVocab,
@@ -1881,13 +1990,13 @@ export function DokkaiStudio({
                 tabIndex={0}
                 onClick={(e) => {
                   e.stopPropagation();
-                  openTokenPopup(tok, e.currentTarget);
+                  openTokenPopup(tok, e.currentTarget, sentenceCtx);
                 }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
                     e.stopPropagation();
-                    openTokenPopup(tok, e.currentTarget);
+                    openTokenPopup(tok, e.currentTarget, sentenceCtx);
                   }
                 }}
                 title={
@@ -1916,7 +2025,11 @@ export function DokkaiStudio({
     const renderClickableSentence = (sentence: DokkaiSentence, sIdx: number) => {
       return (
         <span key={sIdx} className="inline">
-          {renderClickableJpText(sentence.jp)}
+          {renderClickableJpText(sentence.jp, {
+            jp: stripFuriganaBrackets(sentence.jp),
+            romaji: sentence.romaji,
+            en: sentence.en,
+          })}
           {!isBookMode && (
             <button
               type="button"
@@ -3018,6 +3131,7 @@ export function DokkaiStudio({
                         togglePersonalWord(entry, {
                           id: activeStory.id,
                           title: activeStory.titleEn,
+                          sentence: findSentenceInActiveStory(entry.word),
                         })
                       }
                       aria-label={
@@ -3139,6 +3253,9 @@ export function DokkaiStudio({
           togglePersonalWord(entry, {
             id: activeStory.id,
             title: activeStory.titleEn,
+            sentence:
+              tappedWordPopup?.sentence ||
+              findSentenceInActiveStory(entry.word),
           })
         }
         onOpenAddCustom={(word, reading) => {

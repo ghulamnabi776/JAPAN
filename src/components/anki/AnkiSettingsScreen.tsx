@@ -851,10 +851,10 @@ export function AnkiSettingsScreen({
               >
                 <div>
                   <div className="text-[16px] text-white">
-                    Import Anki Deck Package (.apkg)
+                    Import Anki Package (.apkg / .colpkg)
                   </div>
                   <div className="text-[13.5px] text-[#B0B3B8]">
-                    Load any real .apkg deck with templates, CSS, and media
+                    Load any real .apkg or .colpkg deck with templates, CSS, and media
                   </div>
                 </div>
                 <Upload className="h-5 w-5 text-[#57B864]" />
@@ -863,7 +863,7 @@ export function AnkiSettingsScreen({
               <input
                 ref={apkgImportRef}
                 type="file"
-                accept=".apkg"
+                accept=".apkg,.colpkg"
                 className="hidden"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
@@ -879,10 +879,10 @@ export function AnkiSettingsScreen({
               >
                 <div>
                   <div className="text-[16px] text-white">
-                    Import Anki text / CSV / TSV
+                    Import Anki text / CSV / TSV / JSON
                   </div>
                   <div className="text-[13.5px] text-[#B0B3B8]">
-                    Load external deck exports into collection
+                    Load external deck exports or flashcard JSON into collection
                   </div>
                 </div>
                 <Upload className="h-5 w-5 text-[#4FA3E3]" />
@@ -891,11 +891,17 @@ export function AnkiSettingsScreen({
               <input
                 ref={textImportRef}
                 type="file"
-                accept=".txt,.tsv,.csv,text/plain,text/csv"
+                accept=".txt,.tsv,.csv,.json,text/plain,text/csv,application/json"
                 className="hidden"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
-                  if (file) onImportAnkiPlainText(file);
+                  if (file) {
+                    if (file.name.toLowerCase().endsWith(".json")) {
+                      onImportCollectionJson(file);
+                    } else {
+                      onImportAnkiPlainText(file);
+                    }
+                  }
                   e.target.value = "";
                 }}
               />

@@ -17,7 +17,7 @@ export interface OnlineLookupResult {
   pos?: string;
   baseWord?: string;
   fromCache: boolean;
-  provider?: "Jotoba" | "Wiktionary" | "Translate";
+  provider?: "Jisho" | "Jotoba" | "Wiktionary" | "Translate";
 }
 
 interface JotobaWordResponse {
@@ -581,6 +581,73 @@ async function lookupViaGoogleTranslate(
   };
 }
 
+interface ServerProxyLookupResponse {
+  result?: {
+    word?: string;
+    baseWord?: string;
+    reading?: string;
+    romaji?: string;
+    meaning?: string;
+    pos?: string;
+    urduMeaning?: string;
+    sindhiMeaning?: string;
+    kanjiList?: DokkaiKanjiInfo[];
+    provider?: OnlineLookupResult["provider"];
+  };
+}
+
+async function lookupViaServerProxy(
+  query: string,
+  opts: {
+    includeUrdu?: boolean;
+    includeSindhi?: boolean;
+    fallbackReading?: string;
+  }
+): Promise<{
+  entryWord: string;
+  baseWord?: string;
+  reading: string;
+  romaji: string;
+  meaning: string;
+  pos?: string;
+  urduMeaning?: string;
+  sindhiMeaning?: string;
+  kanjiList?: DokkaiKanjiInfo[];
+  provider: OnlineLookupResult["provider"];
+} | null> {
+  if (typeof window === "undefined" || typeof fetch === "undefined") return null;
+  if (window.location?.protocol === "file:") return null;
+  const res = await fetchJsonWithTimeout<ServerProxyLookupResponse>(
+    "/api/dict/lookup",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        query,
+        includeUrdu: opts.includeUrdu !== false,
+        includeSindhi: Boolean(opts.includeSindhi),
+        fallbackReading: opts.fallbackReading,
+      }),
+    },
+    8500
+  );
+  const d = res?.result;
+  if (!d || !d.word || !d.meaning) return null;
+  const reading = (d.reading || opts.fallbackReading || d.word).trim();
+  return {
+    entryWord: d.word.trim(),
+    baseWord: d.baseWord && d.baseWord !== d.word ? d.baseWord.trim() : undefined,
+    reading,
+    romaji: d.romaji ? d.romaji.toLowerCase() : kanaToRomaji(reading),
+    meaning: d.meaning.trim(),
+    pos: d.pos,
+    urduMeaning: d.urduMeaning,
+    sindhiMeaning: d.sindhiMeaning,
+    kanjiList: d.kanjiList,
+    provider: d.provider || "Jisho",
+  };
+}
+
 export async function lookupWordOnline(
   queryWord: string,
   opts: {
@@ -608,6 +675,7 @@ export async function lookupWordOnline(
         pos: cached.pos,
         baseWord: cached.baseWord,
         fromCache: true,
+        provider: cached.provider,
       };
     }
 
@@ -647,7 +715,7 @@ export async function lookupWordOnline(
     failedLookupCooldown.delete(cacheLookupKey);
   } else {
     const lastFailedAt = failedLookupCooldown.get(cacheLookupKey) || 0;
-    if (Date.now() - lastFailedAt < 2500) return null;
+    if (Date.now() - lastFailedAt < 1200) return null;
   }
 
   const inflight = inFlightLookups.get(cacheLookupKey);
@@ -659,7 +727,7 @@ export async function lookupWordOnline(
       ? sanitizeLookupQuery(opts.fallbackReading)
       : undefined;
 
-    let provider: OnlineLookupResult["provider"] = "Jotoba";
+    let provider: OnlineLookupResult["provider"] = "Jisho";
     let hit: {
       entryWord: string;
       baseWord?: string;
@@ -667,20 +735,37 @@ export async function lookupWordOnline(
       romaji: string;
       meaning: string;
       pos?: string;
+      urduMeaning?: string;
+      sindhiMeaning?: string;
       kanjiList?: DokkaiKanjiInfo[];
+      provider?: OnlineLookupResult["provider"];
     } | null = null;
 
-    // 1. Primary Dictionary: Jotoba (exact query, then deinflected stems)
-    hit = await lookupViaJotoba(clean);
+    // 0. Server-side Dictionary Proxy (zero CORS errors, Jisho + Jotoba + Wiktionary + Translate)
+    const proxyHit = await lookupViaServerProxy(clean, {
+      includeUrdu: opts.includeUrdu,
+      includeSindhi: opts.includeSindhi,
+      fallbackReading,
+    });
+    if (proxyHit) {
+      hit = proxyHit;
+      provider = proxyHit.provider || "Jisho";
+    }
+
+    // 1. Direct browser fallback: Jotoba (for standalone offline HTML mode)
     if (!hit) {
-      for (const cand of deinflected) {
-        hit = await lookupViaJotoba(cand);
-        if (hit) {
-          if (!isAsciiQuery) {
-            hit.baseWord = hit.baseWord || hit.entryWord;
-            hit.entryWord = clean;
+      provider = "Jotoba";
+      hit = await lookupViaJotoba(clean);
+      if (!hit) {
+        for (const cand of deinflected) {
+          hit = await lookupViaJotoba(cand);
+          if (hit) {
+            if (!isAsciiQuery) {
+              hit.baseWord = hit.baseWord || hit.entryWord;
+              hit.entryWord = clean;
+            }
+            break;
           }
-          break;
         }
       }
     }
@@ -704,7 +789,7 @@ export async function lookupWordOnline(
       }
     }
 
-    // 3. Universal CORS Fallback: Google Translate (works globally even if dictionary hosts are unreachable)
+    // 3. Universal Fallback: Google Translate
     if (!hit) {
       const gtHit = await lookupViaGoogleTranslate(clean, fallbackReading);
       if (gtHit) {
@@ -728,14 +813,21 @@ export async function lookupWordOnline(
       ? hit.baseWord
       : undefined;
 
-    const [urduMeaning, sindhiMeaning] = await Promise.all([
-      opts.includeUrdu !== false
-        ? translateToUrduOrSindhi(hit.meaning, jpForTrans, "ur")
-        : Promise.resolve(undefined),
-      opts.includeSindhi
-        ? translateToUrduOrSindhi(hit.meaning, jpForTrans, "sd")
-        : Promise.resolve(undefined),
-    ]);
+    const needsUrFetch = opts.includeUrdu !== false && !hit.urduMeaning;
+    const needsSdFetch = Boolean(opts.includeSindhi && !hit.sindhiMeaning);
+    const [fetchedUr, fetchedSd] =
+      needsUrFetch || needsSdFetch
+        ? await Promise.all([
+            needsUrFetch
+              ? translateToUrduOrSindhi(hit.meaning, jpForTrans, "ur")
+              : Promise.resolve(hit.urduMeaning),
+            needsSdFetch
+              ? translateToUrduOrSindhi(hit.meaning, jpForTrans, "sd")
+              : Promise.resolve(hit.sindhiMeaning),
+          ])
+        : [hit.urduMeaning, hit.sindhiMeaning];
+    const urduMeaning = hit.urduMeaning || fetchedUr;
+    const sindhiMeaning = hit.sindhiMeaning || fetchedSd;
 
     const normalizedReading =
       hit.reading && (hit.reading !== hit.entryWord || !fallbackReading)
@@ -751,6 +843,7 @@ export async function lookupWordOnline(
       pos: hit.pos,
       urduMeaning,
       sindhiMeaning,
+      provider,
       cachedAt: Date.now(),
     };
 

@@ -34,9 +34,104 @@ import type {
   SentenceOrderQuestion,
 } from "../types/mockTest";
 import { formatCleanPattern, speakJapanese, stopJapaneseSpeech } from "../utils/speech";
+import { scheduleProgressIdbSync } from "../utils/webProgressBackup";
 import { RubyText } from "./RubyText";
 
 type LevelFilterScope = "ALL" | "N5" | "N4" | "CUSTOM";
+
+const MOCK_TEST_PROGRESS_KEY = "nihongo_mocktest_progress_v1";
+
+interface StoredMockTestProgress {
+  mode: MockTestMode;
+  levelFilter: LevelFilterScope;
+  questionLimit: 8 | 12 | 18;
+  customRuleIds: string[];
+  completedSessions: number;
+  totalAnswered: number;
+  totalCorrect: number;
+  bestScorePct: number;
+  lastScorePct: number | null;
+}
+
+function loadMockTestProgress(): StoredMockTestProgress {
+  try {
+    const raw = localStorage.getItem(MOCK_TEST_PROGRESS_KEY);
+    if (!raw) {
+      return {
+        mode: "mixed",
+        levelFilter: "ALL",
+        questionLimit: 8,
+        customRuleIds: [],
+        completedSessions: 0,
+        totalAnswered: 0,
+        totalCorrect: 0,
+        bestScorePct: 0,
+        lastScorePct: null,
+      };
+    }
+    const p = JSON.parse(raw) as Partial<StoredMockTestProgress>;
+    const customRuleIds = Array.isArray(p.customRuleIds)
+      ? p.customRuleIds.filter((id): id is string => typeof id === "string")
+      : [];
+    const mode: MockTestMode =
+      p.mode === "mixed" ||
+      p.mode === "particle" ||
+      p.mode === "form" ||
+      p.mode === "order" ||
+      p.mode === "error"
+        ? p.mode
+        : "mixed";
+    const levelFilter: LevelFilterScope =
+      p.levelFilter === "ALL" ||
+      p.levelFilter === "N5" ||
+      p.levelFilter === "N4" ||
+      (p.levelFilter === "CUSTOM" && customRuleIds.length > 0)
+        ? p.levelFilter
+        : "ALL";
+    const questionLimit: 8 | 12 | 18 =
+      p.questionLimit === 8 || p.questionLimit === 12 || p.questionLimit === 18
+        ? p.questionLimit
+        : 8;
+    return {
+      mode,
+      levelFilter,
+      questionLimit,
+      customRuleIds,
+      completedSessions:
+        typeof p.completedSessions === "number" && p.completedSessions >= 0
+          ? p.completedSessions
+          : 0,
+      totalAnswered:
+        typeof p.totalAnswered === "number" && p.totalAnswered >= 0
+          ? p.totalAnswered
+          : 0,
+      totalCorrect:
+        typeof p.totalCorrect === "number" && p.totalCorrect >= 0
+          ? p.totalCorrect
+          : 0,
+      bestScorePct:
+        typeof p.bestScorePct === "number" && p.bestScorePct >= 0
+          ? Math.min(100, p.bestScorePct)
+          : 0,
+      lastScorePct:
+        typeof p.lastScorePct === "number" && p.lastScorePct >= 0
+          ? Math.min(100, p.lastScorePct)
+          : null,
+    };
+  } catch {
+    return {
+      mode: "mixed",
+      levelFilter: "ALL",
+      questionLimit: 8,
+      customRuleIds: [],
+      completedSessions: 0,
+      totalAnswered: 0,
+      totalCorrect: 0,
+      bestScorePct: 0,
+      lastScorePct: null,
+    };
+  }
+}
 
 interface GrammarMockTestStudioProps {
   showFurigana: boolean;
@@ -1394,11 +1489,25 @@ export function GrammarMockTestStudio({
   showRomaji,
   explanationLang,
 }: GrammarMockTestStudioProps) {
-  // Quiz session config
-  const [mode, setMode] = useState<MockTestMode>("mixed");
-  const [levelFilter, setLevelFilter] = useState<LevelFilterScope>("ALL");
-  const [questionLimit, setQuestionLimit] = useState<8 | 12 | 18>(8);
-  const [customRuleIds, setCustomRuleIds] = useState<string[]>([]);
+  // Persisted quiz config & lifetime stats
+  const [initialSavedMock] = useState(() => loadMockTestProgress());
+  const [mode, setMode] = useState<MockTestMode>(initialSavedMock.mode);
+  const [levelFilter, setLevelFilter] = useState<LevelFilterScope>(
+    initialSavedMock.levelFilter
+  );
+  const [questionLimit, setQuestionLimit] = useState<8 | 12 | 18>(
+    initialSavedMock.questionLimit
+  );
+  const [customRuleIds, setCustomRuleIds] = useState<string[]>(
+    initialSavedMock.customRuleIds
+  );
+  const [lifetimeStats, setLifetimeStats] = useState({
+    completedSessions: initialSavedMock.completedSessions,
+    totalAnswered: initialSavedMock.totalAnswered,
+    totalCorrect: initialSavedMock.totalCorrect,
+    bestScorePct: initialSavedMock.bestScorePct,
+    lastScorePct: initialSavedMock.lastScorePct,
+  });
   const [rulePickerOpen, setRulePickerOpen] = useState(false);
   const [pickerSearch, setPickerSearch] = useState("");
   const [pickerLevelTab, setPickerLevelTab] = useState<"ALL" | "N5" | "N4">("ALL");
@@ -1420,7 +1529,12 @@ export function GrammarMockTestStudio({
   // Session state
   const [sessionNum, setSessionNum] = useState(1);
   const [queue, setQueue] = useState<QueueEntry[]>(() =>
-    buildInitialQueue("mixed", "ALL", 8)
+    buildInitialQueue(
+      initialSavedMock.mode,
+      initialSavedMock.levelFilter,
+      initialSavedMock.questionLimit,
+      initialSavedMock.customRuleIds
+    )
   );
   const [currentIdx, setCurrentIdx] = useState(0);
   const [seenIds, setSeenIds] = useState<Set<string>>(() => new Set());
@@ -1428,6 +1542,47 @@ export function GrammarMockTestStudio({
   const [evaluation, setEvaluation] = useState<ActiveEvaluation | null>(null);
   const [whyExpanded, setWhyExpanded] = useState(true);
   const [isSpeaking, setIsSpeaking] = useState(false);
+
+  useEffect(() => {
+    try {
+      const payload: StoredMockTestProgress = {
+        mode,
+        levelFilter,
+        questionLimit,
+        customRuleIds,
+        completedSessions: lifetimeStats.completedSessions,
+        totalAnswered: lifetimeStats.totalAnswered,
+        totalCorrect: lifetimeStats.totalCorrect,
+        bestScorePct: lifetimeStats.bestScorePct,
+        lastScorePct: lifetimeStats.lastScorePct,
+      };
+      localStorage.setItem(MOCK_TEST_PROGRESS_KEY, JSON.stringify(payload));
+      scheduleProgressIdbSync();
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [mode, levelFilter, questionLimit, customRuleIds, lifetimeStats]);
+
+  useEffect(() => {
+    const onRestored = () => {
+      const restored = loadMockTestProgress();
+      setMode(restored.mode);
+      setLevelFilter(restored.levelFilter);
+      setQuestionLimit(restored.questionLimit);
+      setCustomRuleIds(restored.customRuleIds);
+      setLifetimeStats({
+        completedSessions: restored.completedSessions,
+        totalAnswered: restored.totalAnswered,
+        totalCorrect: restored.totalCorrect,
+        bestScorePct: restored.bestScorePct,
+        lastScorePct: restored.lastScorePct,
+      });
+    };
+    window.addEventListener("nihongo-web-progress-restored", onRestored);
+    return () => {
+      window.removeEventListener("nihongo-web-progress-restored", onRestored);
+    };
+  }, []);
 
   // Mode-specific interaction states
   const [selectedParticle, setSelectedParticle] = useState<string | null>(null);
@@ -1652,6 +1807,12 @@ export function GrammarMockTestStudio({
         retestScheduled,
       },
     ]);
+
+    setLifetimeStats((prev) => ({
+      ...prev,
+      totalAnswered: prev.totalAnswered + 1,
+      totalCorrect: prev.totalCorrect + (isCorrect ? 1 : 0),
+    }));
   };
 
   // Mode 1: Particle submission
@@ -1724,6 +1885,16 @@ export function GrammarMockTestStudio({
     stopJapaneseSpeech();
     setIsSpeaking(false);
     const nextIdx = currentIdx + 1;
+    if (nextIdx >= queue.length && records.length > 0) {
+      const correctCount = records.filter((r) => r.isCorrect).length;
+      const pct = Math.round((correctCount / records.length) * 100);
+      setLifetimeStats((prev) => ({
+        ...prev,
+        completedSessions: prev.completedSessions + 1,
+        bestScorePct: Math.max(prev.bestScorePct, pct),
+        lastScorePct: pct,
+      }));
+    }
     setCurrentIdx(nextIdx);
     const nextQ = queue[nextIdx]?.question ?? null;
     resetInteractionState(nextQ);
@@ -1813,9 +1984,27 @@ export function GrammarMockTestStudio({
         {/* Quiz Mode Strip */}
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-            <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--lj-muted)]">
-              Quiz Modes
-            </span>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--lj-muted)]">
+                Quiz Modes
+              </span>
+              {lifetimeStats.totalAnswered > 0 && (
+                <span className="text-[11px] font-semibold text-[var(--lj-muted)] tabular-nums">
+                  Saved Progress:{" "}
+                  <strong className="text-[var(--lj-text)]">
+                    {lifetimeStats.completedSessions} tests
+                  </strong>
+                  {" · "}
+                  {Math.round(
+                    (lifetimeStats.totalCorrect / lifetimeStats.totalAnswered) * 100
+                  )}
+                  % avg
+                  {lifetimeStats.bestScorePct > 0
+                    ? ` · ${lifetimeStats.bestScorePct}% best`
+                    : ""}
+                </span>
+              )}
+            </div>
             <div className="flex flex-wrap items-center gap-1.5">
               {(["ALL", "N5", "N4", "CUSTOM"] as const).map((lvl) => (
                 <button

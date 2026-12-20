@@ -13,6 +13,9 @@ export interface PersonalDictWord {
   urduMeaning?: string;
   sindhiMeaning?: string;
   note?: string;
+  exampleJp?: string;
+  exampleRomaji?: string;
+  exampleEn?: string;
   sourceStoryId?: string;
   sourceStoryTitle?: string;
   remembered: boolean;
@@ -35,6 +38,13 @@ export function loadDokkaiIdList(storageKey: string): string[] {
 export function saveDokkaiIdList(storageKey: string, ids: string[]): void {
   try {
     localStorage.setItem(storageKey, JSON.stringify(ids));
+    if (typeof window !== "undefined") {
+      void import("./webProgressBackup")
+        .then((mod) => mod.scheduleProgressIdbSync())
+        .catch(() => {
+          // Ignore snapshot sync failure
+        });
+    }
   } catch {
     // Ignore storage quota or private browsing errors
   }
@@ -67,8 +77,26 @@ export function savePersonalDict(
 ): void {
   try {
     localStorage.setItem(storageKey, JSON.stringify(words));
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("nihongo-personal-dict-updated", {
+          detail: { storageKey },
+        })
+      );
+      void import("./ankiStorage")
+        .then((mod) => mod.syncPersonalDictionariesToPersistedAnki())
+        .catch(() => {
+          // Ignore background sync errors
+        });
+      void import("./webProgressBackup")
+        .then((mod) => mod.scheduleProgressIdbSync())
+        .catch(() => {
+          // Ignore snapshot sync failure
+        });
+    }
   } catch {
     // Ignore storage quota or private browsing errors
   }
 }
+
 

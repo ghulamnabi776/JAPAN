@@ -12,6 +12,7 @@ export interface CachedOnlineWord {
   pos?: string;
   urduMeaning?: string;
   sindhiMeaning?: string;
+  provider?: "Jisho" | "Jotoba" | "Wiktionary" | "Translate";
   cachedAt: number;
 }
 

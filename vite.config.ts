@@ -51,11 +51,28 @@ export default defineConfig(({command}) => {
       react(),
       tailwindcss(),
       embeddedSubappsPlugin(command),
-      viteSingleFile({
-        removeViteModuleLoader: true,
-        deleteInlinedFiles: true,
-      }),
+      ...(command === 'build'
+        ? [
+            viteSingleFile({
+              removeViteModuleLoader: true,
+              deleteInlinedFiles: true,
+            }),
+          ]
+        : []),
     ],
+    optimizeDeps: {
+      include: [
+        'react',
+        'react-dom',
+        'react-dom/client',
+        'react/jsx-runtime',
+        'react/jsx-dev-runtime',
+        'lucide-react',
+        'jszip',
+        'fzstd',
+        'sql.js',
+      ],
+    },
     build: {
       assetsInlineLimit: 100 * 1024 * 1024,
       chunkSizeWarningLimit: 100 * 1024 * 1024,
@@ -63,6 +80,7 @@ export default defineConfig(({command}) => {
       copyPublicDir: false,
     },
     resolve: {
+      dedupe: ['react', 'react-dom', 'react/jsx-runtime', 'react/jsx-dev-runtime'],
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),
       },

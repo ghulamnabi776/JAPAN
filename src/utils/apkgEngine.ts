@@ -20,6 +20,7 @@ import {
   buildEditableFieldsForCard,
   getDeckCards,
   getResolvedDecks,
+  getTodayDateKey,
 } from "./ankiStorage";
 import {
   buildCardsForNote,
@@ -185,7 +186,7 @@ export async function importApkgIntoStore(
   const SQL = await getSqlJs();
 
   const cleanFallback =
-    fallbackFilename.replace(/\.apkg$/i, "").trim() || "Imported Deck";
+    fallbackFilename.replace(/\.(apkg|colpkg)$/i, "").trim() || "Imported Deck";
 
   let dbBytes: Uint8Array | null = null;
   let isV16Schema = false;
@@ -206,7 +207,7 @@ export async function importApkgIntoStore(
 
   if (!dbBytes) {
     throw new Error(
-      "This .apkg archive does not contain an Anki collection database."
+      "This .apkg / .colpkg archive does not contain an Anki collection database."
     );
   }
 
@@ -226,7 +227,18 @@ export async function importApkgIntoStore(
       hasSqliteTable(db, "templates") &&
       hasSqliteTable(db, "decks");
 
+    let colCrtSec = Math.floor(now / 1000);
+
     if (useModernTables) {
+      try {
+        const crtRows = db.exec("SELECT crt FROM col LIMIT 1");
+        if (crtRows[0]?.values?.[0]?.[0]) {
+          colCrtSec = Number(crtRows[0].values[0][0]) || colCrtSec;
+        }
+      } catch {
+        // Fallback to current timestamp if col table is omitted
+      }
+
       const ntRows = db.exec("SELECT id, name, config FROM notetypes");
       if (ntRows[0]) {
         for (const row of ntRows[0].values) {
@@ -298,11 +310,12 @@ export async function importApkgIntoStore(
         }
       }
     } else {
-      const colRows = db.exec("SELECT models, decks FROM col LIMIT 1");
+      const colRows = db.exec("SELECT crt, models, decks FROM col LIMIT 1");
       if (!colRows[0] || colRows[0].values.length === 0) {
         throw new Error("Invalid Anki collection table.");
       }
-      const modelsJson = JSON.parse(String(colRows[0].values[0][0] || "{}")) as Record<
+      colCrtSec = Number(colRows[0].values[0][0] || colCrtSec);
+      const modelsJson = JSON.parse(String(colRows[0].values[0][1] || "{}")) as Record<
         string,
         {
           id?: number | string;
@@ -313,7 +326,7 @@ export async function importApkgIntoStore(
           tmpls?: Array<{ name: string; qfmt: string; afmt: string; ord?: number }>;
         }
       >;
-      const decksJson = JSON.parse(String(colRows[0].values[0][1] || "{}")) as Record<
+      const decksJson = JSON.parse(String(colRows[0].values[0][2] || "{}")) as Record<
         string,
         { id?: number | string; name?: string }
       >;
@@ -425,7 +438,7 @@ export async function importApkgIntoStore(
     }
 
     const cardsRes = db.exec(
-      "SELECT id, nid, did, ord, type, queue, ivl, factor, reps, lapses FROM cards ORDER BY id ASC"
+      "SELECT id, nid, did, ord, type, queue, due, ivl, factor, reps, lapses FROM cards ORDER BY id ASC"
     );
     const rawCards = cardsRes[0]?.values || [];
 
@@ -476,6 +489,9 @@ export async function importApkgIntoStore(
     const addedCards: AnkiCard[] = [];
     const nextProgress = { ...store.progressByCardId };
 
+    const dayStartHour = store.settings?.dayStartHour ?? 4;
+    const todayKey = getTodayDateKey(now, dayStartHour);
+
     if (rawCards.length > 0) {
       for (let i = 0; i < rawCards.length; i += 1) {
         const row = rawCards[i];
@@ -485,10 +501,11 @@ export async function importApkgIntoStore(
         const ord = Number(row[3] || 0);
         const cardType = Number(row[4] || 0); // 0=new, 1=learn, 2=review, 3=relearn
         const queue = Number(row[5] || 0); // -1=suspended, -2/-3=buried
-        const ivl = Number(row[6] || 0);
-        const factor = Number(row[7] || 2500);
-        const reps = Number(row[8] || 0);
-        const lapses = Number(row[9] || 0);
+        const due = Number(row[6] || 0);
+        const ivl = Number(row[7] || 0);
+        const factor = Number(row[8] || 2500);
+        const reps = Number(row[9] || 0);
+        const lapses = Number(row[10] || 0);
 
         const rawNote = notesByOrigId.get(origNid);
         if (!rawNote) continue;
@@ -593,7 +610,14 @@ export async function importApkgIntoStore(
           });
         }
 
-        // Preserve suspended / review progress from .apkg
+        // Preserve suspended / buried / learning / review scheduling state from .apkg / .colpkg
+        const computeImportedReviewDueAt = (): number => {
+          if (due >= 0 && due < 100000) {
+            return colCrtSec * 1000 + due * 86400000;
+          }
+          return now;
+        };
+
         if (queue === -1) {
           nextProgress[cardId] = {
             state: "suspended",
@@ -604,7 +628,20 @@ export async function importApkgIntoStore(
             difficulty: 5,
             reps,
             lapses,
-            dueAt: now,
+            dueAt: computeImportedReviewDueAt(),
+          };
+        } else if (queue === -2 || queue === -3) {
+          nextProgress[cardId] = {
+            state: "buried",
+            stepIndex: 0,
+            intervalDays: Math.max(0, ivl),
+            ease: factor > 100 ? factor / 1000 : 2.5,
+            stability: Math.max(1, ivl || 1),
+            difficulty: 5,
+            reps,
+            lapses,
+            dueAt: computeImportedReviewDueAt(),
+            buriedUntilDateKey: todayKey,
           };
         } else if (cardType === 2 && reps > 0) {
           nextProgress[cardId] = {
@@ -616,7 +653,19 @@ export async function importApkgIntoStore(
             difficulty: 5,
             reps,
             lapses,
-            dueAt: now, // Make imported review cards ready to review or scheduled cleanly
+            dueAt: computeImportedReviewDueAt(),
+          };
+        } else if ((cardType === 1 || cardType === 3) && due > 1000000000) {
+          nextProgress[cardId] = {
+            state: cardType === 3 ? "relearning" : "learning",
+            stepIndex: 0,
+            intervalDays: Math.max(0, ivl),
+            ease: factor > 100 ? factor / 1000 : 2.5,
+            stability: Math.max(1, ivl || 1),
+            difficulty: 5,
+            reps,
+            lapses,
+            dueAt: due * 1000,
           };
         }
       }

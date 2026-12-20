@@ -1,5 +1,6 @@
 import {
   BUILTIN_ANKI_DECKS,
+  DICTIONARY_DECK_ID,
   getBuiltInCardsByDeck,
 } from "../data/ankiDecks";
 import { BUILTIN_NOTE_TYPES } from "../data/ankiNoteTypes";
@@ -26,12 +27,28 @@ import {
   parseAnkiPlainTextImport,
 } from "./ankiTemplateEngine";
 import {
+  loadAnkiStoreFromIdb,
+  saveAnkiStoreToIdb,
+} from "./ankiStoreIdb";
+import {
   CHOUKAI_PERSONAL_DICT_KEY,
   DOKKAI_PERSONAL_DICT_KEY,
   loadPersonalDict,
 } from "./dokkaiStorage";
+import { enrichAnkiCardBack } from "./ankiWordEnricher";
 
 export const ANKI_STORAGE_KEY = "nihongo_anki_srs_v1";
+export const ANKI_STORAGE_IDB_ONLY_KEY = "nihongo_anki_srs_idb_only_v1";
+
+const LEGACY_REMOVED_DECK_IDS = new Set([
+  "core-2000",
+  "jlpt-kanji",
+  "jlpt-n4",
+  "jlpt-n4-grammar",
+  "jlpt-n5-grammar",
+  "n4-vocab",
+  "my-dokkai-words",
+]);
 
 const ONE_MINUTE_MS = 60 * 1000;
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
@@ -130,6 +147,36 @@ export function getTodayDateKey(
   return `${y}-${m}-${day}`;
 }
 
+export function getNextAnkiDayTimestamp(
+  now: number = Date.now(),
+  days: number = 1,
+  dayStartHour: number = 4
+): number {
+  const shifted = new Date(now - dayStartHour * 3600 * 1000);
+  const startOfTodayShifted = new Date(
+    shifted.getFullYear(),
+    shifted.getMonth(),
+    shifted.getDate(),
+    0,
+    0,
+    0,
+    0
+  ).getTime();
+  const startOfCurrentAnkiDay = startOfTodayShifted + dayStartHour * 3600 * 1000;
+  return startOfCurrentAnkiDay + Math.max(1, Math.round(days)) * ONE_DAY_MS;
+}
+
+function computeStepDueAt(
+  now: number,
+  minutes: number,
+  dayStartHour: number = 4
+): number {
+  if (minutes >= 1440) {
+    return getNextAnkiDayTimestamp(now, minutes / 1440, dayStartHour);
+  }
+  return now + minutes * ONE_MINUTE_MS;
+}
+
 export function createEmptyDailyStats(
   now: number = Date.now(),
   dayStartHour: number = 4
@@ -168,7 +215,7 @@ export const DEFAULT_ANKI_SETTINGS: AnkiSettings = {
 export function createDefaultAnkiStore(now: number = Date.now()): AnkiStore {
   return {
     version: 2,
-    activeDeckId: "core-2000",
+    activeDeckId: DICTIONARY_DECK_ID,
     customDecks: [],
     deletedBuiltInDeckIds: [],
     deckOverrides: {},
@@ -220,7 +267,12 @@ export function ensureTodayStats(
     if (p.state === "buried" && p.buriedUntilDateKey !== today) {
       nextProgress[cid] = {
         ...p,
-        state: p.reps > 0 ? "review" : "new",
+        state:
+          p.intervalDays > 0
+            ? "review"
+            : p.reps > 0
+              ? "learning"
+              : "new",
         buriedUntilDateKey: undefined,
       };
     }
@@ -238,85 +290,183 @@ export function ensureTodayStats(
   };
 }
 
+export function normalizeAnkiStore(
+  parsed: Partial<AnkiStore>,
+  now: number = Date.now()
+): AnkiStore {
+  const base = createDefaultAnkiStore(now);
+
+  const presets =
+    Array.isArray(parsed.presets) && parsed.presets.length > 0
+      ? parsed.presets
+      : base.presets;
+
+  const savedNoteTypes =
+    Array.isArray(parsed.noteTypes) && parsed.noteTypes.length > 0
+      ? parsed.noteTypes
+      : base.noteTypes;
+  const savedTypeIds = new Set(savedNoteTypes.map((m) => m.id));
+  const core2000Default = BUILTIN_NOTE_TYPES.find(
+    (m) => m.id === "model-core2000"
+  );
+  const upgradedSavedTypes = savedNoteTypes.map((m) => {
+    if (
+      m.id === "model-core2000" &&
+      core2000Default &&
+      m.templates[0]?.qfmt.startsWith("{{#Vocabulary-Furigana}}")
+    ) {
+      return {
+        ...m,
+        templates: core2000Default.templates.map((t) => ({ ...t })),
+        css: core2000Default.css,
+      };
+    }
+    return m;
+  });
+  const missingBuiltInTypes = BUILTIN_NOTE_TYPES.filter(
+    (m) => !savedTypeIds.has(m.id)
+  ).map((m) => ({
+    ...m,
+    fields: [...m.fields],
+    templates: m.templates.map((t) => ({ ...t })),
+  }));
+  const noteTypes = [...missingBuiltInTypes, ...upgradedSavedTypes];
+
+  const rawCustomDecks = Array.isArray(parsed.customDecks)
+    ? parsed.customDecks
+    : [];
+  const customDecks = rawCustomDecks.filter(
+    (d) => !LEGACY_REMOVED_DECK_IDS.has(d.id)
+  );
+
+  const rawCustomNotes = Array.isArray(parsed.customNotes)
+    ? parsed.customNotes
+    : [];
+  const customNotes = rawCustomNotes.map((n) =>
+    n.deckId === "my-dokkai-words" ? { ...n, deckId: DICTIONARY_DECK_ID } : n
+  );
+
+  const rawCustomCards = Array.isArray(parsed.customCards)
+    ? parsed.customCards
+    : [];
+  const customCards = rawCustomCards.map((c) =>
+    c.deckId === "my-dokkai-words" ? { ...c, deckId: DICTIONARY_DECK_ID } : c
+  );
+
+  const rawDeletedBuiltIn = Array.isArray(parsed.deletedBuiltInDeckIds)
+    ? parsed.deletedBuiltInDeckIds
+    : [];
+  const deletedBuiltInDeckIds = rawDeletedBuiltIn.filter(
+    (id) => !LEGACY_REMOVED_DECK_IDS.has(id) && id !== DICTIONARY_DECK_ID
+  );
+
+  const rawDeckOverrides = { ...(parsed.deckOverrides || {}) };
+  if (rawDeckOverrides["my-dokkai-words"] && !rawDeckOverrides[DICTIONARY_DECK_ID]) {
+    rawDeckOverrides[DICTIONARY_DECK_ID] = rawDeckOverrides["my-dokkai-words"];
+  }
+  for (const legacyId of LEGACY_REMOVED_DECK_IDS) {
+    delete rawDeckOverrides[legacyId];
+  }
+
+  const migrateDeckNumberMap = (
+    input: Record<string, number> | undefined
+  ): Record<string, number> => {
+    const out = { ...(input || {}) };
+    if (
+      typeof out["my-dokkai-words"] === "number" &&
+      typeof out[DICTIONARY_DECK_ID] !== "number"
+    ) {
+      out[DICTIONARY_DECK_ID] = out["my-dokkai-words"];
+    }
+    for (const legacyId of LEGACY_REMOVED_DECK_IDS) {
+      delete out[legacyId];
+    }
+    return out;
+  };
+
+  const migrateDeckBooleanMap = (
+    input: Record<string, boolean> | undefined
+  ): Record<string, boolean> => {
+    const out = { ...(input || {}) };
+    if (out["my-dokkai-words"] && out[DICTIONARY_DECK_ID] === undefined) {
+      out[DICTIONARY_DECK_ID] = out["my-dokkai-words"];
+    }
+    for (const legacyId of LEGACY_REMOVED_DECK_IDS) {
+      delete out[legacyId];
+    }
+    return out;
+  };
+
+  const rawDailyStats =
+    parsed.dailyStats ||
+    createEmptyDailyStats(now, DEFAULT_ANKI_SETTINGS.dayStartHour);
+  const dailyStats: AnkiDailyStats = {
+    ...rawDailyStats,
+    newStudiedByDeck: migrateDeckNumberMap(rawDailyStats.newStudiedByDeck),
+    reviewStudiedByDeck: migrateDeckNumberMap(rawDailyStats.reviewStudiedByDeck),
+  };
+
+  const pinnedDeckIds = Array.from(
+    new Set(
+      (Array.isArray(parsed.pinnedDeckIds) ? parsed.pinnedDeckIds : [])
+        .map((id) => (id === "my-dokkai-words" ? DICTIONARY_DECK_ID : id))
+        .filter((id) => !LEGACY_REMOVED_DECK_IDS.has(id))
+    )
+  );
+
+  const validDeckIds = new Set([
+    ...BUILTIN_ANKI_DECKS.filter(
+      (d) => !deletedBuiltInDeckIds.includes(d.id)
+    ).map((d) => d.id),
+    ...customDecks.map((d) => d.id),
+  ]);
+  const requestedActive = parsed.activeDeckId;
+  const resolvedActiveDeckId =
+    requestedActive &&
+    !LEGACY_REMOVED_DECK_IDS.has(requestedActive) &&
+    validDeckIds.has(requestedActive)
+      ? requestedActive
+      : validDeckIds.has(DICTIONARY_DECK_ID)
+        ? DICTIONARY_DECK_ID
+        : customDecks[0]?.id || DICTIONARY_DECK_ID;
+
+  const merged: AnkiStore = {
+    ...base,
+    ...parsed,
+    version: 2,
+    activeDeckId: resolvedActiveDeckId,
+    customDecks,
+    deletedBuiltInDeckIds,
+    deckOverrides: rawDeckOverrides,
+    presets,
+    noteTypes,
+    customNotes,
+    customCards,
+    cardOverridesById: parsed.cardOverridesById || {},
+    mediaLibrary: Array.isArray(parsed.mediaLibrary) ? parsed.mediaLibrary : [],
+    progressByCardId: parsed.progressByCardId || {},
+    historyByDate: parsed.historyByDate || {},
+    extraNewAllowedByDeck: migrateDeckNumberMap(parsed.extraNewAllowedByDeck),
+    todayNewLimitByDeck: migrateDeckNumberMap(parsed.todayNewLimitByDeck),
+    todayReviewLimitByDeck: migrateDeckNumberMap(parsed.todayReviewLimitByDeck),
+    studyAheadByDeck: migrateDeckBooleanMap(parsed.studyAheadByDeck),
+    backups: Array.isArray(parsed.backups) ? parsed.backups : [],
+    pinnedDeckIds,
+    settings: {
+      ...DEFAULT_ANKI_SETTINGS,
+      ...(parsed.settings || {}),
+    },
+    dailyStats,
+  };
+  return ensureTodayStats(merged, now);
+}
+
 export function loadAnkiStore(now: number = Date.now()): AnkiStore {
   try {
     const raw = localStorage.getItem(ANKI_STORAGE_KEY);
     if (!raw) return createDefaultAnkiStore(now);
     const parsed = JSON.parse(raw) as Partial<AnkiStore>;
-    const base = createDefaultAnkiStore(now);
-
-    const presets =
-      Array.isArray(parsed.presets) && parsed.presets.length > 0
-        ? parsed.presets
-        : base.presets;
-
-    const savedNoteTypes =
-      Array.isArray(parsed.noteTypes) && parsed.noteTypes.length > 0
-        ? parsed.noteTypes
-        : base.noteTypes;
-    const savedTypeIds = new Set(savedNoteTypes.map((m) => m.id));
-    const core2000Default = BUILTIN_NOTE_TYPES.find(
-      (m) => m.id === "model-core2000"
-    );
-    const upgradedSavedTypes = savedNoteTypes.map((m) => {
-      if (
-        m.id === "model-core2000" &&
-        core2000Default &&
-        m.templates[0]?.qfmt.startsWith("{{#Vocabulary-Furigana}}")
-      ) {
-        return {
-          ...m,
-          templates: core2000Default.templates.map((t) => ({ ...t })),
-          css: core2000Default.css,
-        };
-      }
-      return m;
-    });
-    const missingBuiltInTypes = BUILTIN_NOTE_TYPES.filter(
-      (m) => !savedTypeIds.has(m.id)
-    ).map((m) => ({
-      ...m,
-      fields: [...m.fields],
-      templates: m.templates.map((t) => ({ ...t })),
-    }));
-    const noteTypes = [...missingBuiltInTypes, ...upgradedSavedTypes];
-
-    const merged: AnkiStore = {
-      ...base,
-      ...parsed,
-      version: 2,
-      customDecks: Array.isArray(parsed.customDecks) ? parsed.customDecks : [],
-      deletedBuiltInDeckIds: Array.isArray(parsed.deletedBuiltInDeckIds)
-        ? parsed.deletedBuiltInDeckIds
-        : [],
-      deckOverrides: parsed.deckOverrides || {},
-      presets,
-      noteTypes,
-      customNotes: Array.isArray(parsed.customNotes) ? parsed.customNotes : [],
-      customCards: Array.isArray(parsed.customCards) ? parsed.customCards : [],
-      cardOverridesById: parsed.cardOverridesById || {},
-      mediaLibrary: Array.isArray(parsed.mediaLibrary)
-        ? parsed.mediaLibrary
-        : [],
-      progressByCardId: parsed.progressByCardId || {},
-      historyByDate: parsed.historyByDate || {},
-      extraNewAllowedByDeck: parsed.extraNewAllowedByDeck || {},
-      todayNewLimitByDeck: parsed.todayNewLimitByDeck || {},
-      todayReviewLimitByDeck: parsed.todayReviewLimitByDeck || {},
-      studyAheadByDeck: parsed.studyAheadByDeck || {},
-      backups: Array.isArray(parsed.backups) ? parsed.backups : [],
-      pinnedDeckIds: Array.isArray(parsed.pinnedDeckIds)
-        ? parsed.pinnedDeckIds
-        : [],
-      settings: {
-        ...DEFAULT_ANKI_SETTINGS,
-        ...(parsed.settings || {}),
-      },
-      dailyStats:
-        parsed.dailyStats ||
-        createEmptyDailyStats(now, DEFAULT_ANKI_SETTINGS.dayStartHour),
-    };
-    return ensureTodayStats(merged, now);
+    return normalizeAnkiStore(parsed, now);
   } catch {
     return createDefaultAnkiStore(now);
   }
@@ -325,16 +475,24 @@ export function loadAnkiStore(now: number = Date.now()): AnkiStore {
 export function saveAnkiStore(store: AnkiStore): void {
   try {
     localStorage.setItem(ANKI_STORAGE_KEY, JSON.stringify(store));
+    localStorage.removeItem(ANKI_STORAGE_IDB_ONLY_KEY);
   } catch {
-    // If localStorage is near quota (e.g. from large backups), drop oldest backup and retry
+    // If localStorage is near quota (e.g. from large .apkg imports), drop backups first
     try {
       const trimmed: AnkiStore = {
         ...store,
-        backups: (store.backups || []).slice(-1),
+        backups: [],
       };
       localStorage.setItem(ANKI_STORAGE_KEY, JSON.stringify(trimmed));
+      localStorage.removeItem(ANKI_STORAGE_IDB_ONLY_KEY);
     } catch {
-      // Ignore unrecoverable storage quota errors
+      // Collection exceeds ~5MB localStorage limit; rely on IndexedDB as primary store
+      try {
+        localStorage.removeItem(ANKI_STORAGE_KEY);
+        localStorage.setItem(ANKI_STORAGE_IDB_ONLY_KEY, "1");
+      } catch {
+        // Ignore unrecoverable storage quota errors
+      }
     }
   }
 }
@@ -865,7 +1023,8 @@ function scheduleCardFSRS(
   prev: AnkiCardProgress,
   rating: AnkiRating,
   preset: AnkiDeckPreset,
-  now: number
+  now: number,
+  dayStartHour: number = 4
 ): { next: AnkiCardProgress; label: string } {
   const learnSteps =
     preset.learningStepsMin.length > 0 ? preset.learningStepsMin : [1, 10];
@@ -939,7 +1098,7 @@ function scheduleCardFSRS(
           difficulty: mem.d,
           reps: prev.reps + 1,
           lapses: isNew ? prev.lapses : prev.lapses + 1,
-          dueAt: now + mins * ONE_MINUTE_MS,
+          dueAt: computeStepDueAt(now, mins, dayStartHour),
           lastReviewedAt: now,
         },
         label: formatIntervalLabel(0, mins),
@@ -957,7 +1116,7 @@ function scheduleCardFSRS(
           stability: mem.s,
           difficulty: mem.d,
           reps: prev.reps + 1,
-          dueAt: now + hardMins * ONE_MINUTE_MS,
+          dueAt: computeStepDueAt(now, hardMins, dayStartHour),
           lastReviewedAt: now,
         },
         label: formatIntervalLabel(0, hardMins),
@@ -977,7 +1136,7 @@ function scheduleCardFSRS(
             stability: mem.s,
             difficulty: mem.d,
             reps: prev.reps + 1,
-            dueAt: now + mins * ONE_MINUTE_MS,
+            dueAt: computeStepDueAt(now, mins, dayStartHour),
             lastReviewedAt: now,
           },
           label: formatIntervalLabel(0, mins),
@@ -993,7 +1152,7 @@ function scheduleCardFSRS(
           stability: grad.s,
           difficulty: grad.d,
           reps: prev.reps + 1,
-          dueAt: now + grad.days * ONE_DAY_MS,
+          dueAt: getNextAnkiDayTimestamp(now, grad.days, dayStartHour),
           lastReviewedAt: now,
         },
         label: formatIntervalLabel(grad.days),
@@ -1018,7 +1177,7 @@ function scheduleCardFSRS(
         stability: Math.max(easyMem.s, fsrsStabilityForInterval(easyDays, retention)),
         difficulty: easyMem.d,
         reps: prev.reps + 1,
-        dueAt: now + easyDays * ONE_DAY_MS,
+        dueAt: getNextAnkiDayTimestamp(now, easyDays, dayStartHour),
         lastReviewedAt: now,
       },
       label: formatIntervalLabel(easyDays),
@@ -1050,7 +1209,7 @@ function scheduleCardFSRS(
         difficulty: nextD,
         reps: prev.reps + 1,
         lapses: prev.lapses + 1,
-        dueAt: now + mins * ONE_MINUTE_MS,
+        dueAt: computeStepDueAt(now, mins, dayStartHour),
         lastReviewedAt: now,
       },
       label: formatIntervalLabel(0, mins),
@@ -1125,7 +1284,7 @@ function scheduleCardFSRS(
       ),
       difficulty: chosen.out.nextD,
       reps: prev.reps + 1,
-      dueAt: now + chosen.days * ONE_DAY_MS,
+      dueAt: getNextAnkiDayTimestamp(now, chosen.days, dayStartHour),
       lastReviewedAt: now,
     },
     label: formatIntervalLabel(chosen.days),
@@ -1136,7 +1295,8 @@ function scheduleCardSM2(
   prev: AnkiCardProgress,
   rating: AnkiRating,
   preset: AnkiDeckPreset,
-  now: number
+  now: number,
+  dayStartHour: number = 4
 ): { next: AnkiCardProgress; label: string } {
   const ease = prev.ease || 2.5;
   const learnSteps =
@@ -1162,7 +1322,7 @@ function scheduleCardSM2(
           ease: Math.max(1.3, ease - 0.15),
           reps: prev.reps + 1,
           lapses: isNew ? prev.lapses : prev.lapses + 1,
-          dueAt: now + mins * ONE_MINUTE_MS,
+          dueAt: computeStepDueAt(now, mins, dayStartHour),
           lastReviewedAt: now,
         },
         label: formatIntervalLabel(0, mins),
@@ -1178,7 +1338,7 @@ function scheduleCardSM2(
           stepIndex: currentStep,
           ease: Math.max(1.3, ease - 0.05),
           reps: prev.reps + 1,
-          dueAt: now + hardMins * ONE_MINUTE_MS,
+          dueAt: computeStepDueAt(now, hardMins, dayStartHour),
           lastReviewedAt: now,
         },
         label: formatIntervalLabel(0, hardMins),
@@ -1203,7 +1363,7 @@ function scheduleCardSM2(
             stepIndex: nextStep,
             ease,
             reps: prev.reps + 1,
-            dueAt: now + mins * ONE_MINUTE_MS,
+            dueAt: computeStepDueAt(now, mins, dayStartHour),
             lastReviewedAt: now,
           },
           label: formatIntervalLabel(0, mins),
@@ -1217,7 +1377,7 @@ function scheduleCardSM2(
           intervalDays: gradDays,
           ease,
           reps: prev.reps + 1,
-          dueAt: now + gradDays * ONE_DAY_MS,
+          dueAt: getNextAnkiDayTimestamp(now, gradDays, dayStartHour),
           lastReviewedAt: now,
         },
         label: formatIntervalLabel(gradDays),
@@ -1236,7 +1396,7 @@ function scheduleCardSM2(
         intervalDays: easyDays,
         ease: Math.min(3.2, ease + 0.15),
         reps: prev.reps + 1,
-        dueAt: now + easyDays * ONE_DAY_MS,
+        dueAt: getNextAnkiDayTimestamp(now, easyDays, dayStartHour),
         lastReviewedAt: now,
       },
       label: formatIntervalLabel(easyDays),
@@ -1260,7 +1420,7 @@ function scheduleCardSM2(
         ease: Math.max(1.3, ease - 0.2),
         reps: prev.reps + 1,
         lapses: prev.lapses + 1,
-        dueAt: now + mins * ONE_MINUTE_MS,
+        dueAt: computeStepDueAt(now, mins, dayStartHour),
         lastReviewedAt: now,
       },
       label: formatIntervalLabel(0, mins),
@@ -1296,7 +1456,7 @@ function scheduleCardSM2(
         intervalDays: hardDays,
         ease: Math.max(1.3, ease - 0.15),
         reps: prev.reps + 1,
-        dueAt: now + hardDays * ONE_DAY_MS,
+        dueAt: getNextAnkiDayTimestamp(now, hardDays, dayStartHour),
         lastReviewedAt: now,
       },
       label: formatIntervalLabel(hardDays),
@@ -1312,7 +1472,7 @@ function scheduleCardSM2(
         intervalDays: goodDays,
         ease,
         reps: prev.reps + 1,
-        dueAt: now + goodDays * ONE_DAY_MS,
+        dueAt: getNextAnkiDayTimestamp(now, goodDays, dayStartHour),
         lastReviewedAt: now,
       },
       label: formatIntervalLabel(goodDays),
@@ -1327,7 +1487,7 @@ function scheduleCardSM2(
       intervalDays: easyDays,
       ease: nextEaseEasy,
       reps: prev.reps + 1,
-      dueAt: now + easyDays * ONE_DAY_MS,
+      dueAt: getNextAnkiDayTimestamp(now, easyDays, dayStartHour),
       lastReviewedAt: now,
     },
     label: formatIntervalLabel(easyDays),
@@ -1338,24 +1498,26 @@ function scheduleCard(
   prev: AnkiCardProgress,
   rating: AnkiRating,
   preset: AnkiDeckPreset,
-  now: number
+  now: number,
+  dayStartHour: number = 4
 ): { next: AnkiCardProgress; label: string } {
   if (preset.scheduler === "sm2") {
-    return scheduleCardSM2(prev, rating, preset, now);
+    return scheduleCardSM2(prev, rating, preset, now, dayStartHour);
   }
-  return scheduleCardFSRS(prev, rating, preset, now);
+  return scheduleCardFSRS(prev, rating, preset, now, dayStartHour);
 }
 
 export function previewNextIntervals(
   progress: AnkiCardProgress,
   preset: AnkiDeckPreset = DEFAULT_PRESET_FSRS,
-  now: number = Date.now()
+  now: number = Date.now(),
+  dayStartHour: number = 4
 ): Record<AnkiRating, string> {
   return {
-    again: scheduleCard(progress, "again", preset, now).label,
-    hard: scheduleCard(progress, "hard", preset, now).label,
-    good: scheduleCard(progress, "good", preset, now).label,
-    easy: scheduleCard(progress, "easy", preset, now).label,
+    again: scheduleCard(progress, "again", preset, now, dayStartHour).label,
+    hard: scheduleCard(progress, "hard", preset, now, dayStartHour).label,
+    good: scheduleCard(progress, "good", preset, now, dayStartHour).label,
+    easy: scheduleCard(progress, "easy", preset, now, dayStartHour).label,
   };
 }
 
@@ -1373,13 +1535,14 @@ export function applyCardReview(
     getResolvedDecks(syncedStore).find((d) => d.id === card.deckId) ||
     BUILTIN_ANKI_DECKS[0];
   const preset = getDeckPreset(syncedStore, resolvedDeck);
+  const dayStartHour = syncedStore.settings?.dayStartHour ?? 4;
   const existing = syncedStore.progressByCardId[card.id] || null;
   const baseProgress = existing || getDefaultProgress();
 
   const wasNewToday = baseProgress.state === "new";
   const wasReviewToday = baseProgress.state === "review";
 
-  const { next } = scheduleCard(baseProgress, rating, preset, now);
+  const { next } = scheduleCard(baseProgress, rating, preset, now, dayStartHour);
   const maxSec = preset.maxAnswerSeconds || 60;
   const clampedElapsed = Math.max(500, Math.min(elapsedMs, maxSec * 1000));
 
@@ -1837,88 +2000,288 @@ export function restoreBackupSnapshot(
   }
 }
 
+function findMatchingDictionaryCardIndex(
+  cards: AnkiCard[],
+  word: string,
+  reading: string,
+  syncId: string
+): number {
+  const byId = cards.findIndex((c) => c.id === syncId);
+  if (byId !== -1) return byId;
+
+  const normWord = word.trim();
+  const normReading = (reading || "").trim();
+  return cards.findIndex((c) => {
+    if (c.deckId !== DICTIONARY_DECK_ID && c.deckId !== "my-dokkai-words") {
+      return false;
+    }
+    if (c.front.trim() !== normWord) return false;
+    const cardReading = (c.reading || "").trim();
+    if (!normReading || !cardReading) return true;
+    return (
+      cardReading === normReading ||
+      cardReading === normWord ||
+      normReading === normWord
+    );
+  });
+}
+
 export function getPendingDokkaiWordCount(store: AnkiStore): number {
   const dokkaiWords = [
     ...loadPersonalDict(DOKKAI_PERSONAL_DICT_KEY),
     ...loadPersonalDict(CHOUKAI_PERSONAL_DICT_KEY),
   ];
   if (dokkaiWords.length === 0) return 0;
-  const existingKeys = new Set(
-    store.customCards.map((c) => `${c.front}__${c.reading || ""}`)
-  );
-  return dokkaiWords.filter(
-    (w) => !existingKeys.has(`${w.word}__${w.reading || ""}`)
-  ).length;
+
+  let pending = 0;
+  const seenWords = new Set<string>();
+  for (const w of dokkaiWords) {
+    const key = `${w.word.trim()}__${(w.reading || w.word).trim()}`;
+    if (seenWords.has(key)) continue;
+    seenWords.add(key);
+    const idx = findMatchingDictionaryCardIndex(
+      store.customCards,
+      w.word,
+      w.reading,
+      `dokkai-sync-${w.id}`
+    );
+    if (idx === -1) pending += 1;
+  }
+  return pending;
 }
 
 export function syncPersonalDictionariesIntoAnki(store: AnkiStore): {
   nextStore: AnkiStore;
   importedCount: number;
+  changed: boolean;
 } {
-  const dokkaiWords = [
-    ...loadPersonalDict(DOKKAI_PERSONAL_DICT_KEY),
-    ...loadPersonalDict(CHOUKAI_PERSONAL_DICT_KEY),
-  ];
+  const dokkaiItems = loadPersonalDict(DOKKAI_PERSONAL_DICT_KEY).map((w) => ({
+    word: w,
+    source: "dokkai" as const,
+  }));
+  const choukaiItems = loadPersonalDict(CHOUKAI_PERSONAL_DICT_KEY).map((w) => ({
+    word: w,
+    source: "choukai" as const,
+  }));
+  const combinedItems = [...dokkaiItems, ...choukaiItems];
   const now = Date.now();
-  if (dokkaiWords.length === 0) {
-    return {
-      nextStore: { ...store, lastSyncedAt: now },
-      importedCount: 0,
-    };
+
+  let changed = false;
+  const nextCustomDecks = store.customDecks.filter(
+    (d) => d.id !== "my-dokkai-words"
+  );
+  if (nextCustomDecks.length !== store.customDecks.length) {
+    changed = true;
   }
 
-  const deckId = "my-dokkai-words";
-  const hasDeck = store.customDecks.some((d) => d.id === deckId);
-  const existingKeys = new Set(
-    store.customCards.map((c) => `${c.front}__${c.reading || ""}`)
-  );
+  const nextCustomCards: AnkiCard[] = store.customCards.map((c) => {
+    if (c.deckId === "my-dokkai-words") {
+      changed = true;
+      return { ...c, deckId: DICTIONARY_DECK_ID };
+    }
+    return c;
+  });
 
   const newCards: AnkiCard[] = [];
-  for (const w of dokkaiWords) {
-    const key = `${w.word}__${w.reading || ""}`;
-    if (existingKeys.has(key)) continue;
-    existingKeys.add(key);
-    newCards.push({
-      id: `dokkai-sync-${w.id}`,
-      deckId,
-      front: w.word,
-      reading: w.reading,
-      romaji: w.romaji,
+  for (const { word: w, source } of combinedItems) {
+    const cleanWord = w.word.trim();
+    if (!cleanWord) continue;
+    const syncId = `dokkai-sync-${w.id}`;
+    const existingIdx = findMatchingDictionaryCardIndex(
+      nextCustomCards,
+      cleanWord,
+      w.reading,
+      syncId
+    );
+    const pendingIdx = findMatchingDictionaryCardIndex(
+      newCards,
+      cleanWord,
+      w.reading,
+      syncId
+    );
+
+    if (existingIdx !== -1) {
+      const existing = nextCustomCards[existingIdx];
+      const nextReading = w.reading || existing.reading || cleanWord;
+      const nextMeaning = w.meaning || existing.meaning;
+      const legacyNoteWasInExampleEn =
+        Boolean(w.note) &&
+        !existing.exampleJp &&
+        existing.exampleEn === w.note;
+      const enriched = enrichAnkiCardBack({
+        ...existing,
+        front: cleanWord,
+        reading: nextReading,
+        romaji: w.romaji || existing.romaji,
+        meaning: nextMeaning,
+        meaningUrRo: w.meaningUrRo || existing.meaningUrRo,
+        urduMeaning: w.urduMeaning || existing.urduMeaning,
+        sindhiMeaning: w.sindhiMeaning || existing.sindhiMeaning,
+        exampleJp: w.exampleJp || existing.exampleJp,
+        exampleJpFurigana: existing.exampleJpFurigana,
+        exampleRomaji: w.exampleRomaji || existing.exampleRomaji,
+        exampleEn:
+          w.exampleEn ||
+          (legacyNoteWasInExampleEn ? undefined : existing.exampleEn),
+      });
+      const resolvedReading = enriched.reading || nextReading;
+      const nextRomaji = enriched.romaji;
+      const nextMeaningUrRo = enriched.meaningUrRo;
+      const nextUrdu = enriched.urduMeaning;
+      const nextSindhi = enriched.sindhiMeaning;
+      const nextNote = w.note || existing.note || undefined;
+      const nextPos = enriched.pos || existing.pos;
+      const nextExampleJp = enriched.exampleJp;
+      const nextExampleJpFurigana = enriched.exampleJpFurigana;
+      const nextExampleRomaji = enriched.exampleRomaji;
+      const nextExampleEn = enriched.exampleEn;
+      const existingTags = existing.tags || [];
+      const nextTags = Array.from(
+        new Set([...existingTags, source, "dictionary"])
+      );
+
+      if (
+        existing.deckId !== DICTIONARY_DECK_ID ||
+        existing.reading !== resolvedReading ||
+        existing.romaji !== nextRomaji ||
+        existing.meaning !== nextMeaning ||
+        existing.meaningUrRo !== nextMeaningUrRo ||
+        existing.urduMeaning !== nextUrdu ||
+        existing.sindhiMeaning !== nextSindhi ||
+        existing.note !== nextNote ||
+        existing.pos !== nextPos ||
+        existing.exampleJp !== nextExampleJp ||
+        existing.exampleJpFurigana !== nextExampleJpFurigana ||
+        existing.exampleRomaji !== nextExampleRomaji ||
+        existing.exampleEn !== nextExampleEn ||
+        nextTags.length !== existingTags.length
+      ) {
+        nextCustomCards[existingIdx] = {
+          ...existing,
+          deckId: DICTIONARY_DECK_ID,
+          reading: resolvedReading,
+          romaji: nextRomaji,
+          meaning: nextMeaning,
+          meaningUrRo: nextMeaningUrRo,
+          urduMeaning: nextUrdu,
+          sindhiMeaning: nextSindhi,
+          note: nextNote,
+          pos: nextPos,
+          exampleJp: nextExampleJp,
+          exampleJpFurigana: nextExampleJpFurigana,
+          exampleRomaji: nextExampleRomaji,
+          exampleEn: nextExampleEn,
+          tags: nextTags,
+        };
+        changed = true;
+      }
+      continue;
+    }
+
+    if (pendingIdx !== -1) continue;
+
+    const draftCard: AnkiCard = {
+      id: syncId,
+      deckId: DICTIONARY_DECK_ID,
+      front: cleanWord,
+      reading: w.reading || cleanWord,
+      romaji: w.romaji || undefined,
       meaning: w.meaning,
-      urduMeaning: w.urduMeaning,
-      sindhiMeaning: w.sindhiMeaning,
-      pos: w.sourceStoryTitle ? `From: ${w.sourceStoryTitle}` : "Saved Word",
-      tags: ["dokkai-sync"],
+      meaningUrRo: w.meaningUrRo || undefined,
+      urduMeaning: w.urduMeaning || undefined,
+      sindhiMeaning: w.sindhiMeaning || undefined,
+      note: w.note || undefined,
+      exampleJp: w.exampleJp || undefined,
+      exampleRomaji: w.exampleRomaji || undefined,
+      exampleEn: w.exampleEn || undefined,
+      pos: undefined,
+      tags: [source, "dictionary"],
       isCustom: true,
-      createdAt: now,
+      createdAt: w.addedAt || now,
+    };
+    const enriched = enrichAnkiCardBack(draftCard);
+    newCards.push({
+      ...draftCard,
+      reading: enriched.reading || draftCard.reading,
+      romaji: enriched.romaji,
+      meaningUrRo: enriched.meaningUrRo,
+      urduMeaning: enriched.urduMeaning,
+      sindhiMeaning: enriched.sindhiMeaning,
+      pos: enriched.pos,
+      exampleJp: enriched.exampleJp,
+      exampleJpFurigana: enriched.exampleJpFurigana,
+      exampleRomaji: enriched.exampleRomaji,
+      exampleEn: enriched.exampleEn,
     });
+    changed = true;
   }
 
-  const nextDecks =
-    hasDeck || newCards.length === 0
-      ? store.customDecks
-      : [
-          ...store.customDecks,
-          {
-            id: deckId,
-            name: "My Dokkai Words",
-            description:
-              "Personal vocabulary synced from Dokkai & Choukai dictionaries.",
-            newPerDay: 25,
-            reviewsPerDay: 150,
-            isCustom: true,
-          },
-        ];
+  const nextDeletedBuiltIn =
+    combinedItems.length > 0
+      ? store.deletedBuiltInDeckIds.filter((id) => id !== DICTIONARY_DECK_ID)
+      : store.deletedBuiltInDeckIds;
+  if (nextDeletedBuiltIn.length !== store.deletedBuiltInDeckIds.length) {
+    changed = true;
+  }
+
+  const nextActiveDeckId =
+    store.activeDeckId === "my-dokkai-words" ||
+    LEGACY_REMOVED_DECK_IDS.has(store.activeDeckId)
+      ? DICTIONARY_DECK_ID
+      : store.activeDeckId;
+  if (nextActiveDeckId !== store.activeDeckId) {
+    changed = true;
+  }
+
+  if (!changed && newCards.length === 0) {
+    return {
+      nextStore: store,
+      importedCount: 0,
+      changed: false,
+    };
+  }
 
   return {
     nextStore: {
       ...store,
-      customDecks: nextDecks,
-      customCards: [...newCards, ...store.customCards],
+      activeDeckId: nextActiveDeckId,
+      customDecks: nextCustomDecks,
+      deletedBuiltInDeckIds: nextDeletedBuiltIn,
+      customCards: [...newCards, ...nextCustomCards],
       lastSyncedAt: now,
     },
     importedCount: newCards.length,
+    changed: true,
   };
+}
+
+let pendingPersistSync: Promise<AnkiStore> | null = null;
+
+export async function syncPersonalDictionariesToPersistedAnki(): Promise<AnkiStore> {
+  const run = async (): Promise<AnkiStore> => {
+    const now = Date.now();
+    let baseStore: AnkiStore;
+    try {
+      const idbRaw = await loadAnkiStoreFromIdb();
+      baseStore = idbRaw ? normalizeAnkiStore(idbRaw, now) : loadAnkiStore(now);
+    } catch {
+      baseStore = loadAnkiStore(now);
+    }
+    const { nextStore } = syncPersonalDictionariesIntoAnki(baseStore);
+    saveAnkiStore(nextStore);
+    await saveAnkiStoreToIdb(nextStore);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("nihongo-anki-store-updated", { detail: nextStore })
+      );
+    }
+    return nextStore;
+  };
+
+  pendingPersistSync = (
+    pendingPersistSync || Promise.resolve(createDefaultAnkiStore())
+  ).then(run, run);
+  return pendingPersistSync;
 }
 
 export function importAnkiPlainTextIntoStore(
@@ -2035,4 +2398,102 @@ export function importAnkiPlainTextIntoStore(
     deckNames: Array.from(new Set(addedDecks.map((d) => d.name))),
   };
 }
+
+export function importJsonFlashcardsIntoStore(
+  store: AnkiStore,
+  rawJsonText: string,
+  fallbackDeckName: string = "Imported JSON Deck"
+): {
+  nextStore: AnkiStore;
+  importedCards: number;
+  deckName: string;
+  wasCollectionBackup: boolean;
+} {
+  const parsed = JSON.parse(rawJsonText) as unknown;
+
+  // 1. Check if it's a full AnkiDroid Studio collection backup JSON
+  if (
+    parsed &&
+    typeof parsed === "object" &&
+    !Array.isArray(parsed) &&
+    ("progressByCardId" in parsed || "customCards" in parsed || "presets" in parsed)
+  ) {
+    const snap: AnkiBackupSnapshot = {
+      id: `imp-${Date.now()}`,
+      createdAt: Date.now(),
+      label: fallbackDeckName,
+      cardCount: 0,
+      payloadJson: rawJsonText,
+    };
+    const nextStore = restoreBackupSnapshot(store, snap);
+    return {
+      nextStore,
+      importedCards: nextStore.customCards.length,
+      deckName: fallbackDeckName,
+      wasCollectionBackup: true,
+    };
+  }
+
+  // 2. Otherwise support JSON flashcard arrays or { name/deckName, cards/notes } objects
+  const obj =
+    parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : null;
+  const rowsRaw = Array.isArray(parsed)
+    ? parsed
+    : obj && Array.isArray(obj.cards)
+      ? obj.cards
+      : obj && Array.isArray(obj.notes)
+        ? obj.notes
+        : [];
+
+  if (rowsRaw.length === 0) {
+    return {
+      nextStore: store,
+      importedCards: 0,
+      deckName: fallbackDeckName,
+      wasCollectionBackup: false,
+    };
+  }
+
+  const deckName =
+    (obj &&
+      typeof (obj.deckName || obj.name || obj.title) === "string" &&
+      String(obj.deckName || obj.name || obj.title).trim()) ||
+    fallbackDeckName;
+
+  const tsvLines = rowsRaw
+    .map((item) => {
+      if (!item || typeof item !== "object") return null;
+      const r = item as Record<string, unknown>;
+      const front = String(
+        r.front ?? r.Front ?? r.question ?? r.Question ?? r.word ?? r.term ?? ""
+      ).trim();
+      const reading = String(r.reading ?? r.Reading ?? r.kana ?? "").trim();
+      const back = String(
+        r.back ?? r.Back ?? r.meaning ?? r.Meaning ?? r.answer ?? r.Answer ?? r.definition ?? ""
+      ).trim();
+      if (!front && !back) return null;
+      return reading ? `${front}\t${reading}\t${back}` : `${front}\t${back}`;
+    })
+    .filter((x): x is string => Boolean(x));
+
+  if (tsvLines.length === 0) {
+    return {
+      nextStore: store,
+      importedCards: 0,
+      deckName,
+      wasCollectionBackup: false,
+    };
+  }
+
+  const res = importAnkiPlainTextIntoStore(store, tsvLines.join("\n"), deckName);
+  return {
+    nextStore: res.nextStore,
+    importedCards: res.importedCards,
+    deckName: res.deckNames[0] || deckName,
+    wasCollectionBackup: false,
+  };
+}
+
 

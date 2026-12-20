@@ -43,8 +43,15 @@ import {
   stopAnkiAudioPlayback,
 } from "../utils/ankiMediaIdb";
 import {
+  clearAnkiStoreFromIdb,
+  loadAnkiStoreFromIdb,
+  saveAnkiStoreToIdb,
+} from "../utils/ankiStoreIdb";
+import { BUILTIN_ANKI_DECKS, DICTIONARY_DECK_ID } from "../data/ankiDecks";
+import {
   addNoteAndGenerateCards,
   ANKI_FLAG_META,
+  ANKI_STORAGE_IDB_ONLY_KEY,
   applyCardReview,
   buildDeckTreeRows,
   buildEditableFieldsForCard,
@@ -53,14 +60,19 @@ import {
   createBackupSnapshot,
   createDefaultAnkiStore,
   DEFAULT_ANKI_SETTINGS,
+  DEFAULT_PRESET_FSRS,
+  ensureTodayStats,
   getAllDeckCards,
   getCardProgress,
   getDeckCards,
   getDeckPreset,
   getPendingDokkaiWordCount,
   getResolvedDecks,
+  getTodayDateKey,
   importAnkiPlainTextIntoStore,
+  importJsonFlashcardsIntoStore,
   loadAnkiStore,
+  normalizeAnkiStore,
   pickNextStudyCard,
   previewNextIntervals,
   restoreBackupSnapshot,
@@ -79,6 +91,11 @@ import {
   stripHtmlToText,
 } from "../utils/ankiTemplateEngine";
 import { exportDeckAsApkg, importApkgIntoStore } from "../utils/apkgEngine";
+import {
+  buildHeadwordRubySegments,
+  buildSentenceRubySegments,
+  enrichAnkiCardBack,
+} from "../utils/ankiWordEnricher";
 import { speakJapanese, stopJapaneseSpeech } from "../utils/speech";
 import { AnkiCardBrowser } from "./anki/AnkiCardBrowser";
 import { AnkiDeckOptionsModal } from "./anki/AnkiDeckOptionsModal";
@@ -460,7 +477,9 @@ export function AnkiStudio({
   onBackToTango,
   onBackHome,
 }: AnkiStudioProps) {
-  const [store, setStore] = useState<AnkiStore>(() => loadAnkiStore());
+  const [store, setStore] = useState<AnkiStore>(
+    () => syncPersonalDictionariesIntoAnki(loadAnkiStore()).nextStore
+  );
   const [view, setView] = useState<AnkiView>("decks");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [overflowOpen, setOverflowOpen] = useState(false);
@@ -473,7 +492,7 @@ export function AnkiStudio({
   const [answerShown, setAnswerShown] = useState(false);
   const [typedInput, setTypedInput] = useState("");
   const [showFrontReading, setShowFrontReading] = useState(
-    store.settings.showReadingHintOnFront || showFurigana
+    Boolean(store.settings.showReadingHintOnFront)
   );
   const [undoStack, setUndoStack] = useState<AnkiUndoEntry[]>([]);
   const [redoStack, setRedoStack] = useState<
@@ -554,11 +573,19 @@ export function AnkiStudio({
   const [pasteImportOpen, setPasteImportOpen] = useState(false);
   const [pasteImportDeckName, setPasteImportDeckName] = useState("My Sample Deck");
   const [pasteImportText, setPasteImportText] = useState("");
+  const [clockTick, setClockTick] = useState<number>(() => Date.now());
   const toastTimerRef = useRef<number | null>(null);
   const longPressTimerRef = useRef<number | null>(null);
   const longPressTriggeredRef = useRef(false);
   const swipeStartXRef = useRef<number | null>(null);
   const apkgOrTextInputRef = useRef<HTMLInputElement | null>(null);
+  const hydratedFromIdbRef = useRef(false);
+  const userTouchedBeforeHydrateRef = useRef(false);
+  const skipNextMutationFlagRef = useRef(false);
+  const systemSyncMutationRef = useRef(false);
+  const isFirstPersistEffectRef = useRef(true);
+  const storeRef = useRef(store);
+  storeRef.current = store;
 
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
@@ -576,25 +603,171 @@ export function AnkiStudio({
     };
   }, []);
 
+  // Hydrate full collection & SRS progress from IndexedDB on mount
   useEffect(() => {
+    let cancelled = false;
+    const hadIdbOnlyFlag = (() => {
+      try {
+        return localStorage.getItem(ANKI_STORAGE_IDB_ONLY_KEY) === "1";
+      } catch {
+        return false;
+      }
+    })();
+
+    void loadAnkiStoreFromIdb().then((idbRaw) => {
+      if (cancelled || hydratedFromIdbRef.current) return;
+      hydratedFromIdbRef.current = true;
+
+      if (!idbRaw) {
+        if (!hadIdbOnlyFlag) {
+          saveAnkiStore(storeRef.current);
+          void saveAnkiStoreToIdb(storeRef.current);
+        }
+        return;
+      }
+      if (userTouchedBeforeHydrateRef.current) {
+        saveAnkiStore(storeRef.current);
+        void saveAnkiStoreToIdb(storeRef.current);
+        return;
+      }
+      const now = Date.now();
+      const normalized = normalizeAnkiStore(idbRaw, now);
+      const { nextStore } = syncPersonalDictionariesIntoAnki(normalized);
+      skipNextMutationFlagRef.current = true;
+      setStore(nextStore);
+      setClockTick(now);
+      setStudyDeckId(nextStore.activeDeckId);
+      setDetailsDeckId(nextStore.activeDeckId);
+      saveAnkiStore(nextStore);
+      void saveAnkiStoreToIdb(nextStore);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Persist every collection, deck, and SRS progress change to both localStorage and IndexedDB
+  useEffect(() => {
+    if (isFirstPersistEffectRef.current) {
+      isFirstPersistEffectRef.current = false;
+      // Do NOT overwrite localStorage or IndexedDB before IDB hydration finishes
+      if (!hydratedFromIdbRef.current) {
+        return;
+      }
+    }
+
+    if (skipNextMutationFlagRef.current) {
+      skipNextMutationFlagRef.current = false;
+      return;
+    }
+
+    if (systemSyncMutationRef.current) {
+      systemSyncMutationRef.current = false;
+      if (!hydratedFromIdbRef.current) {
+        return;
+      }
+    } else if (!hydratedFromIdbRef.current) {
+      userTouchedBeforeHydrateRef.current = true;
+    }
+
     saveAnkiStore(store);
+    void saveAnkiStoreToIdb(store);
   }, [store]);
+
+  // Automatic daily SRS rollover + auto-sync Dokkai & Choukai dictionary words + backup restore listener
+  useEffect(() => {
+    const syncAndCheckRollover = (includeDictSync: boolean) => {
+      const now = Date.now();
+      setClockTick(now);
+      setStore((prev) => {
+        let next = prev;
+        const todayKey = getTodayDateKey(now, prev.settings.dayStartHour ?? 4);
+        if (prev.dailyStats?.dateKey !== todayKey) {
+          showToast("Daily SRS review queue refreshed");
+          next = ensureTodayStats(prev, now);
+        }
+        if (includeDictSync) {
+          const synced = syncPersonalDictionariesIntoAnki(next);
+          if (synced.changed) next = synced.nextStore;
+        }
+        if (next !== prev) {
+          systemSyncMutationRef.current = true;
+        }
+        return next;
+      });
+    };
+
+    const intervalId = window.setInterval(
+      () => syncAndCheckRollover(false),
+      30000
+    );
+    const onFocus = () => syncAndCheckRollover(true);
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") syncAndCheckRollover(true);
+    };
+    const onDictUpdated = () => {
+      setStore((prev) => {
+        const synced = syncPersonalDictionariesIntoAnki(prev);
+        if (synced.changed) {
+          systemSyncMutationRef.current = true;
+          return synced.nextStore;
+        }
+        return prev;
+      });
+    };
+    const onExternalStoreUpdated = (ev: Event) => {
+      const customEv = ev as CustomEvent<AnkiStore | undefined>;
+      const detail = customEv.detail;
+      if (!detail || typeof detail !== "object" || !("dailyStats" in detail)) {
+        return;
+      }
+      const normalized = normalizeAnkiStore(detail, Date.now());
+      skipNextMutationFlagRef.current = true;
+      setStore(normalized);
+    };
+    const onWebProgressRestored = () => {
+      void loadAnkiStoreFromIdb().then((idbRaw) => {
+        const now = Date.now();
+        const base = idbRaw
+          ? normalizeAnkiStore(idbRaw, now)
+          : loadAnkiStore(now);
+        const { nextStore } = syncPersonalDictionariesIntoAnki(base);
+        skipNextMutationFlagRef.current = true;
+        setStore(nextStore);
+        setStudyDeckId(nextStore.activeDeckId);
+        setDetailsDeckId(nextStore.activeDeckId);
+      });
+    };
+
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("nihongo-personal-dict-updated", onDictUpdated);
+    window.addEventListener("nihongo-anki-store-updated", onExternalStoreUpdated);
+    window.addEventListener("nihongo-web-progress-restored", onWebProgressRestored);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("nihongo-personal-dict-updated", onDictUpdated);
+      window.removeEventListener("nihongo-anki-store-updated", onExternalStoreUpdated);
+      window.removeEventListener("nihongo-web-progress-restored", onWebProgressRestored);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [showToast]);
 
   const decks = useMemo(() => getResolvedDecks(store), [store]);
 
   const deckStatsMap = useMemo(() => {
-    const now = Date.now();
     const map: Record<string, AnkiDeckStats> = {};
     for (const d of decks) {
       const cards = getDeckCards(store, d.id);
-      map[d.id] = computeDeckStats(d, cards, store, now);
+      map[d.id] = computeDeckStats(d, cards, store, clockTick);
     }
     return map;
-  }, [decks, store]);
+  }, [decks, store, clockTick]);
 
   const deckTreeRows = useMemo(
-    () => buildDeckTreeRows(decks, store, Date.now()),
-    [decks, store]
+    () => buildDeckTreeRows(decks, store, clockTick),
+    [decks, store, clockTick]
   );
 
   const allCollectionCards = useMemo(() => getAllDeckCards(store), [store]);
@@ -614,7 +787,10 @@ export function AnkiStudio({
   );
 
   const detailsDeck = useMemo(
-    () => decks.find((d) => d.id === detailsDeckId) || decks[0],
+    () =>
+      decks.find((d) => d.id === detailsDeckId) ||
+      decks[0] ||
+      BUILTIN_ANKI_DECKS[0],
     [decks, detailsDeckId]
   );
   const detailsStats = deckStatsMap[detailsDeck.id] || {
@@ -626,18 +802,21 @@ export function AnkiStudio({
   };
 
   const studyDeck = useMemo(
-    () => decks.find((d) => d.id === studyDeckId) || decks[0],
+    () =>
+      decks.find((d) => d.id === studyDeckId) ||
+      decks[0] ||
+      BUILTIN_ANKI_DECKS[0],
     [decks, studyDeckId]
   );
   const studyPreset = useMemo(
-    () => getDeckPreset(store, studyDeck),
+    () => (studyDeck ? getDeckPreset(store, studyDeck) : DEFAULT_PRESET_FSRS),
     [store, studyDeck]
   );
   const studyCards = useMemo(
-    () => getDeckCards(store, studyDeck.id),
-    [store, studyDeck.id]
+    () => (studyDeck ? getDeckCards(store, studyDeck.id) : []),
+    [store, studyDeck]
   );
-  const studyStats = deckStatsMap[studyDeck.id] || {
+  const studyStats = (studyDeck && deckStatsMap[studyDeck.id]) || {
     dueNew: 0,
     dueLearning: 0,
     dueReview: 0,
@@ -646,9 +825,9 @@ export function AnkiStudio({
   };
 
   const nextStudyPick = useMemo(() => {
-    if (view !== "study") return null;
-    return pickNextStudyCard(studyDeck, studyCards, store, Date.now());
-  }, [view, studyDeck, studyCards, store]);
+    if (view !== "study" || !studyDeck) return null;
+    return pickNextStudyCard(studyDeck, studyCards, store, clockTick);
+  }, [view, studyDeck, studyCards, store, clockTick]);
 
   const currentCard = nextStudyPick?.card || null;
   const currentQueue = nextStudyPick?.queue || null;
@@ -660,8 +839,19 @@ export function AnkiStudio({
 
   const intervalPreviews = useMemo(() => {
     if (!currentCardProgress) return null;
-    return previewNextIntervals(currentCardProgress, studyPreset, Date.now());
-  }, [currentCardProgress, studyPreset, answerShown]);
+    return previewNextIntervals(
+      currentCardProgress,
+      studyPreset,
+      clockTick,
+      store.settings.dayStartHour ?? 4
+    );
+  }, [
+    currentCardProgress,
+    studyPreset,
+    clockTick,
+    store.settings.dayStartHour,
+    answerShown,
+  ]);
 
   const attachedCardMedia = useMemo(() => {
     if (!currentCard?.mediaIds?.length) return [];
@@ -776,7 +966,7 @@ export function AnkiStudio({
   useEffect(() => {
     setAnswerShown(false);
     setTypedInput("");
-    setShowFrontReading(store.settings.showReadingHintOnFront || showFurigana);
+    setShowFrontReading(Boolean(store.settings.showReadingHintOnFront));
     setAnswerSecondsElapsed(0);
     cardShownAtRef.current = Date.now();
     clearWhiteboard();
@@ -796,7 +986,6 @@ export function AnkiStudio({
     store.settings.autoPlayAudio,
     studyPreset.dontPlayAudioAutomatically,
     store.settings.showReadingHintOnFront,
-    showFurigana,
     clearWhiteboard,
     playCardAudio,
   ]);
@@ -1044,8 +1233,8 @@ export function AnkiStudio({
           syncPersonalDictionariesIntoAnki(prev);
         showToast(
           importedCount > 0
-            ? `Synced ${importedCount} word${importedCount === 1 ? "" : "s"} from Dokkai & collection`
-            : "AnkiWeb / Local Collection synced · Up to date"
+            ? `Added ${importedCount} word${importedCount === 1 ? "" : "s"} to Dictionary deck`
+            : "Dictionary deck synced · Up to date"
         );
         return nextStore;
       });
@@ -1246,12 +1435,16 @@ export function AnkiStudio({
         (id) => !removedIds.has(id)
       );
       if (deck.isCustom) {
+        const nextCustomDecks = prev.customDecks.filter(
+          (d) => !removedIds.has(d.id)
+        );
+        const fallbackId = nextCustomDecks[0]?.id || DICTIONARY_DECK_ID;
         return {
           ...prev,
           activeDeckId: removedIds.has(prev.activeDeckId)
-            ? "core-2000"
+            ? fallbackId
             : prev.activeDeckId,
-          customDecks: prev.customDecks.filter((d) => !removedIds.has(d.id)),
+          customDecks: nextCustomDecks,
           customCards: prev.customCards.filter((c) => !removedIds.has(c.deckId)),
           pinnedDeckIds: nextPinned,
         };
@@ -1259,7 +1452,7 @@ export function AnkiStudio({
       return {
         ...prev,
         activeDeckId: removedIds.has(prev.activeDeckId)
-          ? "core-2000"
+          ? prev.customDecks[0]?.id || DICTIONARY_DECK_ID
           : prev.activeDeckId,
         deletedBuiltInDeckIds: Array.from(
           new Set([...prev.deletedBuiltInDeckIds, ...removedIds])
@@ -1351,17 +1544,28 @@ export function AnkiStudio({
     reader.onload = () => {
       if (typeof reader.result !== "string") return;
       try {
-        const snap: AnkiBackupSnapshot = {
-          id: `imp-${Date.now()}`,
-          createdAt: Date.now(),
-          label: "Imported File",
-          cardCount: 0,
-          payloadJson: reader.result,
-        };
-        setStore((prev) => restoreBackupSnapshot(prev, snap));
-        showToast("Imported collection backup successfully");
+        const fallbackName =
+          file.name.replace(/\.json$/i, "").trim() || "Imported JSON Deck";
+        const jsonText = reader.result;
+        setStore((prev) => {
+          const res = importJsonFlashcardsIntoStore(
+            prev,
+            jsonText,
+            fallbackName
+          );
+          if (res.wasCollectionBackup) {
+            showToast("Imported collection backup successfully");
+          } else if (res.importedCards > 0) {
+            showToast(
+              `Imported ${res.importedCards} card(s) into "${res.deckName}"`
+            );
+          } else {
+            showToast("No valid cards found in JSON file");
+          }
+          return res.nextStore;
+        });
       } catch {
-        showToast("Invalid backup JSON file");
+        showToast("Invalid JSON file");
       }
     };
     reader.readAsText(file);
@@ -1560,18 +1764,21 @@ export function AnkiStudio({
     <div
       className={`min-h-screen w-full ${rootBgClass} text-[#F1F5F9] flex flex-col font-[var(--font-sans)] antialiased selection:bg-[#4FA3E3]/30`}
     >
-      {/* Hidden global file picker for .apkg / .txt / .tsv / .csv */}
+      {/* Hidden global file picker for .apkg / .colpkg / .txt / .tsv / .csv / .json */}
       <input
         ref={apkgOrTextInputRef}
         type="file"
-        accept=".apkg,.txt,.tsv,.csv"
+        accept=".apkg,.colpkg,.txt,.tsv,.csv,.json"
         className="hidden"
         onChange={(e) => {
           const file = e.target.files?.[0];
           e.target.value = "";
           if (!file) return;
-          if (file.name.toLowerCase().endsWith(".apkg")) {
+          const lower = file.name.toLowerCase();
+          if (lower.endsWith(".apkg") || lower.endsWith(".colpkg")) {
             void handleImportApkgFile(file);
+          } else if (lower.endsWith(".json")) {
+            handleImportCollectionJson(file);
           } else {
             handleImportAnkiPlainText(file);
           }
@@ -1648,7 +1855,7 @@ export function AnkiStudio({
                         className="w-full px-4 py-2.5 text-left text-sm text-[#4FA3E3] font-medium hover:bg-white/[0.07] cursor-pointer flex items-center gap-2.5"
                       >
                         <Upload className="h-4 w-4" />
-                        <span>Import (.apkg / .txt / .tsv)</span>
+                        <span>Import (.apkg / .colpkg / .txt / .json)</span>
                       </button>
                       <button
                         type="button"
@@ -2049,7 +2256,7 @@ export function AnkiStudio({
                           className="w-full rounded-xl px-3.5 py-2.5 text-left text-sm font-medium text-[#4FA3E3] hover:bg-white/[0.08] cursor-pointer flex items-center gap-2.5"
                         >
                           <Upload className="h-4 w-4 text-[#4FA3E3]" />
-                          <span>Import .apkg / .txt</span>
+                          <span>Import .apkg / .colpkg / .txt / .json</span>
                         </button>
                         <button
                           type="button"
@@ -2633,7 +2840,7 @@ export function AnkiStudio({
                 )}
                 {!answerShown &&
                   currentCard.reading &&
-                  currentCard.reading !== currentCard.front && (
+                  currentCard.reading !== stripHtmlToText(currentCard.front).trim() && (
                     <button
                       type="button"
                       onClick={() => setShowFrontReading((v) => !v)}
@@ -2642,14 +2849,16 @@ export function AnkiStudio({
                       {showFrontReading ? "Hide Furigana" : "Show Furigana"}
                     </button>
                   )}
-                <button
-                  type="button"
-                  onClick={() => void playCardAudio(currentCard, answerShown)}
-                  aria-label="Replay audio"
-                  className="text-[#52565C] hover:text-[#4BA3E3] cursor-pointer"
-                >
-                  <Volume2 className="h-4 w-4" />
-                </button>
+                {!answerShown && (
+                  <button
+                    type="button"
+                    onClick={() => void playCardAudio(currentCard, false)}
+                    aria-label="Replay audio"
+                    className="text-[#52565C] hover:text-[#4BA3E3] cursor-pointer"
+                  >
+                    <Volume2 className="h-4 w-4" />
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -2659,20 +2868,74 @@ export function AnkiStudio({
             {currentCard ? (
               <>
                 {(() => {
-                  const posLabel = getCardPosLabel(
-                    currentCard.formation,
-                    currentCard.pos
-                  );
-                  const cardIndexNum = getCardIndexNumber(currentCard.pos);
                   const plainWord = stripHtmlToText(currentCard.front).trim();
                   const showJpDictLinks = isJapaneseCardText(plainWord);
                   const encodedWord = encodeURIComponent(plainWord);
 
+                  const isUncustomizedDefaultDictCard =
+                    currentCard.deckId === DICTIONARY_DECK_ID &&
+                    !cardNoteType?.customized &&
+                    cardNoteType?.kind !== "cloze" &&
+                    (cardNoteType?.templates.length ?? 0) <= 1;
+
                   const useTemplateRenderer = Boolean(
-                    (currentCard.noteTypeId || cardNoteType?.customized) &&
+                    !isUncustomizedDefaultDictCard &&
+                      (currentCard.noteTypeId || cardNoteType?.customized) &&
                       cardNoteType &&
                       cardTemplate
                   );
+
+                  const enrichedBack = showJpDictLinks
+                    ? enrichAnkiCardBack(currentCard)
+                    : null;
+
+                  const posLabel =
+                    enrichedBack?.pos ||
+                    getCardPosLabel(currentCard.formation, currentCard.pos);
+
+                  const studyCardPosition = studyCards.findIndex(
+                    (c) => c.id === currentCard.id
+                  );
+                  const cardIndexNum =
+                    enrichedBack?.coreIndex ||
+                    getCardIndexNumber(currentCard.pos) ||
+                    (studyCardPosition >= 0 ? String(studyCardPosition + 1) : null);
+
+                  const resolvedReading = (
+                    enrichedBack?.reading ||
+                    currentCard.reading ||
+                    ""
+                  ).trim();
+                  const backRomaji =
+                    enrichedBack?.romaji || currentCard.romaji;
+                  const backMeaningUrRo =
+                    enrichedBack?.meaningUrRo || currentCard.meaningUrRo;
+                  const backUrdu =
+                    enrichedBack?.urduMeaning || currentCard.urduMeaning;
+                  const backSindhi =
+                    enrichedBack?.sindhiMeaning || currentCard.sindhiMeaning;
+                  const backExampleJp =
+                    enrichedBack?.exampleJp || currentCard.exampleJp;
+                  const backExampleJpFurigana =
+                    enrichedBack?.exampleJpFurigana ||
+                    currentCard.exampleJpFurigana;
+                  const backExampleRomaji =
+                    enrichedBack?.exampleRomaji || currentCard.exampleRomaji;
+                  const backExampleEn =
+                    enrichedBack?.exampleEn || currentCard.exampleEn;
+
+                  const headwordRubySegments = buildHeadwordRubySegments(
+                    plainWord,
+                    resolvedReading
+                  );
+                  const sentenceRubySegments = backExampleJp
+                    ? buildSentenceRubySegments({
+                        sentenceJp: backExampleJp,
+                        sentenceFurigana: backExampleJpFurigana,
+                        targetWord: plainWord,
+                        targetReading: resolvedReading,
+                      })
+                    : [];
 
                   let renderedQuestionHtml = "";
                   let renderedAnswerHtml = "";
@@ -2766,8 +3029,10 @@ export function AnkiStudio({
                       style={{
                         fontSize: `${Math.round((store.settings.fontSizeScale || 1) * 100)}%`,
                       }}
-                      className={`anki-live-card nightMode relative flex-1 flex flex-col items-center px-4 sm:px-6 text-center ${
-                        answerShown ? "justify-start pt-2 pb-6" : "justify-center py-8"
+                      className={`anki-live-card nightMode relative flex-1 flex flex-col items-center px-5 sm:px-8 text-center ${
+                        answerShown
+                          ? "justify-start pt-3 pb-6"
+                          : "justify-center py-8"
                       } ${
                         !whiteboardActive &&
                         !answerShown &&
@@ -2797,26 +3062,99 @@ export function AnkiStudio({
                         </div>
                       ) : (
                         <>
-                          {/* Furigana above headword (matches screenshot: しん above 信じる) */}
-                          {(answerShown || showFrontReading) &&
-                            currentCard.reading &&
-                            currentCard.reading !== currentCard.front && (
-                              <p className="mb-0.5 [font-family:'Noto_Serif_JP','Hiragino_Mincho_ProN','Yu_Mincho','MS_PMincho',Georgia,serif] text-[18px] sm:text-[20px] font-normal tracking-[0.06em] text-[#F3F4F6]">
-                                {currentCard.reading}
-                              </p>
-                            )}
+                          {/* Dual Circular Play Buttons on Back (Word Audio + Sentence Audio) */}
+                          {answerShown && showJpDictLinks && (
+                            <div
+                              onClick={(e) => e.stopPropagation()}
+                              className="mb-4 flex items-center justify-center gap-7"
+                            >
+                              <button
+                                type="button"
+                                onClick={() => speakJapanese(plainWord, speechRate)}
+                                aria-label="Play word audio"
+                                title="Play word audio"
+                                className="flex h-11 w-11 items-center justify-center rounded-full bg-[#D1D5DB] text-[#111827] hover:bg-white active:scale-95 transition-all cursor-pointer shadow-sm"
+                              >
+                                <svg
+                                  viewBox="0 0 24 24"
+                                  fill="currentColor"
+                                  aria-hidden="true"
+                                  className="h-5 w-5 translate-x-[1px]"
+                                >
+                                  <path d="M8 5.14v13.72c0 .66.73 1.06 1.29.7l10.67-6.86a.83.83 0 0 0 0-1.4L9.29 4.44A.83.83 0 0 0 8 5.14z" />
+                                </svg>
+                              </button>
 
-                          {/* Front Headword in Japanese Mincho Serif */}
-                          <div className="[font-family:'Noto_Serif_JP','Hiragino_Mincho_ProN','Yu_Mincho','MS_PMincho',Georgia,serif] text-[42px] sm:text-[52px] font-normal tracking-[0.01em] text-white leading-[1.2] break-words whitespace-pre-wrap max-w-xl">
-                            <AnkiRichText text={currentCard.front} />
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  speakJapanese(
+                                    backExampleJp || plainWord,
+                                    speechRate
+                                  )
+                                }
+                                aria-label="Play sentence audio"
+                                title="Play sentence audio"
+                                className="flex h-11 w-11 items-center justify-center rounded-full bg-[#D1D5DB] text-[#111827] hover:bg-white active:scale-95 transition-all cursor-pointer shadow-sm"
+                              >
+                                <svg
+                                  viewBox="0 0 24 24"
+                                  fill="currentColor"
+                                  aria-hidden="true"
+                                  className="h-5 w-5 translate-x-[1px]"
+                                >
+                                  <path d="M8 5.14v13.72c0 .66.73 1.06 1.29.7l10.67-6.86a.83.83 0 0 0 0-1.4L9.29 4.44A.83.83 0 0 0 8 5.14z" />
+                                </svg>
+                              </button>
+                            </div>
+                          )}
+
+                          {/* Front / Back Headword (Kanji-Aligned Furigana only when Back or Show Furigana) */}
+                          <div className="[font-family:'Noto_Serif_JP','Hiragino_Mincho_ProN','Yu_Mincho','MS_PMincho',Georgia,serif] text-[44px] sm:text-[52px] font-normal tracking-[0.02em] text-white leading-[1.65] break-words max-w-xl">
+                            {answerShown || showFrontReading ? (
+                              headwordRubySegments.map((seg, idx) =>
+                                seg.rt ? (
+                                  <ruby key={idx}>
+                                    {seg.base}
+                                    <rp>(</rp>
+                                    <rt className="text-[17px] sm:text-[20px] font-normal tracking-[0.06em] text-[#F3F4F6]">
+                                      {seg.rt}
+                                    </rt>
+                                    <rp>)</rp>
+                                  </ruby>
+                                ) : (
+                                  <span key={idx}>{seg.base}</span>
+                                )
+                              )
+                            ) : (
+                              <AnkiRichText text={currentCard.front} />
+                            )}
                           </div>
 
-                          {/* Part of speech / formation above divider */}
+                          {/* Part of speech directly beneath headword */}
                           {posLabel && (
-                            <p className="mt-2.5 text-[14.5px] font-medium text-[#F3F4F6]">
+                            <p className="mt-1.5 text-[15px] font-medium text-[#F3F4F6]">
                               {posLabel}
                             </p>
                           )}
+
+                          {/* Front-Only Lower Example Sentence (No Furigana) */}
+                          {!answerShown &&
+                            backExampleJp &&
+                            sentenceRubySegments.length > 0 && (
+                              <div className="mt-20 sm:mt-24 max-w-xl [font-family:'Noto_Serif_JP','Hiragino_Mincho_ProN','Yu_Mincho','MS_PMincho',Georgia,serif] text-[29px] sm:text-[34px] font-normal text-white leading-[1.5]">
+                                {sentenceRubySegments.map((seg, idx) => (
+                                  <span
+                                    key={idx}
+                                    className={
+                                      seg.isTarget ? "font-semibold" : undefined
+                                    }
+                                  >
+                                    {seg.base}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
                         </>
                       )}
 
@@ -2913,11 +3251,11 @@ export function AnkiStudio({
 
                       {/* Authentic Core 2000 / AnkiDroid Answer Back Design */}
                       {answerShown && (
-                        <div className="mt-4 w-full max-w-xl flex flex-col items-center animate-view-enter">
+                        <div className="mt-3.5 w-full max-w-xl flex flex-col items-center animate-view-enter">
                           {!useTemplateRenderer && (
                             <hr
                               id="answer"
-                              className="w-full border-t border-white/85 mb-6"
+                              className="w-full border-t border-white/85 mb-5"
                             />
                           )}
 
@@ -2959,69 +3297,114 @@ export function AnkiStudio({
                           {!useTemplateRenderer && (
                             <>
                               {/* Bold White Centered Meaning */}
-                              <div className="text-[26px] sm:text-[30px] font-bold text-white leading-[1.24] tracking-[-0.01em] whitespace-pre-wrap max-w-lg">
+                              <div className="text-[25px] sm:text-[29px] font-bold text-white leading-[1.22] tracking-[-0.01em] whitespace-pre-wrap max-w-lg">
                                 <AnkiRichText text={currentCard.meaning} />
                               </div>
 
-                              {(showRomaji || store.settings.showRomaji) &&
-                                currentCard.romaji && (
-                                  <p className="mt-1.5 font-[var(--font-mono)] text-[13.5px] text-[#9AA0A6]">
-                                    {currentCard.romaji}
-                                  </p>
-                                )}
+                              {/* Clean Romanji Meaning */}
+                              {backMeaningUrRo && (
+                                <p className="mt-1 text-[14.5px] font-medium text-[#D1D5DB] leading-snug max-w-lg">
+                                  {backMeaningUrRo}
+                                </p>
+                              )}
+
+                              {!showJpDictLinks && backRomaji && (
+                                <p className="mt-1 font-[var(--font-mono)] text-[13.5px] text-[#9AA0A6]">
+                                  {backRomaji}
+                                </p>
+                              )}
                             </>
                           )}
 
-                          {showUrdu && currentCard.urduMeaning && (
+                          {useTemplateRenderer &&
+                            currentCard.deckId === DICTIONARY_DECK_ID &&
+                            backMeaningUrRo && (
+                              <p className="mt-1 text-[14.5px] font-medium text-[#D1D5DB] leading-snug max-w-lg">
+                                {backMeaningUrRo}
+                              </p>
+                            )}
+
+                          {explanationLang === "ur" && showUrdu && backUrdu && (
                             <p
                               dir="rtl"
-                              className="mt-1.5 font-[var(--font-rtl)] text-[17px] text-[#BFDBFE]"
+                              className="mt-1.5 font-[var(--font-rtl)] text-[16px] text-[#BFDBFE]"
                             >
-                              {currentCard.urduMeaning}
+                              {backUrdu}
                             </p>
                           )}
 
-                          {showSindhi && currentCard.sindhiMeaning && (
+                          {explanationLang === "sd" && showSindhi && backSindhi && (
                             <p
                               dir="rtl"
-                              className="mt-1 font-[var(--font-rtl)] text-[15.5px] text-[#A7F3D0]"
+                              className="mt-1 font-[var(--font-rtl)] text-[15px] text-[#A7F3D0]"
                             >
-                              {currentCard.sindhiMeaning}
+                              {backSindhi}
                             </p>
                           )}
 
-                          {!useTemplateRenderer && (
+                          {(!useTemplateRenderer ||
+                            (currentCard.deckId === DICTIONARY_DECK_ID &&
+                              !renderedAnswerHtml.includes(
+                                backExampleJp || "__none__"
+                              ))) && (
                             <>
-                              {/* Large Centered Japanese Mincho Example Sentence */}
-                              {currentCard.exampleJp && (
-                                <div className="mt-4 w-full max-w-lg text-center">
+                              {/* Example Sentence WITH Kanji-Aligned Ruby Furigana */}
+                              {backExampleJp && (
+                                <div className="mt-3.5 w-full max-w-xl text-center">
                                   <button
                                     type="button"
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       speakJapanese(
-                                        currentCard.exampleJp || "",
+                                        backExampleJp || "",
                                         speechRate
                                       );
                                     }}
-                                    title="Tap to listen to example"
-                                    className="[font-family:'Noto_Serif_JP','Hiragino_Mincho_ProN','Yu_Mincho','MS_PMincho',Georgia,serif] text-[26px] sm:text-[32px] font-normal text-white leading-[1.45] hover:text-[#E5E7EB] transition-colors cursor-pointer"
+                                    title="Tap to listen to sentence"
+                                    className="[font-family:'Noto_Serif_JP','Hiragino_Mincho_ProN','Yu_Mincho','MS_PMincho',Georgia,serif] text-[28px] sm:text-[34px] font-normal text-white leading-[1.9] hover:text-[#E5E7EB] transition-colors cursor-pointer"
                                   >
-                                    {currentCard.exampleJp}
+                                    {sentenceRubySegments.length > 0
+                                      ? sentenceRubySegments.map((seg, idx) =>
+                                          seg.rt ? (
+                                            <ruby key={idx}>
+                                              {seg.base}
+                                              <rp>(</rp>
+                                              <rt className="text-[13px] sm:text-[15px] font-normal tracking-[0.04em] text-[#E5E7EB]">
+                                                {seg.rt}
+                                              </rt>
+                                              <rp>)</rp>
+                                            </ruby>
+                                          ) : (
+                                            <span key={idx}>{seg.base}</span>
+                                          )
+                                        )
+                                      : backExampleJp}
                                   </button>
-                                  {currentCard.exampleRomaji && (
-                                    <p className="mt-1 text-xs text-[#9AA0A6]">
-                                      {currentCard.exampleRomaji}
+
+                                  {backExampleEn ? (
+                                    <p className="mt-2.5 text-[17px] sm:text-[18.5px] font-bold text-[#F3F4F6] leading-snug">
+                                      {backExampleEn}
                                     </p>
-                                  )}
-                                  {currentCard.exampleEn && (
-                                    <p className="mt-2.5 text-[16.5px] sm:text-[18px] font-semibold text-[#F3F4F6] leading-snug">
-                                      {currentCard.exampleEn}
-                                    </p>
+                                  ) : (
+                                    backExampleRomaji && (
+                                      <p className="mt-2 text-sm italic text-[#D1D5DB]">
+                                        {backExampleRomaji}
+                                      </p>
+                                    )
                                   )}
                                 </div>
                               )}
 
+                              {currentCard.note && (
+                                <p className="mt-2 text-xs text-[#9AA0A6] max-w-lg">
+                                  Note: {currentCard.note}
+                                </p>
+                              )}
+                            </>
+                          )}
+
+                          {!useTemplateRenderer && (
+                            <>
                               {/* Dictionary Reference Links (matches screenshot bottom section) */}
                               {showJpDictLinks && (
                                 <div
@@ -3085,7 +3468,7 @@ export function AnkiStudio({
 
                               {/* Card Frequency / Index Number */}
                               {cardIndexNum && (
-                                <p className="mt-2 text-[13px] font-medium text-[#E5E7EB] tabular-nums">
+                                <p className="mt-2.5 text-[13px] font-medium text-[#E5E7EB] tabular-nums">
                                   {cardIndexNum}
                                 </p>
                               )}
@@ -3113,7 +3496,7 @@ export function AnkiStudio({
                           onClick={() => setAnswerShown(true)}
                           className={`${dockSizeClass} w-full bg-[#0C0D10] text-[15px] font-normal text-[#F3F4F6] hover:bg-[#16181D] active:bg-[#1F2229] transition-colors cursor-pointer`}
                         >
-                          Show Answer
+                          Show answer
                         </button>
                       ) : (
                         intervalPreviews && (
@@ -3175,57 +3558,106 @@ export function AnkiStudio({
               </>
             ) : (
               /* Congratulations Screen */
-              <div className="flex-1 flex flex-col items-center justify-center rounded-2xl border border-white/[0.06] bg-[#0B0D11] px-6 py-10 text-center">
-                <CheckCircle2 className="h-14 w-14 text-[#57B864]" />
-                <h2 className="mt-5 text-2xl font-bold text-white">
-                  Congratulations!
-                </h2>
-                <p className="mt-2 max-w-md text-sm text-[#9AA0A6] leading-relaxed">
-                  You have finished this deck for now.
-                </p>
+              (() => {
+                let earliestDueAt: number | null = null;
+                for (const c of studyCards) {
+                  const p = store.progressByCardId[c.id];
+                  if (!p || p.state === "suspended" || p.state === "buried") {
+                    continue;
+                  }
+                  if (p.dueAt > clockTick) {
+                    if (earliestDueAt === null || p.dueAt < earliestDueAt) {
+                      earliestDueAt = p.dueAt;
+                    }
+                  }
+                }
+                const dayHour = store.settings.dayStartHour ?? 4;
+                const formattedHour = `${((dayHour + 11) % 12) + 1}:00 ${
+                  dayHour >= 12 ? "PM" : "AM"
+                }`;
+                let nextDueSummary = `Daily SRS queue automatically refreshes at ${formattedHour}.`;
+                if (earliestDueAt !== null) {
+                  const diffMs = earliestDueAt - clockTick;
+                  if (diffMs < 60 * 60 * 1000) {
+                    const mins = Math.max(1, Math.ceil(diffMs / 60000));
+                    nextDueSummary = `Next learning card due in ${mins} min.`;
+                  } else if (diffMs < 36 * 60 * 60 * 1000) {
+                    nextDueSummary = `Next review due at ${new Date(
+                      earliestDueAt
+                    ).toLocaleTimeString([], {
+                      hour: "numeric",
+                      minute: "2-digit",
+                    })} (daily refresh ${formattedHour}).`;
+                  } else {
+                    nextDueSummary = `Next review due on ${new Date(
+                      earliestDueAt
+                    ).toLocaleDateString([], {
+                      month: "short",
+                      day: "numeric",
+                    })} (daily refresh ${formattedHour}).`;
+                  }
+                }
 
-                <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStore((prev) => ({
-                        ...prev,
-                        extraNewAllowedByDeck: {
-                          ...prev.extraNewAllowedByDeck,
-                          [studyDeck.id]:
-                            (prev.extraNewAllowedByDeck[studyDeck.id] || 0) +
-                            20,
-                        },
-                      }));
-                    }}
-                    className="rounded-full bg-[#4FA3E3] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#5FB0EC] cursor-pointer"
-                  >
-                    Study +20 Extra New Cards
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStore((prev) => ({
-                        ...prev,
-                        studyAheadByDeck: {
-                          ...prev.studyAheadByDeck,
-                          [studyDeck.id]: true,
-                        },
-                      }));
-                    }}
-                    className="rounded-full border border-white/15 bg-white/[0.05] px-5 py-2.5 text-sm font-medium text-[#E5E7EB] hover:bg-white/[0.1] cursor-pointer"
-                  >
-                    Custom Study / Ahead
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setView("decks")}
-                    className="rounded-full border border-white/10 px-5 py-2.5 text-sm text-[#9AA0A6] hover:text-white cursor-pointer"
-                  >
-                    Back to Decks
-                  </button>
-                </div>
-              </div>
+                return (
+                  <div className="flex-1 flex flex-col items-center justify-center rounded-2xl border border-white/[0.06] bg-[#0B0D11] px-6 py-10 text-center">
+                    <CheckCircle2 className="h-14 w-14 text-[#57B864]" />
+                    <h2 className="mt-5 text-2xl font-bold text-white">
+                      Congratulations!
+                    </h2>
+                    <p className="mt-2 max-w-md text-sm text-[#D1D5DB] leading-relaxed">
+                      You have finished <span className="font-semibold text-white">{studyDeck.name}</span> for now.
+                    </p>
+                    <p className="mt-2 max-w-md text-xs text-[#9AA0A6] leading-relaxed">
+                      {nextDueSummary}
+                    </p>
+                    <p className="mt-1.5 text-xs text-[#59B864] tabular-nums">
+                      Studied {studiedToday} card{studiedToday === 1 ? "" : "s"} today · SRS progress saved
+                    </p>
+
+                    <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStore((prev) => ({
+                            ...prev,
+                            extraNewAllowedByDeck: {
+                              ...prev.extraNewAllowedByDeck,
+                              [studyDeck.id]:
+                                (prev.extraNewAllowedByDeck[studyDeck.id] ||
+                                  0) + 20,
+                            },
+                          }));
+                        }}
+                        className="rounded-full bg-[#4FA3E3] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#5FB0EC] cursor-pointer"
+                      >
+                        Study +20 Extra New Cards
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStore((prev) => ({
+                            ...prev,
+                            studyAheadByDeck: {
+                              ...prev.studyAheadByDeck,
+                              [studyDeck.id]: true,
+                            },
+                          }));
+                        }}
+                        className="rounded-full border border-white/15 bg-white/[0.05] px-5 py-2.5 text-sm font-medium text-[#E5E7EB] hover:bg-white/[0.1] cursor-pointer"
+                      >
+                        Custom Study / Ahead
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setView("decks")}
+                        className="rounded-full border border-white/10 px-5 py-2.5 text-sm text-[#9AA0A6] hover:text-white cursor-pointer"
+                      >
+                        Back to Decks
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()
             )}
           </main>
         </div>
@@ -3432,7 +3864,9 @@ export function AnkiStudio({
                 type="button"
                 onClick={() => {
                   setDrawerOpen(false);
-                  setBrowserInitialDeck(store.activeDeckId || "core-2000");
+                  setBrowserInitialDeck(
+                    store.activeDeckId || DICTIONARY_DECK_ID
+                  );
                   setView("browser");
                 }}
                 className={`flex min-h-[48px] w-full items-center gap-5 px-5 text-[14.5px] font-medium transition-colors cursor-pointer ${
@@ -4509,7 +4943,7 @@ export function AnkiStudio({
                 }}
                 className="w-full flex items-center justify-between rounded-xl border border-[#4FA3E3]/40 bg-[#13202E] px-4 py-3 text-left text-white hover:bg-[#192A3D] cursor-pointer"
               >
-                <span>Import Official Anki Package (.apkg / .txt)</span>
+                <span>Import Official Anki Package (.apkg / .colpkg / .txt / .json)</span>
                 <span className="text-xs font-semibold text-[#4FA3E3]">.apkg</span>
               </button>
               <button
@@ -4531,7 +4965,7 @@ export function AnkiStudio({
                 }}
                 className="w-full flex items-center justify-between rounded-xl border border-white/10 bg-[#1A1E26] px-4 py-3 text-left text-white hover:bg-white/[0.08] cursor-pointer"
               >
-                <span>Sync My Dokkai &amp; Choukai Words</span>
+                <span>Sync Dokkai &amp; Choukai to Dictionary Deck</span>
                 <span className="text-xs text-[#4FA3E3]">
                   +{pendingSyncCount} ready
                 </span>
@@ -4732,7 +5166,7 @@ export function AnkiStudio({
             </h2>
             <p className="text-sm text-[#D1D5DB]">
               This clears all review history, custom notes, and today&apos;s
-              study stats. Built-in decks stay intact.
+              study stats. Your Dictionary deck stays intact.
             </p>
             <div className="flex justify-end gap-2">
               <button
@@ -4745,9 +5179,12 @@ export function AnkiStudio({
               <button
                 type="button"
                 onClick={() => {
-                  const fresh = createDefaultAnkiStore();
-                  fresh.settings = { ...DEFAULT_ANKI_SETTINGS };
+                  const baseFresh = createDefaultAnkiStore();
+                  baseFresh.settings = { ...DEFAULT_ANKI_SETTINGS };
+                  const fresh =
+                    syncPersonalDictionariesIntoAnki(baseFresh).nextStore;
                   void clearAllIdbMedia();
+                  void clearAnkiStoreFromIdb();
                   setStore(fresh);
                   setUndoStack([]);
                   setRedoStack([]);

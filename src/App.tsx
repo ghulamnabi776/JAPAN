@@ -59,6 +59,12 @@ import {
   speakJapanese,
   stopJapaneseSpeech,
 } from "./utils/speech";
+import {
+  flushProgressSnapshotToIdbNow,
+  hydrateMissingLocalStorageFromIdb,
+  requestPersistentStorage,
+  scheduleProgressIdbSync,
+} from "./utils/webProgressBackup";
 
 function loadSelectedPracticeIds(): string[] {
   try {
@@ -166,21 +172,75 @@ export default function App() {
   const refreshStudyData = useCallback(() => {
     setProgress(loadProgress());
     setSelectedPracticeRuleIds(loadSelectedPracticeIds());
+    setSettings(loadAppSettings());
+    setMainCore(loadMainCoreSettings());
+    try {
+      const savedFuri = localStorage.getItem(FURIGANA_STORAGE_KEY);
+      if (savedFuri !== null) setShowFurigana(savedFuri === "true");
+      const savedLang = localStorage.getItem(LANG_STORAGE_KEY);
+      if (
+        savedLang === "all" ||
+        savedLang === "en" ||
+        savedLang === "ur" ||
+        savedLang === "sd"
+      ) {
+        setExplanationLang(savedLang);
+      }
+      const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+      if (savedTheme === "dark" || savedTheme === "light") {
+        setIsDark(savedTheme === "dark");
+      }
+    } catch {
+      // Ignore storage errors
+    }
   }, []);
 
   useEffect(() => {
-    const onSync = () => refreshStudyData();
+    void requestPersistentStorage();
+    void hydrateMissingLocalStorageFromIdb().then(({ recoveredCount }) => {
+      if (recoveredCount > 0) {
+        refreshStudyData();
+      }
+    });
+
+    const onSync = () => {
+      refreshStudyData();
+      scheduleProgressIdbSync();
+    };
+    const onRestored = () => refreshStudyData();
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        void flushProgressSnapshotToIdbNow();
+      } else {
+        refreshStudyData();
+      }
+    };
+    const onPageHide = () => {
+      void flushProgressSnapshotToIdbNow();
+    };
+    const periodicTimer = window.setInterval(() => {
+      void flushProgressSnapshotToIdbNow();
+    }, 60000);
+
     window.addEventListener("focus", onSync);
     window.addEventListener("storage", onSync);
+    window.addEventListener("nihongo-web-progress-restored", onRestored);
+    window.addEventListener("pagehide", onPageHide);
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
+      window.clearInterval(periodicTimer);
       window.removeEventListener("focus", onSync);
       window.removeEventListener("storage", onSync);
+      window.removeEventListener("nihongo-web-progress-restored", onRestored);
+      window.removeEventListener("pagehide", onPageHide);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [refreshStudyData]);
 
   useEffect(() => {
     try {
       localStorage.setItem(FURIGANA_STORAGE_KEY, String(showFurigana));
+      scheduleProgressIdbSync();
     } catch {
       // Ignore storage errors
     }
@@ -189,6 +249,7 @@ export default function App() {
   useEffect(() => {
     try {
       localStorage.setItem(LANG_STORAGE_KEY, explanationLang);
+      scheduleProgressIdbSync();
     } catch {
       // Ignore storage errors
     }
@@ -198,6 +259,7 @@ export default function App() {
     document.documentElement.classList.toggle("dark", isDark);
     try {
       localStorage.setItem(THEME_STORAGE_KEY, isDark ? "dark" : "light");
+      scheduleProgressIdbSync();
     } catch {
       // Ignore storage errors
     }
@@ -207,6 +269,7 @@ export default function App() {
     applySettingsToDocument(settings, isDark);
     try {
       localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+      scheduleProgressIdbSync();
     } catch {
       // Ignore storage errors
     }
@@ -215,6 +278,7 @@ export default function App() {
   useEffect(() => {
     try {
       localStorage.setItem(MAIN_CORE_KEY, JSON.stringify(mainCore));
+      scheduleProgressIdbSync();
     } catch {
       // Ignore storage errors
     }
@@ -741,8 +805,16 @@ export default function App() {
             onBackToCards={() => openSection(null)}
           />
 
-          <main className="flex-1" style={{ padding: "2.5rem 0 4rem" }}>
-            <SubSectionHeader section={activeSection} />
+          <main
+            className="flex-1"
+            style={{
+              padding:
+                activeSection === "choukai" ? "0 0 3rem" : "2.5rem 0 4rem",
+            }}
+          >
+            {activeSection !== "choukai" && (
+              <SubSectionHeader section={activeSection} />
+            )}
 
             {activeSection === "bunpo" && (
               <BunpoStudio

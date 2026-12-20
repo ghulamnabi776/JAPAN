@@ -129,10 +129,13 @@ export interface AnkiCard {
   onyomi?: string;
   kunyomi?: string;
   meaning: string;
+  meaningUrRo?: string;
   urduMeaning?: string;
   sindhiMeaning?: string;
+  note?: string;
   formation?: string;
   exampleJp?: string;
+  exampleJpFurigana?: string;
   exampleRomaji?: string;
   exampleEn?: string;
   pos?: string;

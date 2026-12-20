@@ -37,7 +37,7 @@ export function SubSectionHeader({
       <div className="lj-container" style={{ marginBottom: "1.5rem" }}>
         <div>
           <div className="lj-section-eyebrow">
-            聴解 · Listening Tracks, Subtitles &amp; Video Studio
+            聴解 · Video &amp; Subtitles Player
           </div>
           <h1 className="lj-section-title mt-1">CHOUKAI · 聴解</h1>
         </div>

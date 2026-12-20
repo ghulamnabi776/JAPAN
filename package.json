@@ -5,7 +5,8 @@
   "description": "Japanese learning studio for JLPT N5/N4 Bunpo grammar, Tango vocabulary, Kanji stroke order, Dokkai reading, and Choukai listening.",
   "type": "module",
   "scripts": {
-    "dev": "vite --port=3000 --host=0.0.0.0",
+    "dev": "tsx server.ts",
+    "start": "node server.ts",
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
@@ -13,7 +14,7 @@
     "generate:offline": "esbuild scripts/generate-offline.ts --bundle --platform=node --format=esm --loader:.jpg=empty | node --input-type=module"
   },
   "dependencies": {
-    "@google/genai": "^2.4.0",
+    "@google/genai": "^3.9.0",
     "@tailwindcss/vite": "^4.3.3",
     "@types/sql.js": "^1.16.1",
     "@vitejs/plugin-react": "^6.1.1",

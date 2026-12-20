@@ -473,12 +473,14 @@ export function parseAnkiPlainTextImport(
   fallbackDeckName: string = "Imported Deck"
 ): ParsedAnkiPlainTextResult {
   const lines = String(rawText || "")
+    .replace(/^\uFEFF/, "")
     .replace(/\r\n/g, "\n")
     .split("\n");
 
   let separator: string | null = null;
   let defaultDeckName = fallbackDeckName;
   let defaultNoteTypeHint = "";
+  let guidColumnIndex: number | null = null; // 0-based
   let tagsColumnIndex: number | null = null; // 0-based
   let deckColumnIndex: number | null = null; // 0-based
   let notetypeColumnIndex: number | null = null; // 0-based
@@ -503,6 +505,9 @@ export function parseAnkiPlainTextImport(
         defaultDeckName = trimmed.slice(6).trim() || fallbackDeckName;
       } else if (lower.startsWith("#notetype:")) {
         defaultNoteTypeHint = trimmed.slice(10).trim();
+      } else if (lower.startsWith("#guid column:")) {
+        const n = Number.parseInt(trimmed.slice(13).trim(), 10);
+        if (n > 0) guidColumnIndex = n - 1;
       } else if (lower.startsWith("#tags column:")) {
         const n = Number.parseInt(trimmed.slice(13).trim(), 10);
         if (n > 0) tagsColumnIndex = n - 1;
@@ -512,6 +517,8 @@ export function parseAnkiPlainTextImport(
       } else if (lower.startsWith("#notetype column:")) {
         const n = Number.parseInt(trimmed.slice(17).trim(), 10);
         if (n > 0) notetypeColumnIndex = n - 1;
+      } else if (lower.startsWith("#html:") || lower.startsWith("#columns:")) {
+        // Modern Anki 2.1.54+ metadata directives; safely ignore header line
       }
       continue;
     }
@@ -567,7 +574,9 @@ export function parseAnkiPlainTextImport(
 
     const fieldCols: string[] = [];
     for (let idx = 0; idx < cols.length; idx += 1) {
-      if (idx === tagsColumnIndex) {
+      if (idx === guidColumnIndex) {
+        continue;
+      } else if (idx === tagsColumnIndex) {
         rowTags = cols[idx]
           .split(/\s+/)
           .map((t) => t.trim())

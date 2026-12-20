@@ -20,6 +20,10 @@ function decodeBase64Utf8(b64: string): string {
   return new TextDecoder("utf-8").decode(bytes);
 }
 
+export function hasEmbeddedSubapps(): boolean {
+  return Boolean(EMBEDDED_SUBAPPS_B64 && Object.keys(EMBEDDED_SUBAPPS_B64).length > 0);
+}
+
 export function getRawEmbeddedSubappHtml(key: EmbeddedSubappKey): string | null {
   if (!EMBEDDED_SUBAPPS_B64) return null;
   const cached = DECODED_CACHE.get(key);

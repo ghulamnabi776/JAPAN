@@ -1,39 +1,19 @@
 import {
-  ArrowLeft,
-  ArrowRight,
-  BookMarked,
-  BookOpen,
-  Check,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  ClipboardPaste,
-  Clock,
-  Download,
-  Eye,
-  EyeOff,
+  Captions,
   FileText,
-  FileUp,
   Film,
-  Gauge,
-  Globe,
-  Headphones,
   Languages,
+  Link2,
   Loader2,
   Maximize2,
   Minimize2,
   Pause,
   Play,
-  Plus,
   Repeat,
   RotateCcw,
   RotateCw,
-  Search,
   Settings,
-  SkipBack,
-  SkipForward,
   Sparkles,
-  Subtitles,
   Upload,
   Volume2,
   VolumeX,
@@ -50,44 +30,23 @@ import {
   type DragEvent,
   type MouseEvent as ReactMouseEvent,
 } from "react";
-import { createPortal } from "react-dom";
-import {
-  buildDictEntryFromCustom,
-  type PassageDictEntry,
-} from "../data/dokkaiDictionary";
-import { DOKKAI_EXTRA_KANJI_BANK } from "../data/dokkaiExtraKanjiBank";
-import {
-  DOKKAI_KANJI_BANK,
-  type DokkaiKanjiInfo,
-} from "../data/dokkaiKanjiBank";
 import {
   tokenizeSentenceWithFurigana,
   type SentenceWordToken,
 } from "../data/dokkaiTokenizer";
-import { CHOUKAI_TRACKS } from "../data/studyContent";
 import type { ExplanationLang } from "../types/grammar";
-import type { ChoukaiTrack } from "../types/studio";
 import {
-  CHOUKAI_PERSONAL_DICT_KEY,
-  loadDokkaiIdList,
-  loadPersonalDict,
-  saveDokkaiIdList,
-  savePersonalDict,
-  type PersonalDictWord,
-} from "../utils/dokkaiStorage";
-import {
-  speakJapanese,
-  stopJapaneseSpeech,
-  stripFuriganaBrackets,
-} from "../utils/speech";
-import {
-  analyzeSubtitleSession,
-  summarizeBriefPurpose,
-  type CueGrammarPattern,
-  type SubtitleLineTranslation,
-  type SubtitleVocabItem,
-  type TimedSubtitleWord,
-} from "../utils/subtitleAnalyzer";
+  loadAllChoukaiUploads,
+  removeChoukaiJpSubsUpload,
+  removeChoukaiTrSubsUpload,
+  removeChoukaiVideoUpload,
+  saveChoukaiJpSubsUpload,
+  saveChoukaiPlayerPrefs,
+  saveChoukaiTrSubsUpload,
+  saveChoukaiVideoUpload,
+  updateChoukaiVideoAspect,
+} from "../utils/choukaiMediaIdb";
+import { speakJapanese, stopJapaneseSpeech } from "../utils/speech";
 import {
   JP_CHAR_RE,
   mergeTranslationCues,
@@ -95,47 +54,8 @@ import {
   parseTranslationSubtitleText,
   type ParsedSubtitleCue,
 } from "../utils/subtitleParser";
-import {
-  batchLookupMissingWords,
-  type ParsedBulkWordRow,
-} from "../utils/onlineDictionaryLookup";
-import { readCachedOnlineKanji } from "../utils/onlineWordCache";
-import { BulkImportWordsModal } from "./BulkImportWordsModal";
-import { DokkaiAddWordModal } from "./DokkaiAddWordModal";
-import { DokkaiDictionaryView } from "./DokkaiDictionaryView";
 import { DokkaiWordPopover, type PopoverAnchorRect } from "./DokkaiWordPopover";
 import { SpeakerGlyph } from "./SpeakerGlyph";
-
-const CHOUKAI_COMPLETED_KEY = "nihongo_choukai_completed_v1";
-const CHOUKAI_SUB_OFFSET_KEY = "nihongo_choukai_sub_offset_ms_v1";
-
-function loadSubtitleOffsetMs(): number {
-  try {
-    const raw = localStorage.getItem(CHOUKAI_SUB_OFFSET_KEY);
-    if (!raw) return 0;
-    const parsed = Number(raw);
-    if (Number.isFinite(parsed)) {
-      return Math.max(-120000, Math.min(120000, Math.round(parsed)));
-    }
-  } catch {
-    // ignore
-  }
-  return 0;
-}
-
-function saveSubtitleOffsetMs(ms: number) {
-  try {
-    localStorage.setItem(CHOUKAI_SUB_OFFSET_KEY, String(ms));
-  } catch {
-    // ignore
-  }
-}
-
-type SubtitleCue = ParsedSubtitleCue;
-
-type ChoukaiMainTab = "tracks" | "player" | "dictionary";
-type TrackLevelFilter = "ALL" | "N5" | "N4" | "N3" | "COMPLETED";
-type StudyDeckTab = "subtitles" | "vocab" | "grammar" | "saved";
 
 interface ChoukaiStudioProps {
   showFurigana: boolean;
@@ -145,490 +65,305 @@ interface ChoukaiStudioProps {
   onFullscreenChange?: (active: boolean) => void;
 }
 
-const SAMPLE_CUES: SubtitleCue[] = [
-  {
-    id: 0,
-    start: 0,
-    end: 5.5,
-    text: "私は毎日アニメを見ながら日本語を勉強しています。",
-    translation: "I study Japanese every day while watching anime.",
-    translationUr: "میں ہر روز اینیمی دیکھتے ہوئے جاپانی زبان سیکھتا ہوں۔",
-    translationSd: "مان روزانو اينيمي ڏسندي جاپاني ٻولي سکندو آهيان.",
-  },
-  {
-    id: 1,
-    start: 5.5,
-    end: 11.0,
-    text: "新しい言葉が分からない時は、クリックして意味を調べます。",
-    translation: "When I don't know a new word, I click it to look up its meaning.",
-    translationUr: "جب کوئی نیا لفظ سمجھ نہ آئے تو کلک کر کے اس کا مطلب دیکھتا ہوں۔",
-    translationSd: "جڏهن ڪو نئون لفظ سمجهه ۾ نه اچي ته ڪلڪ ڪري ان جو مطلب ڳوليندو آهيان.",
-  },
-  {
-    id: 2,
-    start: 11.0,
-    end: 16.0,
-    text: "明日も一緒に練習しましょう！",
-    translation: "Let's practice together tomorrow too!",
-    translationUr: "کل بھی ساتھ مل کر مشق کرتے ہیں!",
-    translationSd: "سڀاڻي به گڏجي مشق ڪنداسين!",
-  },
-];
+const SPEED_OPTIONS = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
+const MAX_VISIBLE_LINES = 400;
+const YT_STORAGE_KEY = "nihongo_choukai_yt_v1";
+const YT_ID_RE = /^[a-zA-Z0-9_-]{11}$/;
+
+interface SavedYouTubeVideo {
+  videoId: string;
+  title: string;
+  url: string;
+}
+
+interface YtPlayerLike {
+  seekTo?: (seconds: number, allowSeekAhead?: boolean) => void;
+  getCurrentTime?: () => number;
+  getDuration?: () => number;
+  playVideo?: () => void;
+  pauseVideo?: () => void;
+  destroy?: () => void;
+}
+
+function extractYouTubeVideoId(input: string): string | null {
+  const trimmed = String(input || "").trim();
+  if (!trimmed) return null;
+  if (YT_ID_RE.test(trimmed)) return trimmed;
+  const patterns = [
+    /(?:youtube\.com\/watch\?(?:.*&)?v=)([a-zA-Z0-9_-]{11})/,
+    /(?:youtu\.be\/)([a-zA-Z0-9_-]{11})/,
+    /(?:youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/,
+    /(?:youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/,
+    /(?:youtube\.com\/live\/)([a-zA-Z0-9_-]{11})/,
+  ];
+  for (const re of patterns) {
+    const m = trimmed.match(re);
+    if (m?.[1] && YT_ID_RE.test(m[1])) {
+      return m[1];
+    }
+  }
+  return null;
+}
 
 function formatClock(sec: number): string {
-  if (!Number.isFinite(sec) || sec < 0) sec = 0;
-  const mins = Math.floor(sec / 60);
-  const secs = Math.floor(sec % 60);
-  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
-}
-
-const EMPTY_TIMED_WORDS: TimedSubtitleWord[] = [];
-const EMPTY_GRAMMAR_PATTERNS: CueGrammarPattern[] = [];
-
-function findCueIndexForSubTime(list: SubtitleCue[], subTime: number): number {
-  if (!list.length) return -1;
-  const exact = list.findIndex((c) => subTime >= c.start && subTime <= c.end);
-  if (exact >= 0) return exact;
-  let nearest = 0;
-  for (let i = 0; i < list.length; i += 1) {
-    if (subTime >= list[i].start) nearest = i;
-    else break;
+  if (!Number.isFinite(sec) || sec < 0) return "0:00";
+  const whole = Math.floor(sec);
+  const h = Math.floor(whole / 3600);
+  const m = Math.floor((whole % 3600) / 60);
+  const s = whole % 60;
+  if (h > 0) {
+    return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
   }
-  return nearest;
+  return `${m}:${String(s).padStart(2, "0")}`;
 }
 
-export function findActiveWordIndexForSubTime(
-  words: TimedSubtitleWord[],
-  subTime: number,
-  cueStart: number,
-  cueEnd: number
+function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "";
+  if (bytes < 1024 * 1024) {
+    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  }
+  const mb = bytes / (1024 * 1024);
+  return mb >= 100 ? `${Math.round(mb)} MB` : `${mb.toFixed(1)} MB`;
+}
+
+function formatSrtTimestamp(sec: number): string {
+  const safe = Math.max(0, Number.isFinite(sec) ? sec : 0);
+  const totalMs = Math.round(safe * 1000);
+  const ms = totalMs % 1000;
+  const totalS = Math.floor(totalMs / 1000);
+  const s = totalS % 60;
+  const totalM = Math.floor(totalS / 60);
+  const m = totalM % 60;
+  const h = Math.floor(totalM / 60);
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")},${String(ms).padStart(3, "0")}`;
+}
+
+function buildSrtFromCues(list: ParsedSubtitleCue[]): string {
+  return list
+    .map((cue, idx) => {
+      const start = formatSrtTimestamp(cue.start);
+      const end = formatSrtTimestamp(Math.max(cue.start + 0.4, cue.end));
+      return `${idx + 1}\n${start} --> ${end}\n${cue.text}`;
+    })
+    .join("\n\n");
+}
+
+function buildTranslationSrtFromCues(list: ParsedSubtitleCue[]): string {
+  return list
+    .map((cue, idx) => {
+      const lines: string[] = [];
+      if (cue.translation?.trim()) lines.push(`EN: ${cue.translation.trim()}`);
+      if (cue.translationUr?.trim()) lines.push(`UR: ${cue.translationUr.trim()}`);
+      if (cue.translationSd?.trim()) lines.push(`SD: ${cue.translationSd.trim()}`);
+      if (!lines.length) return null;
+      const start = formatSrtTimestamp(cue.start);
+      const end = formatSrtTimestamp(Math.max(cue.start + 0.4, cue.end));
+      return `${idx + 1}\n${start} --> ${end}\n${lines.join("\n")}`;
+    })
+    .filter((block): block is string => Boolean(block))
+    .join("\n\n");
+}
+
+function findCueIndexForTime(
+  list: ParsedSubtitleCue[],
+  subTime: number
 ): number {
-  if (!words.length || subTime < cueStart - 0.05 || subTime > cueEnd + 0.05) {
-    return -1;
-  }
-  let firstSpokenIdx = -1;
-  let fallbackPriorIdx = -1;
-  for (let i = 0; i < words.length; i += 1) {
-    const tw = words[i];
-    if (tw.token.isPunctuation) continue;
-    if (firstSpokenIdx === -1) firstSpokenIdx = tw.index;
-    if (subTime >= tw.start - 0.02 && subTime <= tw.end + 0.02) {
-      return tw.index;
-    }
-    if (tw.start - 0.02 <= subTime) {
-      fallbackPriorIdx = tw.index;
+  if (!list.length) return -1;
+  let lo = 0;
+  let hi = list.length - 1;
+  let candidate = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (list[mid].start <= subTime) {
+      candidate = mid;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
     }
   }
-  return fallbackPriorIdx !== -1 ? fallbackPriorIdx : firstSpokenIdx;
+  if (candidate < 0) return 0;
+  return candidate;
 }
 
-function renderLineWithGrammarColor(fullLine: string, matchedText: string) {
-  if (!matchedText) return fullLine;
-  const idx = fullLine.indexOf(matchedText);
-  if (idx === -1) return fullLine;
-  const before = fullLine.slice(0, idx);
-  const match = fullLine.slice(idx, idx + matchedText.length);
-  const after = fullLine.slice(idx + matchedText.length);
+function isAudioFile(file: File): boolean {
   return (
-    <>
-      {before}
-      <span style={{ color: "var(--lj-grammar-hl)" }}>{match}</span>
-      {after}
-    </>
+    file.type.startsWith("audio/") ||
+    /\.(mp3|wav|m4a|ogg|aac|flac)$/i.test(file.name)
   );
 }
 
-function renderGrammarPurposeBlock(
-  purpose: string,
-  purposeUr: string | undefined,
-  purposeSd: string | undefined,
-  _explanationLang: ExplanationLang
-) {
-  return (
-    <div className="space-y-1 text-xs leading-relaxed">
-      {Boolean(purpose) && (
-        <div style={{ color: "var(--lj-muted)" }}>{purpose}</div>
-      )}
-      {Boolean(purposeUr) && (
-        <div
-          dir="rtl"
-          lang="ur"
-          className="font-medium"
-          style={{
-            color: "var(--lj-text)",
-            fontFamily: "'Noto Naskh Arabic', sans-serif",
-          }}
-        >
-          {purposeUr}
-        </div>
-      )}
-      {Boolean(purposeSd) && (
-        <div
-          dir="rtl"
-          lang="sd"
-          className="font-medium"
-          style={{
-            color: "var(--lj-text)",
-            fontFamily: "'Noto Naskh Arabic', sans-serif",
-          }}
-        >
-          {purposeSd}
-        </div>
-      )}
-    </div>
-  );
+function stripTranslationsFromCues(
+  cues: ParsedSubtitleCue[]
+): ParsedSubtitleCue[] {
+  return cues.map((c) => ({
+    id: c.id,
+    start: c.start,
+    end: c.end,
+    text: c.text,
+    rawCueText: c.rawCueText,
+  }));
 }
 
-interface SubtitleCueRowProps {
-  cue: SubtitleCue;
-  isCurrent: boolean;
-  cueTimedWords: Array<{
-    index: number;
-    token: SentenceWordToken;
-    start: number;
-    end: number;
-  }>;
-  lineTranslation?: {
-    en: string;
-    ur?: string;
-    sd?: string;
+function getCueTranslations(cue: ParsedSubtitleCue): {
+  en: string;
+  ur: string;
+  sd: string;
+} {
+  return {
+    en: (cue.translation || "").trim(),
+    ur: (cue.translationUr || "").trim(),
+    sd: (cue.translationSd || "").trim(),
   };
-  isLineTranslationVisible: boolean;
-  cueGrammarPatterns: CueGrammarPattern[];
-  isLineGrammarVisible: boolean;
+}
+
+interface CueRowProps {
+  cue: ParsedSubtitleCue;
+  index: number;
+  isActive: boolean;
+  showTranslation: boolean;
   showFurigana: boolean;
-  playbackRate: number;
-  personalWordSet: Set<string>;
   explanationLang: ExplanationLang;
-  onJumpAndPlayCue: (cueId: number, cueText: string) => void;
-  onToggleTranslation: (cueId: number) => void;
-  onToggleGrammar: (cueId: number) => void;
-  onWordClick: (
-    start: number,
-    tok: SentenceWordToken,
-    el: HTMLElement,
-    cueId: number
+  onJump: (index: number) => void;
+  onWordTap: (
+    token: SentenceWordToken,
+    anchorEl: HTMLElement,
+    cueIdx: number
   ) => void;
 }
 
-const SubtitleCueRow = memo(function SubtitleCueRow({
+const TranscriptRow = memo(function TranscriptRow({
   cue,
-  isCurrent,
-  cueTimedWords,
-  lineTranslation,
-  isLineTranslationVisible,
-  cueGrammarPatterns,
-  isLineGrammarVisible,
+  index,
+  isActive,
+  showTranslation,
   showFurigana,
-  playbackRate,
-  personalWordSet,
   explanationLang,
-  onJumpAndPlayCue,
-  onToggleTranslation,
-  onToggleGrammar,
-  onWordClick,
-}: SubtitleCueRowProps) {
+  onJump,
+  onWordTap,
+}: CueRowProps) {
+  const tokens = useMemo(() => {
+    try {
+      return tokenizeSentenceWithFurigana(cue.text, []);
+    } catch {
+      return [];
+    }
+  }, [cue.text]);
+
+  const tr = getCueTranslations(cue);
+  const showEn =
+    Boolean(tr.en) && (explanationLang === "all" || explanationLang === "en");
+  const showUr =
+    Boolean(tr.ur) && (explanationLang === "all" || explanationLang === "ur");
+  const showSd =
+    Boolean(tr.sd) && (explanationLang === "all" || explanationLang === "sd");
+  const hasAnyVisibleTr = showEn || showUr || showSd;
+  const fallbackTr =
+    !hasAnyVisibleTr && (tr.en || tr.ur || tr.sd)
+      ? { en: tr.en, ur: tr.ur, sd: tr.sd }
+      : null;
+
   return (
     <div
-      className="lj-cv-row rounded-xl border p-3.5 transition-colors"
+      className="flex items-start gap-3 rounded-xl border px-3 py-2.5 transition-colors"
       style={{
-        borderColor: isCurrent ? "var(--lj-accent)" : "var(--lj-border)",
-        background: isCurrent ? "rgba(109, 40, 217, 0.09)" : "var(--lj-inset)",
+        borderColor: isActive ? "var(--lj-accent)" : "var(--lj-border)",
+        background: isActive ? "var(--neu-surface-grad)" : "var(--lj-inset)",
       }}
     >
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
-          data-fast-btn="true"
-          onClick={() => onJumpAndPlayCue(cue.id, cue.text)}
-          className="inline-flex cursor-pointer items-center gap-1.5 font-[var(--font-mono)] text-xs font-bold tabular-nums hover:underline"
-          style={{
-            color: isCurrent ? "var(--lj-accent)" : "var(--lj-muted)",
-          }}
-        >
-          <Play className="h-3 w-3" />
-          <span>
-            #{cue.id + 1} · {formatClock(cue.start)} → {formatClock(cue.end)}
-          </span>
-        </button>
+      <button
+        type="button"
+        onClick={() => onJump(index)}
+        title={`Play from ${formatClock(cue.start)}`}
+        className="mt-0.5 shrink-0 cursor-pointer rounded-lg border px-2 py-1 font-[var(--font-mono)] text-[11px] font-medium tabular-nums transition-opacity hover:opacity-80"
+        style={{
+          borderColor: "var(--lj-border)",
+          color: isActive ? "var(--lj-accent)" : "var(--lj-muted)",
+          background: "var(--lj-bg)",
+        }}
+      >
+        {formatClock(cue.start)}
+      </button>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            data-fast-btn="true"
-            onClick={() => onToggleTranslation(cue.id)}
-            className={`lj-tab-btn px-2.5 py-1 text-[11px] ${
-              isLineTranslationVisible ? "lj-tab-btn--active" : ""
-            }`}
-          >
-            <Languages className="h-3 w-3" />
-            <span>
-              {isLineTranslationVisible ? "Hide Translation" : "Show Translation"}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            data-fast-btn="true"
-            onClick={() => onToggleGrammar(cue.id)}
-            aria-pressed={isLineGrammarVisible}
-            className={`lj-tab-btn px-2.5 py-1 text-[11px] ${
-              isLineGrammarVisible ? "lj-tab-btn--active" : ""
-            }`}
-          >
-            <Sparkles className="h-3 w-3" />
-            <span>
-              {isLineGrammarVisible ? "Hide Grammar Pattern" : "Show Grammar Pattern"}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            data-fast-btn="true"
-            onClick={() => speakJapanese(cue.text, 0.72)}
-            className="ns-mini-btn w-auto px-2 text-[10px] font-bold"
-            title="Speak slowly"
-          >
-            0.7×
-          </button>
-          <button
-            type="button"
-            data-fast-btn="true"
-            onClick={() => speakJapanese(cue.text, playbackRate)}
-            className="ns-mini-btn"
-            aria-label={`Speak line ${cue.id + 1}`}
-            title="Pronounce line"
-          >
-            <SpeakerGlyph className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-baseline gap-0.5 font-[var(--font-jp)] text-base sm:text-lg leading-[2.1]">
-        {cueTimedWords.map((tw) => {
-          const tok = tw.token;
-          const isSavedWord =
-            personalWordSet.has(tok.surface) ||
-            Boolean(tok.entry?.word && personalWordSet.has(tok.entry.word));
-
-          if (tok.isPunctuation) {
-            return (
-              <span key={tw.index} className="mx-0.5">
-                {tok.surface}
-              </span>
-            );
-          }
-
-          return (
-            <button
-              key={tw.index}
-              type="button"
-              data-fast-btn="true"
-              onClick={(e) => onWordClick(tw.start, tok, e.currentTarget, cue.id)}
-              title="Tap for meaning & jump"
-              className={`lj-word-chip cursor-pointer rounded-md px-1.5 py-0.5 hover:bg-black/10 dark:hover:bg-white/10 ${
-                isSavedWord
-                  ? "underline decoration-emerald-500 decoration-2 underline-offset-4"
-                  : ""
-              }`}
-            >
-              {showFurigana && tok.reading && tok.reading !== tok.surface ? (
-                <ruby>
-                  {tok.surface}
-                  <rp>(</rp>
-                  <rt
-                    className="text-[10px] font-medium"
-                    style={{ color: "var(--lj-accent)" }}
-                  >
-                    {tok.reading}
-                  </rt>
-                  <rp>)</rp>
-                </ruby>
-              ) : (
-                tok.surface
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      {isLineTranslationVisible && lineTranslation && (
+      <div className="min-w-0 flex-1 space-y-1">
         <div
-          className="mt-2.5 border-t pt-2.5 space-y-1.5 text-xs sm:text-sm"
-          style={{ borderColor: "var(--lj-border)" }}
+          className="flex flex-wrap items-baseline gap-x-0.5 gap-y-0.5 font-[var(--font-jp)] text-sm leading-[1.75] sm:text-[15px]"
+          style={{ color: "var(--lj-text)" }}
         >
-          {lineTranslation.en && (
-            <div
-              className="font-semibold leading-relaxed"
+          {tokens.length > 0 ? (
+            tokens.map((tok, tokIdx) => {
+              if (tok.isPunctuation) {
+                return (
+                  <span key={tokIdx} className="mx-0.5">
+                    {tok.surface}
+                  </span>
+                );
+              }
+              return (
+                <button
+                  key={tokIdx}
+                  type="button"
+                  onClick={(e) => onWordTap(tok, e.currentTarget, index)}
+                  className="cursor-pointer rounded px-0.5 transition-colors hover:bg-black/10 dark:hover:bg-white/10"
+                  style={{ color: "var(--lj-text)" }}
+                >
+                  {showFurigana && tok.reading && tok.reading !== tok.surface ? (
+                    <ruby>
+                      {tok.surface}
+                      <rp>(</rp>
+                      <rt
+                        className="text-[10px] font-normal"
+                        style={{ color: "var(--lj-muted)" }}
+                      >
+                        {tok.reading}
+                      </rt>
+                      <rp>)</rp>
+                    </ruby>
+                  ) : (
+                    tok.surface
+                  )}
+                </button>
+              );
+            })
+          ) : (
+            <button
+              type="button"
+              onClick={() => onJump(index)}
+              className="cursor-pointer text-left"
               style={{ color: "var(--lj-text)" }}
             >
-              {lineTranslation.en}
-            </div>
-          )}
-          {lineTranslation.ur && (
-            <div
-              dir="rtl"
-              lang="ur"
-              className="font-semibold leading-relaxed"
-              style={{
-                color: "var(--lj-accent)",
-                fontFamily: "'Noto Naskh Arabic', sans-serif",
-              }}
-            >
-              اردو: {lineTranslation.ur}
-            </div>
-          )}
-          {lineTranslation.sd && (
-            <div
-              dir="rtl"
-              lang="sd"
-              className="font-semibold leading-relaxed"
-              style={{
-                color: "var(--lj-text)",
-                fontFamily: "'Noto Naskh Arabic', sans-serif",
-              }}
-            >
-              سنڌي: {lineTranslation.sd}
-            </div>
+              {cue.text}
+            </button>
           )}
         </div>
-      )}
 
-      {isLineGrammarVisible && (
-        <div
-          className="mt-2.5 rounded-xl border px-3 py-2.5 space-y-2"
-          style={{
-            borderColor: "var(--lj-border)",
-            background: "var(--lj-surface)",
-          }}
-        >
-          <div
-            className="text-[10px] font-bold uppercase tracking-wider"
-            style={{ color: "var(--lj-accent)" }}
-          >
-            Grammar Pattern
+        {showTranslation && (hasAnyVisibleTr || fallbackTr) && (
+          <div className="space-y-0.5 pt-0.5 text-xs sm:text-[13px]">
+            {(showEn || fallbackTr?.en) && (
+              <div style={{ color: "var(--lj-muted)" }}>{tr.en}</div>
+            )}
+            {(showUr || fallbackTr?.ur) && (
+              <div
+                dir="rtl"
+                lang="ur"
+                className="font-[var(--font-ur)] leading-relaxed"
+                style={{ color: "var(--lj-muted)" }}
+              >
+                {tr.ur}
+              </div>
+            )}
+            {(showSd || fallbackTr?.sd) && (
+              <div
+                dir="rtl"
+                lang="sd"
+                className="font-[var(--font-ur)] leading-relaxed"
+                style={{ color: "var(--lj-muted)" }}
+              >
+                {tr.sd}
+              </div>
+            )}
           </div>
-          {cueGrammarPatterns.length > 0 ? (
-            <div className="space-y-2.5">
-              {cueGrammarPatterns.map((gp, gpIdx) => (
-                <div
-                  key={gp.ruleId}
-                  className={
-                    gpIdx > 0 ? "border-t pt-2 space-y-1" : "space-y-1"
-                  }
-                  style={
-                    gpIdx > 0
-                      ? { borderColor: "var(--lj-border)" }
-                      : undefined
-                  }
-                >
-                  <div
-                    className="font-[var(--font-jp)] text-sm sm:text-base leading-relaxed"
-                    style={{ color: "var(--lj-text)" }}
-                  >
-                    {renderLineWithGrammarColor(cue.text, gp.matchedText)}
-                  </div>
-                  {renderGrammarPurposeBlock(
-                    gp.purpose,
-                    gp.purposeUr,
-                    gp.purposeSd,
-                    explanationLang
-                  )}
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="text-xs" style={{ color: "var(--lj-muted)" }}>
-              No grammar pattern detected in this line.
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-});
-
-interface MemoizedSubtitleCueListProps {
-  cues: SubtitleCue[];
-  activeCueIdx: number;
-  timedWordsByCueId: Map<number, TimedSubtitleWord[]>;
-  lineTranslationByCueId: Map<number, SubtitleLineTranslation>;
-  revealedCueTranslations: Record<number, boolean>;
-  grammarByCueId: Map<number, CueGrammarPattern[]>;
-  revealedCueGrammars: Record<number, boolean>;
-  showFurigana: boolean;
-  playbackRate: number;
-  personalWordSet: Set<string>;
-  explanationLang: ExplanationLang;
-  onJumpAndPlayCue: (cueId: number, cueText: string) => void;
-  onToggleTranslation: (cueId: number) => void;
-  onToggleGrammar: (cueId: number) => void;
-  onWordClick: (
-    wordStart: number,
-    tok: SentenceWordToken,
-    el: HTMLElement,
-    cueIndex?: number
-  ) => void;
-}
-
-const MemoizedSubtitleCueList = memo(function MemoizedSubtitleCueList({
-  cues,
-  activeCueIdx,
-  timedWordsByCueId,
-  lineTranslationByCueId,
-  revealedCueTranslations,
-  grammarByCueId,
-  revealedCueGrammars,
-  showFurigana,
-  playbackRate,
-  personalWordSet,
-  explanationLang,
-  onJumpAndPlayCue,
-  onToggleTranslation,
-  onToggleGrammar,
-  onWordClick,
-}: MemoizedSubtitleCueListProps) {
-  const [limit, setLimit] = useState(120);
-  const shownCues = cues.length > limit ? cues.slice(0, limit) : cues;
-
-  return (
-    <div className="space-y-2.5">
-      {shownCues.map((cue) => (
-        <SubtitleCueRow
-          key={cue.id}
-          cue={cue}
-          isCurrent={cue.id === activeCueIdx}
-          cueTimedWords={timedWordsByCueId.get(cue.id) ?? EMPTY_TIMED_WORDS}
-          lineTranslation={lineTranslationByCueId.get(cue.id)}
-          isLineTranslationVisible={Boolean(revealedCueTranslations[cue.id])}
-          cueGrammarPatterns={
-            grammarByCueId.get(cue.id) ?? EMPTY_GRAMMAR_PATTERNS
-          }
-          isLineGrammarVisible={Boolean(revealedCueGrammars[cue.id])}
-          showFurigana={showFurigana}
-          playbackRate={playbackRate}
-          personalWordSet={personalWordSet}
-          explanationLang={explanationLang}
-          onJumpAndPlayCue={onJumpAndPlayCue}
-          onToggleTranslation={onToggleTranslation}
-          onToggleGrammar={onToggleGrammar}
-          onWordClick={onWordClick}
-        />
-      ))}
-      {cues.length > shownCues.length && (
-        <div className="pt-1 text-center">
-          <button
-            type="button"
-            data-fast-btn="true"
-            onClick={() => setLimit((prev) => prev + 150)}
-            className="lj-tab-btn px-4 py-1.5 text-xs"
-          >
-            <span>
-              Show more ({cues.length - shownCues.length} remaining lines)
-            </span>
-          </button>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 });
@@ -640,276 +375,353 @@ export function ChoukaiStudio({
   onToggleFurigana,
   onFullscreenChange,
 }: ChoukaiStudioProps) {
-  const [mainTab, setMainTab] = useState<ChoukaiMainTab>("tracks");
-
-  // Independent Choukai Personal Dictionary (separate from Dokkai)
-  const [personalDict, setPersonalDict] = useState<PersonalDictWord[]>(() =>
-    loadPersonalDict(CHOUKAI_PERSONAL_DICT_KEY)
-  );
-  const [addWordOpen, setAddWordOpen] = useState(false);
-  const [bulkImportOpen, setBulkImportOpen] = useState(false);
-  const [onlineDictVersion, setOnlineDictVersion] = useState(0);
-  const handleOnlineWordResolved = useCallback(() => {
-    setOnlineDictVersion((v) => v + 1);
-  }, []);
-  const [batchLookupState, setBatchLookupState] = useState<{
-    running: boolean;
-    done: number;
-    total: number;
-  }>({ running: false, done: 0, total: 0 });
-  const [addWordPrefill, setAddWordPrefill] = useState("");
-  const [addWordReadingPrefill, setAddWordReadingPrefill] = useState("");
-  const [editingDictWord, setEditingDictWord] =
-    useState<PersonalDictWord | null>(null);
-  const [tappedWordPopup, setTappedWordPopup] = useState<{
-    token: SentenceWordToken;
-    anchorRect: PopoverAnchorRect;
-    sourceTitle?: string;
-  } | null>(null);
-  const [activeKanjiModal, setActiveKanjiModal] =
-    useState<DokkaiKanjiInfo | null>(null);
-
-  const enrichedPersonalDict = useMemo(
-    () =>
-      personalDict.map((item) => {
-        if (item.urduMeaning && item.sindhiMeaning && item.meaningUrRo) {
-          return item;
-        }
-        const enriched = buildDictEntryFromCustom(item);
-        return {
-          ...item,
-          reading: item.reading || enriched.reading,
-          romaji: item.romaji || enriched.romaji,
-          meaningUrRo: item.meaningUrRo || enriched.meaningUrRo,
-          urduMeaning: item.urduMeaning || enriched.urduMeaning,
-          sindhiMeaning: item.sindhiMeaning || enriched.sindhiMeaning,
-        };
-      }),
-    [personalDict]
-  );
-
-  const personalWordSet = useMemo(
-    () => new Set(enrichedPersonalDict.map((w) => w.word)),
-    [enrichedPersonalDict]
-  );
-  const personalWordByText = useMemo(
-    () => new Map(enrichedPersonalDict.map((w) => [w.word, w])),
-    [enrichedPersonalDict]
-  );
-
-  // Guided Tracks State
-  const [completedTrackIds, setCompletedTrackIds] = useState<string[]>(() =>
-    loadDokkaiIdList(CHOUKAI_COMPLETED_KEY)
-  );
-  const completedTrackSet = useMemo(
-    () => new Set(completedTrackIds),
-    [completedTrackIds]
-  );
-  const [levelFilter, setLevelFilter] = useState<TrackLevelFilter>("ALL");
-  const [trackSearch, setTrackSearch] = useState("");
-  const [selectedTrackId, setSelectedTrackId] = useState<string | null>(null);
-  const [trackRate, setTrackRate] = useState<number>(1.0);
-  const [isPlayingTrack, setIsPlayingTrack] = useState(false);
-  const [blindMode, setBlindMode] = useState(false);
-  const [showTrackTranslation, setShowTrackTranslation] = useState(false);
-  const [trackAnswers, setTrackAnswers] = useState<Record<string, number>>({});
-  const [trackSubmitted, setTrackSubmitted] = useState<Record<string, boolean>>(
-    {}
-  );
-
-  // Video & Subtitle Player State
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const stageRef = useRef<HTMLDivElement | null>(null);
-  const scrubberRef = useRef<HTMLDivElement | null>(null);
   const videoInputRef = useRef<HTMLInputElement | null>(null);
   const subInputRef = useRef<HTMLInputElement | null>(null);
-  const translationSubInputRef = useRef<HTMLInputElement | null>(null);
-  const scrubberFillRef = useRef<HTMLDivElement | null>(null);
-  const scrubberKnobRef = useRef<HTMLDivElement | null>(null);
-  const timeClockRef = useRef<HTMLSpanElement | null>(null);
+  const trInputRef = useRef<HTMLInputElement | null>(null);
+  const mediaUrlRef = useRef<string | null>(null);
+  const mediaBlobRef = useRef<Blob | null>(null);
+  const autoAbortRef = useRef<AbortController | null>(null);
+  const hydratedRef = useRef(false);
+  const pendingResumeTimeRef = useRef<number | null>(null);
+  const noticeTimerRef = useRef<number | null>(null);
 
+  const [autoJob, setAutoJob] = useState<{
+    mode: "subtitles" | "translate";
+    progress: number;
+    message: string;
+  } | null>(null);
+
+  const [ytVideo, setYtVideo] = useState<SavedYouTubeVideo | null>(() => {
+    try {
+      const raw = window.localStorage.getItem(YT_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as Partial<SavedYouTubeVideo>;
+      const id = extractYouTubeVideoId(String(parsed?.videoId || parsed?.url || ""));
+      if (!id) return null;
+      return {
+        videoId: id,
+        title: String(parsed?.title || `YouTube (${id})`).slice(0, 140),
+        url: `https://www.youtube.com/watch?v=${id}`,
+      };
+    } catch {
+      return null;
+    }
+  });
+  const [ytInput, setYtInput] = useState("");
+  const [ytLoading, setYtLoading] = useState(false);
+  const ytContainerRef = useRef<HTMLDivElement | null>(null);
+  const ytPlayerRef = useRef<YtPlayerLike | null>(null);
+
+  const [hydrating, setHydrating] = useState(true);
   const [mediaUrl, setMediaUrl] = useState<string | null>(null);
-  const [mediaKind, setMediaKind] = useState<"none" | "video" | "audio">(
-    "none"
-  );
+  const [mediaKind, setMediaKind] = useState<"none" | "video" | "audio">("none");
+  const [mediaName, setMediaName] = useState<string | null>(null);
+  const [mediaSize, setMediaSize] = useState<number>(0);
   const [videoAspect, setVideoAspect] = useState<number | null>(null);
-  const [mediaTitle, setMediaTitle] = useState<string>("Sample Dialogue Ready");
-  const [cues, setCues] = useState<SubtitleCue[]>(() => SAMPLE_CUES);
-  const cuesRef = useRef<SubtitleCue[]>(cues);
-  cuesRef.current = cues;
-  const [activeCueIdx, setActiveCueIdx] = useState<number>(0);
-  const activeCueIdxRef = useRef<number>(activeCueIdx);
+
+  const [jpSubName, setJpSubName] = useState<string | null>(null);
+  const [jpRawCues, setJpRawCues] = useState<ParsedSubtitleCue[]>([]);
+  const [trSubName, setTrSubName] = useState<string | null>(null);
+  const [trRawText, setTrRawText] = useState<string | null>(null);
+  const [cues, setCues] = useState<ParsedSubtitleCue[]>([]);
+
+  const [activeCueIdx, setActiveCueIdx] = useState(0);
+  const activeCueIdxRef = useRef(0);
   activeCueIdxRef.current = activeCueIdx;
-  const [isPlayingMedia, setIsPlayingMedia] = useState(false);
-  const [cueStrictlyActive, setCueStrictlyActive] = useState(false);
-  const cueStrictlyActiveRef = useRef<boolean>(false);
-  const activeWordElsRef = useRef<Map<number, HTMLButtonElement>>(new Map());
-  const activeWordIdxRef = useRef<number>(-1);
-  const currentTimeRef = useRef<number>(0);
-  const lastClockSecRef = useRef<number>(-1);
-  const timelineDurationRef = useRef<number>(16);
-  const [duration, setDuration] = useState(16);
-  const [subtitleOffsetMs, setSubtitleOffsetMs] = useState<number>(() =>
-    loadSubtitleOffsetMs()
-  );
-  const subtitleOffsetMsRef = useRef<number>(subtitleOffsetMs);
-  subtitleOffsetMsRef.current = subtitleOffsetMs;
+
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(1);
   const [isMuted, setIsMuted] = useState(false);
   const [playbackRate, setPlaybackRate] = useState(1);
   const [loopLine, setLoopLine] = useState(false);
-  const [controlsVisible, setControlsVisible] = useState(false);
-  const [settingsMenuOpen, setSettingsMenuOpen] = useState(false);
-  const settingsMenuOpenRef = useRef(false);
-  settingsMenuOpenRef.current = settingsMenuOpen;
-  const [settingsSubmenu, setSettingsSubmenu] = useState<"root" | "speed" | "sync">("root");
-  const [isNativeFullscreen, setIsNativeFullscreen] = useState(false);
-  const [isPseudoFullscreen, setIsPseudoFullscreen] = useState(false);
-  const isFullscreen = isNativeFullscreen || isPseudoFullscreen;
+  const [offsetMs, setOffsetMs] = useState(0);
+  const offsetMsRef = useRef(0);
+  offsetMsRef.current = offsetMs;
+  const [showSubtitles, setShowSubtitles] = useState(true);
+  const [showTranslation, setShowTranslation] = useState(true);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const isNativeFullscreenRef = useRef(false);
   const [dragOver, setDragOver] = useState(false);
-  const [deckTab, setDeckTab] = useState<StudyDeckTab>("subtitles");
-  const [deckQuery, setDeckQuery] = useState("");
-  const [includeParticlesInVocab, setIncludeParticlesInVocab] = useState(false);
-  const [grammarLevelFilter, setGrammarLevelFilter] = useState<"ALL" | "N5" | "N4">("ALL");
-  const [pasteSubsOpen, setPasteSubsOpen] = useState(false);
-  const [pasteSubsDraft, setPasteSubsDraft] = useState("");
-  const [stageNotice, setStageNotice] = useState<string | null>(null);
-  const [seekBurst, setSeekBurst] = useState<{
-    side: "left" | "right";
-    seconds: number;
-    key: number;
+  const [visibleLimit, setVisibleLimit] = useState(MAX_VISIBLE_LINES);
+
+  const [controlsVisible, setControlsVisible] = useState(true);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [hoverSeek, setHoverSeek] = useState<{ pct: number; time: number } | null>(null);
+  const [isDraggingSeek, setIsDraggingSeek] = useState(false);
+  const [seekBadge, setSeekBadge] = useState<"back" | "forward" | "play" | "pause" | null>(null);
+
+  const controlsTimerRef = useRef<number | null>(null);
+  const seekBadgeTimerRef = useRef<number | null>(null);
+  const scrubberRef = useRef<HTMLDivElement | null>(null);
+  const singleClickTimerRef = useRef<number | null>(null);
+
+  const [notice, setNotice] = useState<{
+    kind: "info" | "error";
+    text: string;
   } | null>(null);
-  const [showActiveLineTranslation, setShowActiveLineTranslation] =
-    useState(false);
-  const [revealedCueTranslations, setRevealedCueTranslations] = useState<
-    Record<number, boolean>
-  >({});
-  const [showActiveLineGrammar, setShowActiveLineGrammar] = useState(false);
-  const [revealedCueGrammars, setRevealedCueGrammars] = useState<
-    Record<number, boolean>
-  >({});
+  const [tappedWord, setTappedWord] = useState<{
+    token: SentenceWordToken;
+    anchorRect: PopoverAnchorRect;
+  } | null>(null);
 
-  const lastSpokenVirtualCueRef = useRef<number>(-1);
-  const wasPlayingBeforeLookupRef = useRef<boolean>(false);
-  const noticeTimerRef = useRef<number | null>(null);
-  const seekBurstTimerRef = useRef<number | null>(null);
-  const hideControlsTimerRef = useRef<number | null>(null);
-  const singleTapTimerRef = useRef<number | null>(null);
-  const lastStageTapRef = useRef<{ time: number; side: "left" | "right" }>({
-    time: 0,
-    side: "left",
-  });
-  const lastPointerTypeRef = useRef<string>("mouse");
-  const isScrubbingRef = useRef(false);
-  const lastSyncedMediaTimeRef = useRef<number>(-1);
+  const cuesRef = useRef<ParsedSubtitleCue[]>(cues);
+  cuesRef.current = cues;
+  const currentTimeRef = useRef(0);
+  currentTimeRef.current = currentTime;
 
-  const flashNotice = useCallback((msg: string) => {
-    setStageNotice(msg);
-    if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
-    noticeTimerRef.current = window.setTimeout(() => {
-      setStageNotice(null);
-    }, 1800);
-  }, []);
-
-  const triggerSeekBurst = useCallback(
-    (side: "left" | "right", seconds: number) => {
-      setSeekBurst({ side, seconds, key: Date.now() });
-      if (seekBurstTimerRef.current) {
-        window.clearTimeout(seekBurstTimerRef.current);
+  const flashNotice = useCallback(
+    (text: string, kind: "info" | "error" = "info") => {
+      if (noticeTimerRef.current !== null) {
+        window.clearTimeout(noticeTimerRef.current);
       }
-      seekBurstTimerRef.current = window.setTimeout(() => {
-        setSeekBurst(null);
-      }, 650);
+      setNotice({ kind, text });
+      noticeTimerRef.current = window.setTimeout(() => {
+        setNotice(null);
+        noticeTimerRef.current = null;
+      }, kind === "error" ? 12000 : 3500);
     },
     []
   );
 
-  const revealControlsTemporarily = useCallback((durationMs = 2800) => {
-    setControlsVisible(true);
-    if (hideControlsTimerRef.current) {
-      window.clearTimeout(hideControlsTimerRef.current);
-      hideControlsTimerRef.current = null;
-    }
-    if (settingsMenuOpenRef.current) return;
-    hideControlsTimerRef.current = window.setTimeout(() => {
-      if (!settingsMenuOpenRef.current) {
-        setControlsVisible(false);
-      }
-    }, durationMs);
-  }, []);
-
-  const openSettingsMenu = useCallback((initialTab: "root" | "speed" | "sync" = "root") => {
-    setSettingsSubmenu(initialTab);
-    setSettingsMenuOpen(true);
-    setControlsVisible(true);
-    if (hideControlsTimerRef.current) {
-      window.clearTimeout(hideControlsTimerRef.current);
-      hideControlsTimerRef.current = null;
-    }
-  }, []);
-
-  const closeSettingsMenu = useCallback(() => {
-    setSettingsMenuOpen(false);
-    setSettingsSubmenu("root");
-  }, []);
-
-  const toggleFullscreen = useCallback(() => {
-    if (isNativeFullscreen || isPseudoFullscreen) {
-      if (document.fullscreenElement) {
-        document.exitFullscreen?.().catch(() => {});
-      }
-      setIsPseudoFullscreen(false);
-      return;
-    }
-    const el = stageRef.current;
-    if (!el) return;
-    if (
-      typeof el.requestFullscreen === "function" &&
-      document.fullscreenEnabled !== false
-    ) {
-      el.requestFullscreen().catch(() => {
-        setIsPseudoFullscreen(true);
-      });
-    } else {
-      setIsPseudoFullscreen(true);
-    }
-  }, [isNativeFullscreen, isPseudoFullscreen]);
-
   useEffect(() => {
-    const onFsChange = () => {
-      const active = Boolean(document.fullscreenElement);
-      setIsNativeFullscreen(active);
-      if (!active) {
-        setIsPseudoFullscreen(false);
-      }
-    };
-    document.addEventListener("fullscreenchange", onFsChange);
     return () => {
-      document.removeEventListener("fullscreenchange", onFsChange);
-      stopJapaneseSpeech();
-      if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
-      if (seekBurstTimerRef.current) window.clearTimeout(seekBurstTimerRef.current);
-      if (singleTapTimerRef.current) window.clearTimeout(singleTapTimerRef.current);
-      if (hideControlsTimerRef.current) {
-        window.clearTimeout(hideControlsTimerRef.current);
+      if (noticeTimerRef.current !== null) {
+        window.clearTimeout(noticeTimerRef.current);
       }
-      if (mediaUrl) {
+      if (controlsTimerRef.current !== null) {
+        window.clearTimeout(controlsTimerRef.current);
+      }
+      if (seekBadgeTimerRef.current !== null) {
+        window.clearTimeout(seekBadgeTimerRef.current);
+      }
+      if (singleClickTimerRef.current !== null) {
+        window.clearTimeout(singleClickTimerRef.current);
+      }
+      if (mediaUrlRef.current) {
         try {
-          URL.revokeObjectURL(mediaUrl);
+          URL.revokeObjectURL(mediaUrlRef.current);
         } catch {
           // ignore
         }
+        mediaUrlRef.current = null;
       }
+      if (autoAbortRef.current) {
+        autoAbortRef.current.abort();
+        autoAbortRef.current = null;
+      }
+      stopJapaneseSpeech();
     };
-  }, [mediaUrl]);
+  }, []);
 
-  const onFullscreenChangeRef = useRef(onFullscreenChange);
-  onFullscreenChangeRef.current = onFullscreenChange;
+  const getActiveMediaEl = useCallback((): HTMLMediaElement | null => {
+    if (mediaKind === "video") return videoRef.current;
+    if (mediaKind === "audio") return audioRef.current;
+    return null;
+  }, [mediaKind]);
+
+  // Helper to apply JP + optional translation merge cleanly
+  const computeMergedCues = useCallback(
+    (
+      baseCues: ParsedSubtitleCue[],
+      translationText: string | null
+    ): { cues: ParsedSubtitleCue[]; matchedCount: number } => {
+      if (!baseCues.length) {
+        return { cues: [], matchedCount: 0 };
+      }
+      if (!translationText) {
+        return { cues: baseCues, matchedCount: 0 };
+      }
+      const trCues = parseTranslationSubtitleText(translationText);
+      if (!trCues.length) {
+        return { cues: baseCues, matchedCount: 0 };
+      }
+      const { merged, matchedCount } = mergeTranslationCues(baseCues, trCues);
+      return {
+        cues: matchedCount > 0 ? merged : baseCues,
+        matchedCount,
+      };
+    },
+    []
+  );
+
+  // Hydrate persisted Video, Subtitles, Translation & Preferences from IndexedDB on mount
+  useEffect(() => {
+    let cancelled = false;
+    void loadAllChoukaiUploads()
+      .then((saved) => {
+        if (cancelled) return;
+
+        if (saved.prefs) {
+          if (
+            typeof saved.prefs.offsetMs === "number" &&
+            Number.isFinite(saved.prefs.offsetMs)
+          ) {
+            setOffsetMs(saved.prefs.offsetMs);
+          }
+          if (
+            typeof saved.prefs.playbackRate === "number" &&
+            saved.prefs.playbackRate >= 0.5 &&
+            saved.prefs.playbackRate <= 2
+          ) {
+            setPlaybackRate(saved.prefs.playbackRate);
+          }
+          if (typeof saved.prefs.showSubtitles === "boolean") {
+            setShowSubtitles(saved.prefs.showSubtitles);
+          }
+          setShowTranslation(Boolean(saved.prefs.showTranslation));
+          if (
+            typeof saved.prefs.lastTime === "number" &&
+            saved.prefs.lastTime > 0
+          ) {
+            pendingResumeTimeRef.current = saved.prefs.lastTime;
+          }
+        }
+
+        if (saved.video?.blob) {
+          const url = URL.createObjectURL(saved.video.blob);
+          mediaUrlRef.current = url;
+          mediaBlobRef.current = saved.video.blob;
+          setMediaUrl(url);
+          setMediaKind(saved.video.kind);
+          setMediaName(saved.video.name);
+          setMediaSize(saved.video.size || saved.video.blob.size);
+          setVideoAspect(saved.video.aspect || null);
+        }
+
+        const loadedJpCues = Array.isArray(saved.jpSubs?.cues)
+          ? saved.jpSubs!.cues
+          : [];
+        const loadedTrText = saved.trSubs?.rawText || null;
+
+        if (saved.jpSubs) {
+          setJpSubName(saved.jpSubs.name);
+          setJpRawCues(loadedJpCues);
+        }
+        if (saved.trSubs) {
+          setTrSubName(saved.trSubs.name);
+          setTrRawText(loadedTrText);
+        }
+
+        if (loadedJpCues.length > 0) {
+          const { cues: merged } = computeMergedCues(loadedJpCues, loadedTrText);
+          setCues(merged);
+          const resumeT = saved.prefs?.lastTime || 0;
+          const resumeIdx =
+            resumeT > 0 ? findCueIndexForTime(merged, resumeT) : 0;
+          setActiveCueIdx(Math.max(0, resumeIdx));
+          if (!saved.video) {
+            setDuration(merged[merged.length - 1]?.end || 0);
+          }
+        }
+
+        hydratedRef.current = true;
+        setHydrating(false);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          hydratedRef.current = true;
+          setHydrating(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [computeMergedCues]);
+
+  // Persist player preferences whenever they change (after hydration)
+  useEffect(() => {
+    if (!hydratedRef.current) return;
+    const timer = window.setTimeout(() => {
+      void saveChoukaiPlayerPrefs({
+        offsetMs,
+        playbackRate,
+        showSubtitles,
+        showTranslation,
+        lastTime: currentTimeRef.current,
+      });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [offsetMs, playbackRate, showSubtitles, showTranslation, isPlaying]);
+
+  // YouTube-style auto-hide controls when playing and idle
+  const pokeControls = useCallback(() => {
+    setControlsVisible(true);
+    if (controlsTimerRef.current !== null) {
+      window.clearTimeout(controlsTimerRef.current);
+      controlsTimerRef.current = null;
+    }
+    if (isPlaying && !settingsOpen && !tappedWord && !isDraggingSeek) {
+      controlsTimerRef.current = window.setTimeout(() => {
+        setControlsVisible(false);
+        controlsTimerRef.current = null;
+      }, 2800);
+    }
+  }, [isPlaying, settingsOpen, tappedWord, isDraggingSeek]);
 
   useEffect(() => {
-    onFullscreenChangeRef.current?.(isFullscreen);
-    if (!isFullscreen || typeof document === "undefined") return undefined;
+    if (!isPlaying || settingsOpen || tappedWord || isDraggingSeek) {
+      setControlsVisible(true);
+      if (controlsTimerRef.current !== null) {
+        window.clearTimeout(controlsTimerRef.current);
+        controlsTimerRef.current = null;
+      }
+      return;
+    }
+    controlsTimerRef.current = window.setTimeout(() => {
+      setControlsVisible(false);
+      controlsTimerRef.current = null;
+    }, 2800);
+    return () => {
+      if (controlsTimerRef.current !== null) {
+        window.clearTimeout(controlsTimerRef.current);
+        controlsTimerRef.current = null;
+      }
+    };
+  }, [isPlaying, settingsOpen, tappedWord, isDraggingSeek]);
+
+  const flashSeekBadge = useCallback(
+    (kind: "back" | "forward" | "play" | "pause") => {
+      setSeekBadge(kind);
+      if (seekBadgeTimerRef.current !== null) {
+        window.clearTimeout(seekBadgeTimerRef.current);
+      }
+      seekBadgeTimerRef.current = window.setTimeout(() => {
+        setSeekBadge(null);
+        seekBadgeTimerRef.current = null;
+      }, 520);
+    },
+    []
+  );
+
+  // Sync volume/mute/rate to active media element
+  useEffect(() => {
+    const el = getActiveMediaEl();
+    if (!el) return;
+    el.volume = volume;
+    el.muted = isMuted;
+    el.playbackRate = playbackRate;
+  }, [getActiveMediaEl, volume, isMuted, playbackRate, mediaUrl]);
+
+  // Track native fullscreen changes & keep CSS fallback body scroll clean
+  useEffect(() => {
+    const onFsChange = () => {
+      const nativeActive = Boolean(document.fullscreenElement);
+      isNativeFullscreenRef.current = nativeActive;
+      setIsFullscreen(nativeActive);
+      onFullscreenChange?.(nativeActive);
+    };
+    document.addEventListener("fullscreenchange", onFsChange);
+    return () => document.removeEventListener("fullscreenchange", onFsChange);
+  }, [onFullscreenChange]);
+
+  useEffect(() => {
+    if (!isFullscreen) return undefined;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
@@ -917,3000 +729,1512 @@ export function ChoukaiStudio({
     };
   }, [isFullscreen]);
 
+  // Sync time & active subtitle cue while playing
   useEffect(() => {
-    return () => {
-      onFullscreenChangeRef.current?.(false);
-    };
-  }, []);
+    if (mediaKind === "none" || !isPlaying) return undefined;
+    let rafId = 0;
+    let lastShownSec = -1;
 
-  // Helper to get active HTMLMediaElement when loaded
-  const getActiveMediaEl = useCallback((): HTMLMediaElement | null => {
-    if (mediaKind === "video") return videoRef.current;
-    if (mediaKind === "audio") return audioRef.current;
-    return null;
-  }, [mediaKind]);
+    const tick = () => {
+      const el = mediaKind === "video" ? videoRef.current : audioRef.current;
+      if (el) {
+        const t = el.currentTime || 0;
+        const list = cuesRef.current;
+        const offSec = offsetMsRef.current / 1000;
 
-  // Toggle Save Word in Shared My Dictionary
-  const togglePersonalWord = useCallback(
-    (entry: PassageDictEntry, sourceTitle?: string) => {
-      setPersonalDict((prev) => {
-        const exists = prev.some((w) => w.word === entry.word);
-        const next = exists
-          ? prev.filter((w) => w.word !== entry.word)
-          : [
-              {
-                id: `${entry.word}-${Date.now()}`,
-                word: entry.word,
-                reading: entry.reading || entry.word,
-                romaji: entry.romaji || "",
-                meaning: entry.meaning?.trim() || entry.reading || entry.word,
-                meaningUrRo: entry.meaningUrRo,
-                urduMeaning: entry.urduMeaning,
-                sindhiMeaning: entry.sindhiMeaning,
-                sourceStoryTitle: sourceTitle || "Choukai Listening",
-                remembered: false,
-                addedAt: Date.now(),
-              },
-              ...prev,
-            ];
-        savePersonalDict(next, CHOUKAI_PERSONAL_DICT_KEY);
-        return next;
-      });
-    },
-    []
-  );
+        if (list.length > 0) {
+          const curIdx = activeCueIdxRef.current;
+          if (loopLine && curIdx >= 0 && list[curIdx]) {
+            const cur = list[curIdx];
+            if (t - offSec >= cur.end) {
+              const restart = Math.max(0, cur.start + offSec);
+              el.currentTime = restart;
+              setCurrentTime(restart);
+              rafId = window.requestAnimationFrame(tick);
+              return;
+            }
+          }
+          const found = findCueIndexForTime(list, t - offSec);
+          if (found >= 0 && found !== curIdx) {
+            activeCueIdxRef.current = found;
+            setActiveCueIdx(found);
+          }
+        }
 
-  const handleSaveCustomWord = useCallback(
-    (wordData: {
-      id?: string;
-      word: string;
-      reading: string;
-      romaji: string;
-      meaning: string;
-      meaningUrRo?: string;
-      urduMeaning?: string;
-      sindhiMeaning?: string;
-      note?: string;
-      sourceStoryId?: string;
-      sourceStoryTitle?: string;
-    }) => {
-      setPersonalDict((prev) => {
-        const target =
-          (wordData.id && prev.find((w) => w.id === wordData.id)) ||
-          prev.find((w) => w.word === wordData.word);
-        const next: PersonalDictWord[] = target
-          ? prev.map((item) =>
-              item.id === target.id
-                ? {
-                    ...item,
-                    word: wordData.word,
-                    reading: wordData.reading,
-                    romaji: wordData.romaji,
-                    meaning: wordData.meaning,
-                    meaningUrRo: wordData.meaningUrRo,
-                    urduMeaning: wordData.urduMeaning,
-                    sindhiMeaning: wordData.sindhiMeaning,
-                    note: wordData.note,
-                    sourceStoryTitle:
-                      wordData.sourceStoryTitle ?? item.sourceStoryTitle,
-                  }
-                : item
-            )
-          : [
-              {
-                id: `${wordData.word}-${Date.now()}`,
-                word: wordData.word,
-                reading: wordData.reading,
-                romaji: wordData.romaji,
-                meaning: wordData.meaning,
-                meaningUrRo: wordData.meaningUrRo,
-                urduMeaning: wordData.urduMeaning,
-                sindhiMeaning: wordData.sindhiMeaning,
-                note: wordData.note,
-                sourceStoryTitle:
-                  wordData.sourceStoryTitle || "Choukai Listening",
-                remembered: false,
-                addedAt: Date.now(),
-              },
-              ...prev,
-            ];
-        savePersonalDict(next, CHOUKAI_PERSONAL_DICT_KEY);
-        return next;
-      });
-    },
-    []
-  );
-
-  const handleToggleRememberedWord = useCallback((id: string) => {
-    setPersonalDict((prev) => {
-      const next = prev.map((w) =>
-        w.id === id ? { ...w, remembered: !w.remembered } : w
-      );
-      savePersonalDict(next, CHOUKAI_PERSONAL_DICT_KEY);
-      return next;
-    });
-  }, []);
-
-  const handleDeletePersonalWord = useCallback((id: string) => {
-    setPersonalDict((prev) => {
-      const next = prev.filter((w) => w.id !== id);
-      savePersonalDict(next, CHOUKAI_PERSONAL_DICT_KEY);
-      return next;
-    });
-  }, []);
-
-  const openKanjiDetails = useCallback((char: string) => {
-    const info =
-      DOKKAI_KANJI_BANK[char] ||
-      DOKKAI_EXTRA_KANJI_BANK[char] ||
-      readCachedOnlineKanji(char) || {
-        kanji: char,
-        jlpt: "N3",
-        onyomi: "—",
-        kunyomi: "—",
-        englishMeaning: "—",
-        urduMeaning: "",
-        sindhiMeaning: "",
-        wordCount: 0,
-      };
-    setActiveKanjiModal(info);
-  }, []);
-
-  const openWordTap = useCallback(
-    (
-      tok: SentenceWordToken,
-      el: HTMLElement,
-      sourceTitle?: string,
-      pauseMediaIfPlaying?: boolean
-    ) => {
-      if (tok.isPunctuation) return;
-      if (pauseMediaIfPlaying) {
-        const mediaEl = getActiveMediaEl();
-        if (mediaEl && !mediaEl.paused) {
-          wasPlayingBeforeLookupRef.current = true;
-          mediaEl.pause();
-          setIsPlayingMedia(false);
-        } else if (isPlayingMedia) {
-          wasPlayingBeforeLookupRef.current = true;
-          stopJapaneseSpeech();
-          setIsPlayingMedia(false);
-        } else {
-          wasPlayingBeforeLookupRef.current = false;
+        if (Math.abs(t - lastShownSec) >= 0.08) {
+          lastShownSec = t;
+          setCurrentTime(t);
         }
       }
-      const rect = el.getBoundingClientRect();
-      setTappedWordPopup({
-        token: tok,
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [mediaKind, isPlaying, loopLine]);
+
+  const handleTogglePlay = useCallback(() => {
+    const el = getActiveMediaEl();
+    if (!el) return;
+    if (el.paused) {
+      el.play().catch(() => {
+        flashNotice("Press play again to start playback.", "error");
+      });
+    } else {
+      el.pause();
+    }
+  }, [getActiveMediaEl, flashNotice]);
+
+  const handleSeek = useCallback(
+    (nextTime: number) => {
+      const clamped = Math.max(0, Math.min(duration || 0, nextTime));
+      const el = getActiveMediaEl();
+      if (el) {
+        el.currentTime = clamped;
+      }
+      setCurrentTime(clamped);
+      const list = cuesRef.current;
+      if (list.length > 0) {
+        const idx = findCueIndexForTime(list, clamped - offsetMsRef.current / 1000);
+        if (idx >= 0) {
+          activeCueIdxRef.current = idx;
+          setActiveCueIdx(idx);
+        }
+      }
+    },
+    [duration, getActiveMediaEl]
+  );
+
+  // Release scrubber drag smoothly even if pointer leaves the bar
+  useEffect(() => {
+    if (!isDraggingSeek) return undefined;
+    const onPointerMove = (clientX: number) => {
+      const bar = scrubberRef.current;
+      if (!bar || !duration) return;
+      const rect = bar.getBoundingClientRect();
+      const pct = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      setHoverSeek({ pct: pct * 100, time: pct * duration });
+      handleSeek(pct * duration);
+    };
+    const onMouseMove = (e: MouseEvent) => onPointerMove(e.clientX);
+    const onEnd = () => setIsDraggingSeek(false);
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseup", onEnd);
+    window.addEventListener("touchend", onEnd);
+    window.addEventListener("touchcancel", onEnd);
+    return () => {
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseup", onEnd);
+      window.removeEventListener("touchend", onEnd);
+      window.removeEventListener("touchcancel", onEnd);
+    };
+  }, [isDraggingSeek, duration, handleSeek]);
+
+  // Load official YouTube IFrame API & sync active subtitle cue while playing a YouTube URL
+  useEffect(() => {
+    const activeId = ytVideo?.videoId;
+    if (!activeId) {
+      if (ytPlayerRef.current) {
+        try {
+          ytPlayerRef.current.destroy?.();
+        } catch {
+          // ignore
+        }
+        ytPlayerRef.current = null;
+      }
+      return undefined;
+    }
+
+    let cancelled = false;
+    let pollId: number | null = null;
+    const ytGlobal = window as unknown as {
+      YT?: {
+        Player?: new (
+          el: HTMLElement | string,
+          opts: Record<string, unknown>
+        ) => YtPlayerLike;
+      };
+      onYouTubeIframeAPIReady?: () => void;
+    };
+
+    const mountPlayer = () => {
+      if (cancelled || !ytContainerRef.current || !ytGlobal.YT?.Player) return;
+      if (ytPlayerRef.current) {
+        try {
+          ytPlayerRef.current.destroy?.();
+        } catch {
+          // ignore
+        }
+        ytPlayerRef.current = null;
+      }
+      const hostEl = ytContainerRef.current;
+      hostEl.innerHTML = "";
+      const mountNode = document.createElement("div");
+      mountNode.style.width = "100%";
+      mountNode.style.height = "100%";
+      hostEl.appendChild(mountNode);
+
+      try {
+        ytPlayerRef.current = new ytGlobal.YT.Player(mountNode, {
+          width: "100%",
+          height: "100%",
+          videoId: activeId,
+          playerVars: {
+            rel: 0,
+            modestbranding: 1,
+            playsinline: 1,
+            origin: window.location.origin,
+          },
+          events: {
+            onReady: () => {
+              if (cancelled) return;
+              const d = ytPlayerRef.current?.getDuration?.() || 0;
+              if (Number.isFinite(d) && d > 0) setDuration(d);
+            },
+          },
+        });
+      } catch {
+        // Fallback if IFrame API blocked
+      }
+
+      pollId = window.setInterval(() => {
+        if (cancelled) return;
+        const p = ytPlayerRef.current;
+        if (!p?.getCurrentTime) return;
+        try {
+          const t = Number(p.getCurrentTime() || 0);
+          if (!Number.isFinite(t) || t < 0) return;
+          currentTimeRef.current = t;
+          const list = cuesRef.current;
+          if (list.length > 0) {
+            const found = findCueIndexForTime(
+              list,
+              t - offsetMsRef.current / 1000
+            );
+            if (found >= 0 && found !== activeCueIdxRef.current) {
+              activeCueIdxRef.current = found;
+              setActiveCueIdx(found);
+            }
+          }
+        } catch {
+          // ignore poll errors
+        }
+      }, 250);
+    };
+
+    if (ytGlobal.YT?.Player) {
+      mountPlayer();
+    } else {
+      const prevReady = ytGlobal.onYouTubeIframeAPIReady;
+      ytGlobal.onYouTubeIframeAPIReady = () => {
+        try {
+          prevReady?.();
+        } catch {
+          // ignore
+        }
+        mountPlayer();
+      };
+      if (!document.getElementById("yt-iframe-api-script")) {
+        const script = document.createElement("script");
+        script.id = "yt-iframe-api-script";
+        script.src = "https://www.youtube.com/iframe_api";
+        script.async = true;
+        document.head.appendChild(script);
+      }
+    }
+
+    return () => {
+      cancelled = true;
+      if (pollId !== null) window.clearInterval(pollId);
+      if (ytPlayerRef.current) {
+        try {
+          ytPlayerRef.current.destroy?.();
+        } catch {
+          // ignore
+        }
+        ytPlayerRef.current = null;
+      }
+    };
+  }, [ytVideo?.videoId]);
+
+  const handleLoadYouTube = useCallback(
+    async (withSubtitles: boolean) => {
+      const videoId = extractYouTubeVideoId(ytInput);
+      if (!videoId) {
+        flashNotice(
+          "Please paste a valid YouTube video URL (youtube.com/watch?v=... or youtu.be/...).",
+          "error"
+        );
+        return;
+      }
+
+      // Pause local media if playing
+      const localEl = getActiveMediaEl();
+      if (localEl && !localEl.paused) localEl.pause();
+      setIsPlaying(false);
+      stopJapaneseSpeech();
+
+      const watchUrl = `https://www.youtube.com/watch?v=${videoId}`;
+      const initialSaved: SavedYouTubeVideo = {
+        videoId,
+        title: `YouTube (${videoId})`,
+        url: watchUrl,
+      };
+      setYtVideo(initialSaved);
+      setYtInput("");
+      try {
+        window.localStorage.setItem(YT_STORAGE_KEY, JSON.stringify(initialSaved));
+      } catch {
+        // ignore storage errors
+      }
+
+      setYtLoading(true);
+      try {
+        if (!withSubtitles) {
+          const resp = await fetch("/api/choukai/video-meta", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ urlOrId: watchUrl }),
+          });
+          if (resp.ok) {
+            const data = (await resp.json()) as {
+              video?: { title?: string };
+            };
+            const title = String(data?.video?.title || initialSaved.title).slice(0, 140);
+            const updated: SavedYouTubeVideo = { videoId, title, url: watchUrl };
+            setYtVideo(updated);
+            try {
+              window.localStorage.setItem(YT_STORAGE_KEY, JSON.stringify(updated));
+            } catch {
+              // ignore
+            }
+            flashNotice(`Playing YouTube: ${title}`);
+          } else {
+            flashNotice("YouTube video loaded.");
+          }
+          return;
+        }
+
+        flashNotice("Loading YouTube video & auto-fetching subtitles...");
+        const resp = await fetch("/api/choukai/load-video", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ urlOrId: watchUrl }),
+        });
+        const data = (await resp.json().catch(() => ({}))) as {
+          error?: string;
+          video?: { title?: string; durationSec?: number };
+          cues?: Array<{
+            start: number;
+            end: number;
+            text: string;
+            translation?: string;
+            translationUr?: string;
+            translationSd?: string;
+          }>;
+        };
+        if (data?.video?.title) {
+          const updated: SavedYouTubeVideo = {
+            videoId,
+            title: String(data.video.title).slice(0, 140),
+            url: watchUrl,
+          };
+          setYtVideo(updated);
+          try {
+            window.localStorage.setItem(YT_STORAGE_KEY, JSON.stringify(updated));
+          } catch {
+            // ignore
+          }
+        }
+        if (!resp.ok || !Array.isArray(data.cues) || !data.cues.length) {
+          flashNotice(
+            data.error ||
+              "Video loaded, but no captions were found for this link.",
+            "error"
+          );
+          return;
+        }
+
+        const loadedCues: ParsedSubtitleCue[] = data.cues
+          .map((c, idx) => ({
+            id: idx + 1,
+            start: Number(c.start) || 0,
+            end: Math.max((Number(c.start) || 0) + 0.5, Number(c.end) || 0),
+            text: String(c.text || "").trim(),
+            rawCueText: String(c.text || "").trim(),
+            translation: String(c.translation || "").trim() || undefined,
+            translationUr: String(c.translationUr || "").trim() || undefined,
+            translationSd: String(c.translationSd || "").trim() || undefined,
+          }))
+          .filter((c) => c.text.length > 0);
+
+        if (!loadedCues.length) {
+          flashNotice("Video loaded, but no subtitle lines were found.", "error");
+          return;
+        }
+
+        const baseTitle = (data.video?.title || `yt-${videoId}`)
+          .replace(/[\\/:*?"<>|]/g, "")
+          .slice(0, 50);
+        const jpName = `${baseTitle}.yt.ja.srt`;
+        const trName = `${baseTitle}.yt.en-ur-sd.srt`;
+        const jpOnly = stripTranslationsFromCues(loadedCues);
+        const jpSrt = buildSrtFromCues(jpOnly);
+        const trSrt = buildTranslationSrtFromCues(loadedCues);
+
+        setJpSubName(jpName);
+        setJpRawCues(jpOnly);
+        setTrSubName(trSrt ? trName : null);
+        setTrRawText(trSrt || null);
+        setCues(loadedCues);
+        setVisibleLimit(MAX_VISIBLE_LINES);
+        setShowSubtitles(true);
+        setShowTranslation(true);
+        activeCueIdxRef.current = 0;
+        setActiveCueIdx(0);
+        if (data.video?.durationSec) setDuration(data.video.durationSec);
+
+        try {
+          await saveChoukaiJpSubsUpload({
+            name: jpName,
+            rawText: jpSrt,
+            cues: jpOnly,
+          });
+          if (trSrt) {
+            await saveChoukaiTrSubsUpload({ name: trName, rawText: trSrt });
+          }
+        } catch {
+          // Non-fatal persistence failure
+        }
+
+        flashNotice(
+          `YouTube ready: ${loadedCues.length} subtitle lines + translations saved.`
+        );
+      } catch (err) {
+        flashNotice(
+          err instanceof Error
+            ? err.message
+            : "Could not fetch YouTube subtitles.",
+          "error"
+        );
+      } finally {
+        setYtLoading(false);
+      }
+    },
+    [ytInput, getActiveMediaEl, flashNotice]
+  );
+
+  const handleRemoveYouTube = useCallback(() => {
+    setYtVideo(null);
+    try {
+      window.localStorage.removeItem(YT_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    flashNotice("YouTube video removed.");
+  }, [flashNotice]);
+
+  const handleJumpToCue = useCallback(
+    (idx: number) => {
+      const cue = cuesRef.current[idx];
+      if (!cue) return;
+      activeCueIdxRef.current = idx;
+      setActiveCueIdx(idx);
+      const targetTime = Math.max(0, cue.start + offsetMsRef.current / 1000);
+      if (ytVideo && ytPlayerRef.current?.seekTo) {
+        try {
+          ytPlayerRef.current.seekTo(targetTime, true);
+          ytPlayerRef.current.playVideo?.();
+          setCurrentTime(targetTime);
+          return;
+        } catch {
+          // fall through
+        }
+      }
+      const el = getActiveMediaEl();
+      if (el) {
+        el.currentTime = targetTime;
+        setCurrentTime(targetTime);
+        if (el.paused) {
+          el.play().catch(() => {});
+        }
+      } else {
+        setCurrentTime(targetTime);
+        speakJapanese(cue.text, playbackRate);
+      }
+    },
+    [ytVideo, getActiveMediaEl, playbackRate]
+  );
+
+  const handleToggleFullscreen = useCallback(async () => {
+    const node = stageRef.current;
+    if (!node) return;
+    if (document.fullscreenElement) {
+      try {
+        await document.exitFullscreen();
+      } catch {
+        isNativeFullscreenRef.current = false;
+        setIsFullscreen(false);
+        onFullscreenChange?.(false);
+      }
+      return;
+    }
+    if (isFullscreen && !isNativeFullscreenRef.current) {
+      setIsFullscreen(false);
+      onFullscreenChange?.(false);
+      return;
+    }
+    if (node.requestFullscreen) {
+      try {
+        await node.requestFullscreen();
+        return;
+      } catch {
+        // Fallback to CSS fullscreen inside restricted iframes or mobile browsers
+      }
+    }
+    setIsFullscreen(true);
+    onFullscreenChange?.(true);
+  }, [isFullscreen, onFullscreenChange]);
+
+  // Keyboard shortcuts (YouTube-style: Space, ←/→, M, C, T, R, F)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.code === "Space" && mediaKind !== "none") {
+        e.preventDefault();
+        handleTogglePlay();
+        pokeControls();
+      } else if (e.key === "ArrowLeft" && mediaKind !== "none") {
+        e.preventDefault();
+        handleSeek(currentTimeRef.current - 5);
+        flashSeekBadge("back");
+        pokeControls();
+      } else if (e.key === "ArrowRight" && mediaKind !== "none") {
+        e.preventDefault();
+        handleSeek(currentTimeRef.current + 5);
+        flashSeekBadge("forward");
+        pokeControls();
+      } else if ((e.key === "m" || e.key === "M") && mediaKind !== "none") {
+        e.preventDefault();
+        setIsMuted((m) => !m);
+        pokeControls();
+      } else if (e.key === "c" || e.key === "C") {
+        e.preventDefault();
+        setShowSubtitles((v) => !v);
+        pokeControls();
+      } else if (e.key === "t" || e.key === "T") {
+        e.preventDefault();
+        setShowTranslation((v) => !v);
+        pokeControls();
+      } else if ((e.key === "r" || e.key === "R") && cuesRef.current.length > 0) {
+        e.preventDefault();
+        handleJumpToCue(activeCueIdxRef.current);
+      } else if ((e.key === "f" || e.key === "F") && mediaKind === "video") {
+        e.preventDefault();
+        void handleToggleFullscreen();
+      } else if (e.key === "Escape") {
+        if (settingsOpen) {
+          setSettingsOpen(false);
+        } else if (isFullscreen && !document.fullscreenElement) {
+          setIsFullscreen(false);
+          onFullscreenChange?.(false);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [
+    mediaKind,
+    settingsOpen,
+    isFullscreen,
+    onFullscreenChange,
+    handleTogglePlay,
+    handleSeek,
+    handleJumpToCue,
+    handleToggleFullscreen,
+    pokeControls,
+    flashSeekBadge,
+  ]);
+
+  // Upload handlers (all persisted to IndexedDB until explicitly removed)
+  const loadVideoFile = useCallback(
+    async (file: File) => {
+      stopJapaneseSpeech();
+      setIsPlaying(false);
+      const kind: "video" | "audio" = isAudioFile(file) ? "audio" : "video";
+
+      if (mediaUrlRef.current) {
+        try {
+          URL.revokeObjectURL(mediaUrlRef.current);
+        } catch {
+          // ignore
+        }
+      }
+      const url = URL.createObjectURL(file);
+      mediaUrlRef.current = url;
+      mediaBlobRef.current = file;
+      pendingResumeTimeRef.current = 0;
+
+      setMediaUrl(url);
+      setMediaKind(kind);
+      setMediaName(file.name);
+      setMediaSize(file.size);
+      setVideoAspect(null);
+      setCurrentTime(0);
+      setDuration(0);
+
+      try {
+        await saveChoukaiVideoUpload(file, {
+          name: file.name,
+          type: file.type,
+          kind,
+          aspect: null,
+        });
+        flashNotice(`${kind === "audio" ? "Audio" : "Video"} saved — stays until removed.`);
+      } catch {
+        flashNotice(
+          `${kind === "audio" ? "Audio" : "Video"} loaded, but browser storage is full so it may not persist after reload.`,
+          "error"
+        );
+      }
+    },
+    [flashNotice]
+  );
+
+  const loadTranslationText = useCallback(
+    async (rawText: string, fileName: string) => {
+      const trCues = parseTranslationSubtitleText(rawText);
+      if (!trCues.length) {
+        flashNotice(`No translation lines found in ${fileName}.`, "error");
+        return;
+      }
+
+      setTrSubName(fileName);
+      setTrRawText(rawText);
+      setShowTranslation(true);
+
+      const base = jpRawCues.length > 0 ? stripTranslationsFromCues(jpRawCues) : [];
+      if (base.length > 0) {
+        const { cues: merged, matchedCount } = computeMergedCues(base, rawText);
+        setCues(merged);
+        if (matchedCount === 0) {
+          flashNotice(
+            `Translation saved (${fileName}), but timestamps didn't match current subtitles.`,
+            "error"
+          );
+        } else {
+          flashNotice(`Translation saved (${matchedCount}/${base.length} lines matched).`);
+        }
+      } else {
+        flashNotice(`Translation saved (${fileName}) — upload Japanese subtitles to pair.`);
+      }
+
+      try {
+        await saveChoukaiTrSubsUpload({ name: fileName, rawText });
+      } catch {
+        flashNotice("Could not save translation to browser storage.", "error");
+      }
+    },
+    [jpRawCues, computeMergedCues, flashNotice]
+  );
+
+  const loadJapaneseSubFile = useCallback(
+    async (file: File) => {
+      const rawText = await file.text();
+      const parsed = parseSubtitleText(rawText);
+      if (!parsed.length) {
+        flashNotice(`No valid subtitle lines found in ${file.name}.`, "error");
+        return;
+      }
+
+      const fileHasJp = parsed.some((c) => JP_CHAR_RE.test(c.text));
+      const baseHasJp = jpRawCues.some((c) => JP_CHAR_RE.test(c.text));
+      if (!fileHasJp && baseHasJp) {
+        await loadTranslationText(rawText, file.name);
+        return;
+      }
+
+      const cleanBase = stripTranslationsFromCues(parsed);
+      setJpSubName(file.name);
+      setJpRawCues(parsed);
+      setVisibleLimit(MAX_VISIBLE_LINES);
+
+      const embeddedMeaningsCount = parsed.filter((c) =>
+        Boolean(c.translation || c.translationUr || c.translationSd)
+      ).length;
+
+      let finalCues = parsed;
+      let trMatched = 0;
+      if (trRawText) {
+        const res = computeMergedCues(cleanBase, trRawText);
+        if (res.matchedCount > 0) {
+          finalCues = res.cues;
+          trMatched = res.matchedCount;
+        }
+      }
+
+      setCues(finalCues);
+      activeCueIdxRef.current = 0;
+      setActiveCueIdx(0);
+      if (embeddedMeaningsCount > 0 || trMatched > 0) {
+        setShowTranslation(true);
+      }
+      if (mediaKind === "none" && finalCues.length > 0) {
+        setDuration(finalCues[finalCues.length - 1].end || 0);
+      }
+
+      try {
+        await saveChoukaiJpSubsUpload({
+          name: file.name,
+          rawText,
+          cues: parsed,
+        });
+        if (trMatched > 0) {
+          flashNotice(`Subtitles saved (${parsed.length} lines + ${trMatched} translations).`);
+        } else {
+          flashNotice(`Subtitles saved (${parsed.length} lines) — stays until removed.`);
+        }
+      } catch {
+        flashNotice(
+          "Subtitles loaded, but could not persist to browser storage.",
+          "error"
+        );
+      }
+    },
+    [jpRawCues, trRawText, mediaKind, computeMergedCues, loadTranslationText, flashNotice]
+  );
+
+  const handleRemoveVideo = useCallback(async () => {
+    stopJapaneseSpeech();
+    const el = getActiveMediaEl();
+    if (el) el.pause();
+    setIsPlaying(false);
+    if (mediaUrlRef.current) {
+      try {
+        URL.revokeObjectURL(mediaUrlRef.current);
+      } catch {
+        // ignore
+      }
+      mediaUrlRef.current = null;
+    }
+    mediaBlobRef.current = null;
+    if (autoAbortRef.current) {
+      autoAbortRef.current.abort();
+      autoAbortRef.current = null;
+      setAutoJob(null);
+    }
+    setMediaUrl(null);
+    setMediaKind("none");
+    setMediaName(null);
+    setMediaSize(0);
+    setVideoAspect(null);
+    setCurrentTime(0);
+    setDuration(cuesRef.current[cuesRef.current.length - 1]?.end || 0);
+    pendingResumeTimeRef.current = null;
+    try {
+      await removeChoukaiVideoUpload();
+      await saveChoukaiPlayerPrefs({
+        offsetMs,
+        playbackRate,
+        showSubtitles,
+        showTranslation,
+        lastTime: 0,
+      });
+    } catch {
+      // ignore
+    }
+    flashNotice("Video removed.");
+  }, [getActiveMediaEl, offsetMs, playbackRate, showSubtitles, showTranslation, flashNotice]);
+
+  const handleRemoveJpSubs = useCallback(async () => {
+    setJpSubName(null);
+    setJpRawCues([]);
+    setCues([]);
+    setActiveCueIdx(0);
+    activeCueIdxRef.current = 0;
+    setTappedWord(null);
+    if (mediaKind === "none") setDuration(0);
+    try {
+      await removeChoukaiJpSubsUpload();
+    } catch {
+      // ignore
+    }
+    flashNotice("Subtitles removed.");
+  }, [mediaKind, flashNotice]);
+
+  const handleRemoveTranslation = useCallback(async () => {
+    setTrSubName(null);
+    setTrRawText(null);
+    if (jpRawCues.length > 0) {
+      setCues(jpRawCues);
+    }
+    try {
+      await removeChoukaiTrSubsUpload();
+    } catch {
+      // ignore
+    }
+    flashNotice("Translation removed.");
+  }, [jpRawCues, flashNotice]);
+
+  const handleCancelAutoJob = useCallback(() => {
+    if (autoAbortRef.current) {
+      autoAbortRef.current.abort();
+      autoAbortRef.current = null;
+    }
+    setAutoJob(null);
+    flashNotice("Auto-subtitle generation cancelled.");
+  }, [flashNotice]);
+
+  const handleAutoGenerateSubtitles = useCallback(async () => {
+    if (autoJob) return;
+    let blob: Blob | null = mediaBlobRef.current;
+    if (!blob) {
+      const saved = await loadAllChoukaiUploads();
+      blob = saved.video?.blob || null;
+      if (blob) mediaBlobRef.current = blob;
+    }
+    if (!blob) {
+      flashNotice("Upload a video or audio file first.", "error");
+      return;
+    }
+    if (blob.size > 150 * 1024 * 1024) {
+      flashNotice(
+        "File is larger than 150 MB. Please trim or compress it first for auto-subtitles.",
+        "error"
+      );
+      return;
+    }
+
+    const controller = new AbortController();
+    autoAbortRef.current = controller;
+    let activeJobId: string | null = null;
+    setAutoJob({
+      mode: "subtitles",
+      progress: 3,
+      message: "Starting upload for accurate AI transcription...",
+    });
+
+    const readErrMessage = async (res: Response, fallback: string): Promise<string> => {
+      try {
+        const text = await res.text();
+        if (text) {
+          try {
+            const parsed = JSON.parse(text) as { error?: string; message?: string };
+            if (parsed?.error) return parsed.error;
+            if (parsed?.message) return parsed.message;
+          } catch {
+            // Non-JSON proxy response (e.g., 413/502 HTML page)
+            if (res.status === 413) {
+              return "Upload size exceeded server limit. Please use a smaller clip.";
+            }
+          }
+        }
+      } catch {
+        // ignore read error
+      }
+      return fallback;
+    };
+
+    try {
+      const initResp = await fetch("/api/choukai/auto-subtitles/init", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ totalBytes: blob.size }),
+        signal: controller.signal,
+      });
+
+      if (!initResp.ok) {
+        throw new Error(
+          await readErrMessage(
+            initResp,
+            `Auto-subtitles unavailable (HTTP ${initResp.status}).`
+          )
+        );
+      }
+
+      const initData = (await initResp.json()) as { jobId?: string };
+      if (!initData?.jobId) {
+        throw new Error("Could not initialize subtitle upload session.");
+      }
+      activeJobId = initData.jobId;
+
+      const CHUNK_BYTES = 4 * 1024 * 1024;
+      const totalParts = Math.max(1, Math.ceil(blob.size / CHUNK_BYTES));
+      for (let part = 0; part < totalParts; part += 1) {
+        const start = part * CHUNK_BYTES;
+        const end = Math.min(blob.size, start + CHUNK_BYTES);
+        const slice = blob.slice(start, end);
+        const uploadPct = Math.round(4 + ((part + 0.5) / totalParts) * 14);
+        setAutoJob({
+          mode: "subtitles",
+          progress: uploadPct,
+          message:
+            totalParts > 1
+              ? `Uploading media (${part + 1}/${totalParts})...`
+              : "Uploading media...",
+        });
+        const chunkResp = await fetch(
+          `/api/choukai/auto-subtitles/chunk/${encodeURIComponent(activeJobId)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/octet-stream" },
+            body: slice,
+            signal: controller.signal,
+          }
+        );
+        if (!chunkResp.ok) {
+          throw new Error(
+            await readErrMessage(
+              chunkResp,
+              `Upload chunk failed (HTTP ${chunkResp.status}).`
+            )
+          );
+        }
+      }
+
+      setAutoJob({
+        mode: "subtitles",
+        progress: 18,
+        message: "Starting speech transcription & translation...",
+      });
+
+      const resp = await fetch(
+        `/api/choukai/auto-subtitles/run/${encodeURIComponent(activeJobId)}`,
+        {
+          method: "POST",
+          signal: controller.signal,
+        }
+      );
+      activeJobId = null;
+
+      if (!resp.ok) {
+        throw new Error(
+          await readErrMessage(
+            resp,
+            `Auto-subtitles failed (HTTP ${resp.status}).`
+          )
+        );
+      }
+
+      if (!resp.body) {
+        throw new Error("Server did not return a progress stream.");
+      }
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let donePayload: {
+        cues: Array<{
+          id?: number;
+          start: number;
+          end: number;
+          text: string;
+          translation?: string;
+          translationUr?: string;
+          translationSd?: string;
+        }>;
+        trimmed?: boolean;
+        processedSec?: number;
+      } | null = null;
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (!line) continue;
+          let ev: {
+            type?: string;
+            progress?: number;
+            message?: string;
+            trimmed?: boolean;
+            processedSec?: number;
+            cues?: Array<{
+              id?: number;
+              start: number;
+              end: number;
+              text: string;
+              translation?: string;
+              translationUr?: string;
+              translationSd?: string;
+            }>;
+          };
+          try {
+            ev = JSON.parse(line) as typeof ev;
+          } catch {
+            continue;
+          }
+          if (ev.type === "status") {
+            setAutoJob({
+              mode: "subtitles",
+              progress:
+                typeof ev.progress === "number"
+                  ? Math.max(5, Math.min(99, ev.progress))
+                  : 50,
+              message: ev.message || "Generating subtitles & translations...",
+            });
+          } else if (ev.type === "error") {
+            throw new Error(
+              ev.message || "Could not generate subtitles for this file."
+            );
+          } else if (ev.type === "done" && Array.isArray(ev.cues)) {
+            donePayload = {
+              cues: ev.cues,
+              trimmed: ev.trimmed,
+              processedSec: ev.processedSec,
+            };
+          }
+        }
+      }
+
+      if (!donePayload || !donePayload.cues.length) {
+        throw new Error("No subtitle lines were returned by the server.");
+      }
+
+      const generatedCues: ParsedSubtitleCue[] = donePayload.cues
+        .map((c, idx) => ({
+          id: idx + 1,
+          start: Number(c.start) || 0,
+          end: Math.max((Number(c.start) || 0) + 0.5, Number(c.end) || 0),
+          text: String(c.text || "").trim(),
+          rawCueText: String(c.text || "").trim(),
+          translation: String(c.translation || "").trim() || undefined,
+          translationUr: String(c.translationUr || "").trim() || undefined,
+          translationSd: String(c.translationSd || "").trim() || undefined,
+        }))
+        .filter((c) => c.text.length > 0);
+
+      if (!generatedCues.length) {
+        throw new Error("No valid spoken Japanese lines were detected.");
+      }
+
+      const baseLabel = (mediaName || "video").replace(/\.[^.]+$/, "");
+      const jpName = `${baseLabel}.auto.ja.srt`;
+      const trName = `${baseLabel}.auto.en-ur-sd.srt`;
+      const jpSrt = buildSrtFromCues(stripTranslationsFromCues(generatedCues));
+      const trSrt = buildTranslationSrtFromCues(generatedCues);
+
+      setJpSubName(jpName);
+      setJpRawCues(stripTranslationsFromCues(generatedCues));
+      setTrSubName(trSrt ? trName : null);
+      setTrRawText(trSrt || null);
+      setCues(generatedCues);
+      setVisibleLimit(MAX_VISIBLE_LINES);
+      setShowSubtitles(true);
+      setShowTranslation(true);
+
+      const syncIdx = findCueIndexForTime(
+        generatedCues,
+        currentTimeRef.current - offsetMsRef.current / 1000
+      );
+      activeCueIdxRef.current = Math.max(0, syncIdx);
+      setActiveCueIdx(Math.max(0, syncIdx));
+
+      try {
+        await saveChoukaiJpSubsUpload({
+          name: jpName,
+          rawText: jpSrt,
+          cues: stripTranslationsFromCues(generatedCues),
+        });
+        if (trSrt) {
+          await saveChoukaiTrSubsUpload({
+            name: trName,
+            rawText: trSrt,
+          });
+        }
+      } catch {
+        // Non-fatal persistence failure
+      }
+
+      const translatedCount = generatedCues.filter((c) =>
+        Boolean(c.translation || c.translationUr || c.translationSd)
+      ).length;
+      const trimNote = donePayload.trimmed
+        ? " (first 16 min processed)"
+        : "";
+      flashNotice(
+        `Auto subtitles ready: ${generatedCues.length} lines + ${translatedCount} translations saved${trimNote}.`
+      );
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
+      }
+      flashNotice(
+        err instanceof Error ? err.message : "Auto-subtitles failed.",
+        "error"
+      );
+    } finally {
+      if (activeJobId) {
+        const idToCancel = activeJobId;
+        activeJobId = null;
+        void fetch(
+          `/api/choukai/auto-subtitles/cancel/${encodeURIComponent(idToCancel)}`,
+          { method: "POST" }
+        ).catch(() => {});
+      }
+      if (autoAbortRef.current === controller) {
+        autoAbortRef.current = null;
+      }
+      setAutoJob(null);
+    }
+  }, [autoJob, mediaName, flashNotice]);
+
+  const handleAutoTranslateCurrentSubs = useCallback(async () => {
+    if (autoJob) return;
+    const baseCues =
+      jpRawCues.length > 0
+        ? stripTranslationsFromCues(jpRawCues)
+        : stripTranslationsFromCues(cues);
+    if (!baseCues.length) {
+      flashNotice("Upload or generate Japanese subtitles first.", "error");
+      return;
+    }
+
+    const controller = new AbortController();
+    autoAbortRef.current = controller;
+    setAutoJob({
+      mode: "translate",
+      progress: 35,
+      message: `Translating all ${baseCues.length} lines (EN / UR / SD)...`,
+    });
+
+    try {
+      const resp = await fetch("/api/choukai/translate-cues", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          cues: baseCues.map((c) => ({
+            start: c.start,
+            end: c.end,
+            text: c.text,
+          })),
+        }),
+        signal: controller.signal,
+      });
+
+      const data = (await resp.json().catch(() => ({}))) as {
+        error?: string;
+        cues?: Array<{
+          start: number;
+          end: number;
+          text: string;
+          translation?: string;
+          translationUr?: string;
+          translationSd?: string;
+        }>;
+      };
+      if (!resp.ok || !Array.isArray(data.cues) || !data.cues.length) {
+        throw new Error(data.error || "Could not translate subtitle lines.");
+      }
+
+      const merged: ParsedSubtitleCue[] = baseCues.map((cue, idx) => {
+        const tr = data.cues?.[idx];
+        return {
+          ...cue,
+          translation: String(tr?.translation || "").trim() || cue.translation,
+          translationUr:
+            String(tr?.translationUr || "").trim() || cue.translationUr,
+          translationSd:
+            String(tr?.translationSd || "").trim() || cue.translationSd,
+        };
+      });
+
+      const baseLabel = (jpSubName || mediaName || "subtitles").replace(
+        /\.[^.]+$/,
+        ""
+      );
+      const trName = `${baseLabel}.auto.en-ur-sd.srt`;
+      const trSrt = buildTranslationSrtFromCues(merged);
+
+      setCues(merged);
+      setTrSubName(trName);
+      setTrRawText(trSrt);
+      setShowTranslation(true);
+
+      try {
+        if (trSrt) {
+          await saveChoukaiTrSubsUpload({ name: trName, rawText: trSrt });
+        }
+      } catch {
+        // Ignore persistence errors
+      }
+
+      const translatedCount = merged.filter((c) =>
+        Boolean(c.translation || c.translationUr || c.translationSd)
+      ).length;
+      flashNotice(
+        `Translated ${translatedCount}/${merged.length} lines & saved.`
+      );
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
+      }
+      flashNotice(
+        err instanceof Error ? err.message : "Auto-translation failed.",
+        "error"
+      );
+    } finally {
+      if (autoAbortRef.current === controller) {
+        autoAbortRef.current = null;
+      }
+      setAutoJob(null);
+    }
+  }, [autoJob, jpRawCues, cues, jpSubName, mediaName, flashNotice]);
+
+  const handleVideoInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (file) void loadVideoFile(file);
+  };
+
+  const handleSubInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (file) void loadJapaneseSubFile(file);
+  };
+
+  const handleTrInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (file) {
+      void file.text().then((txt) => loadTranslationText(txt, file.name));
+    }
+  };
+
+  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setDragOver(false);
+    const files = e.dataTransfer?.files;
+    if (!files?.length) return;
+    for (let i = 0; i < files.length; i += 1) {
+      const f = files[i];
+      if (/\.(srt|vtt)$/i.test(f.name)) {
+        void loadJapaneseSubFile(f);
+      } else if (
+        f.type.startsWith("video/") ||
+        f.type.startsWith("audio/") ||
+        /\.(mp4|webm|mov|mkv|mp3|wav|m4a|ogg|aac|flac)$/i.test(f.name)
+      ) {
+        void loadVideoFile(f);
+      }
+    }
+  };
+
+  const handleLoadedMetadata = useCallback(() => {
+    const el = getActiveMediaEl();
+    if (!el) return;
+    if (Number.isFinite(el.duration) && el.duration > 0) {
+      setDuration(el.duration);
+    }
+    if (el instanceof HTMLVideoElement && el.videoWidth > 0 && el.videoHeight > 0) {
+      const ratio = el.videoWidth / el.videoHeight;
+      setVideoAspect(ratio);
+      void updateChoukaiVideoAspect(ratio);
+    }
+    el.volume = volume;
+    el.muted = isMuted;
+    el.playbackRate = playbackRate;
+    if (
+      pendingResumeTimeRef.current &&
+      pendingResumeTimeRef.current > 0 &&
+      el.duration > 0 &&
+      pendingResumeTimeRef.current < el.duration - 0.5
+    ) {
+      el.currentTime = pendingResumeTimeRef.current;
+      setCurrentTime(pendingResumeTimeRef.current);
+    }
+    pendingResumeTimeRef.current = null;
+  }, [getActiveMediaEl, volume, isMuted, playbackRate]);
+
+  const handleWordTap = useCallback(
+    (token: SentenceWordToken, anchorEl: HTMLElement, cueIdx: number) => {
+      const rect = anchorEl.getBoundingClientRect();
+      setTappedWord({
+        token,
         anchorRect: {
           top: rect.top,
           left: rect.left,
           bottom: rect.bottom,
           width: rect.width,
         },
-        sourceTitle,
       });
+      if (cuesRef.current[cueIdx] && cueIdx !== activeCueIdxRef.current) {
+        activeCueIdxRef.current = cueIdx;
+        setActiveCueIdx(cueIdx);
+      }
     },
-    [getActiveMediaEl, isPlayingMedia]
+    []
   );
 
-  // ---------------- Guided Listening Logic ----------------
-  const trackStats = useMemo(() => {
-    const completed = CHOUKAI_TRACKS.filter((t) =>
-      completedTrackSet.has(t.id)
-    ).length;
-    return {
-      ALL: CHOUKAI_TRACKS.length,
-      N5: CHOUKAI_TRACKS.filter((t) => t.level === "N5").length,
-      N4: CHOUKAI_TRACKS.filter((t) => t.level === "N4").length,
-      N3: CHOUKAI_TRACKS.filter((t) => t.level === "N3").length,
-      COMPLETED: completed,
-    };
-  }, [completedTrackSet]);
+  const activeCue = cues[activeCueIdx] || null;
+  const activeTokens = useMemo(() => {
+    if (!activeCue) return [];
+    try {
+      return tokenizeSentenceWithFurigana(activeCue.text, []);
+    } catch {
+      return [];
+    }
+  }, [activeCue]);
 
-  const filteredTracks = useMemo(() => {
-    const q = trackSearch.trim().toLowerCase();
-    return CHOUKAI_TRACKS.filter((t) => {
-      if (levelFilter === "COMPLETED" && !completedTrackSet.has(t.id)) {
-        return false;
-      }
-      if (
-        (levelFilter === "N5" || levelFilter === "N4" || levelFilter === "N3") &&
-        t.level !== levelFilter
-      ) {
-        return false;
-      }
-      if (!q) return true;
-      return (
-        t.title.toLowerCase().includes(q) ||
-        t.jpLabel.toLowerCase().includes(q) ||
-        (t.category || "").toLowerCase().includes(q) ||
-        t.en.toLowerCase().includes(q) ||
-        stripFuriganaBrackets(t.transcriptJp).toLowerCase().includes(q) ||
-        (t.ur || "").includes(trackSearch.trim()) ||
-        (t.sd || "").includes(trackSearch.trim())
-      );
-    });
-  }, [levelFilter, trackSearch, completedTrackSet]);
-
-  const activeTrackIdx = useMemo(
+  const activeTr = activeCue ? getCueTranslations(activeCue) : null;
+  const hasAnyTranslation = useMemo(
     () =>
-      selectedTrackId
-        ? CHOUKAI_TRACKS.findIndex((t) => t.id === selectedTrackId)
-        : -1,
-    [selectedTrackId]
-  );
-  const activeTrack: ChoukaiTrack | null =
-    activeTrackIdx >= 0 ? CHOUKAI_TRACKS[activeTrackIdx] : null;
-
-  const activeTrackTokens = useMemo(
-    () =>
-      activeTrack ? tokenizeSentenceWithFurigana(activeTrack.transcriptJp) : [],
-    [activeTrack]
+      cues.some((c) => Boolean(c.translation || c.translationUr || c.translationSd)),
+    [cues]
   );
 
-  const toggleTrackCompleted = (id: string, forceValue?: boolean) => {
-    setCompletedTrackIds((prev) => {
-      const exists = prev.includes(id);
-      const nextValue = forceValue !== undefined ? forceValue : !exists;
-      if (nextValue === exists) return prev;
-      const next = nextValue ? [...prev, id] : prev.filter((item) => item !== id);
-      saveDokkaiIdList(CHOUKAI_COMPLETED_KEY, next);
-      return next;
-    });
-  };
-
-  const handleToggleTrackAudio = (track: ChoukaiTrack) => {
-    if (isPlayingTrack) {
-      stopJapaneseSpeech();
-      setIsPlayingTrack(false);
-      return;
-    }
-    setIsPlayingTrack(true);
-    speakJapanese(stripFuriganaBrackets(track.transcriptJp), trackRate, () => {
-      setIsPlayingTrack(false);
-    });
-  };
-
-  const openTrack = (track: ChoukaiTrack) => {
-    stopJapaneseSpeech();
-    setIsPlayingTrack(false);
-    setSelectedTrackId(track.id);
-    setShowTrackTranslation(false);
-    setBlindMode(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  // ---------------- Video & Subtitle Player Logic ----------------
-  const timelineDuration = useMemo(() => {
-    if (mediaKind !== "none" && Number.isFinite(duration) && duration > 0) {
-      return duration;
-    }
-    if (cues.length > 0) {
-      return cues[cues.length - 1].end;
-    }
-    return 0;
-  }, [mediaKind, duration, cues]);
-  timelineDurationRef.current = timelineDuration;
-
-  const subtitleAnalysis = useMemo(() => {
-    void onlineDictVersion;
-    return analyzeSubtitleSession(cues, enrichedPersonalDict);
-  }, [cues, enrichedPersonalDict, onlineDictVersion]);
-  const timedWordsByCueIdRef = useRef(subtitleAnalysis.timedWordsByCueId);
-  timedWordsByCueIdRef.current = subtitleAnalysis.timedWordsByCueId;
-
-  const missingVocabWords = useMemo(
-    () =>
-      subtitleAnalysis.vocabulary.filter(
-        (item) => !item.meaning?.trim() && !item.isGrammarPart
-      ),
-    [subtitleAnalysis.vocabulary]
+  const visibleCues = useMemo(
+    () => cues.slice(0, visibleLimit),
+    [cues, visibleLimit]
   );
 
-  const activeCue =
-    activeCueIdx >= 0 && activeCueIdx < cues.length ? cues[activeCueIdx] : null;
-
-  const activeTimedWords = useMemo(() => {
-    if (!activeCue) return EMPTY_TIMED_WORDS;
-    return subtitleAnalysis.timedWordsByCueId.get(activeCue.id) || EMPTY_TIMED_WORDS;
-  }, [activeCue, subtitleAnalysis]);
-
-  const activeLineTranslation = useMemo(() => {
-    if (!activeCue) return null;
-    return subtitleAnalysis.lineTranslationByCueId.get(activeCue.id) || null;
-  }, [activeCue, subtitleAnalysis]);
-
-  const activeLineGrammar = useMemo<CueGrammarPattern[]>(() => {
-    if (!activeCue) return EMPTY_GRAMMAR_PATTERNS;
-    return subtitleAnalysis.grammarByCueId.get(activeCue.id) || EMPTY_GRAMMAR_PATTERNS;
-  }, [activeCue, subtitleAnalysis]);
-
-  const syncActiveWordHighlightDom = useCallback((nextWordIdx: number) => {
-    if (nextWordIdx === activeWordIdxRef.current) return;
-    const prevEl = activeWordElsRef.current.get(activeWordIdxRef.current);
-    if (prevEl) prevEl.classList.remove("lj-word-active");
-    const nextEl = activeWordElsRef.current.get(nextWordIdx);
-    if (nextEl) nextEl.classList.add("lj-word-active");
-    activeWordIdxRef.current = nextWordIdx;
-  }, []);
-
-  useEffect(() => {
-    const list = activeCue
-      ? timedWordsByCueIdRef.current.get(activeCue.id) || EMPTY_TIMED_WORDS
-      : EMPTY_TIMED_WORDS;
-    const subTime = currentTimeRef.current - subtitleOffsetMsRef.current / 1000;
-    const nextIdx =
-      cueStrictlyActiveRef.current && activeCue
-        ? findActiveWordIndexForSubTime(
-            list,
-            subTime,
-            activeCue.start,
-            activeCue.end
-          )
-        : -1;
-    activeWordIdxRef.current = nextIdx;
-    activeWordElsRef.current.forEach((el, idx) => {
-      if (idx === nextIdx) el.classList.add("lj-word-active");
-      else el.classList.remove("lj-word-active");
-    });
-  }, [activeCue, activeTimedWords]);
-
-  const syncPlaybackHud = useCallback(
-    (curTime: number, forceClockUpdate = false) => {
-      currentTimeRef.current = curTime;
-      const dur = timelineDurationRef.current;
-      const ratio = dur > 0 ? Math.min(1, Math.max(0, curTime / dur)) : 0;
-      if (scrubberFillRef.current) {
-        scrubberFillRef.current.style.transform = `scaleX(${ratio})`;
-      }
-      if (scrubberKnobRef.current) {
-        scrubberKnobRef.current.style.left = `${ratio * 100}%`;
-      }
-      const flooredSec = Math.floor(Math.max(0, curTime));
-      if (forceClockUpdate || flooredSec !== lastClockSecRef.current) {
-        lastClockSecRef.current = flooredSec;
-        if (timeClockRef.current) {
-          timeClockRef.current.textContent = `${formatClock(curTime)} / ${formatClock(dur)}`;
-        }
-        if (scrubberRef.current) {
-          scrubberRef.current.setAttribute(
-            "aria-valuenow",
-            String(Math.round(curTime))
-          );
-        }
-      }
-
-      const list = cuesRef.current;
-      const idx = activeCueIdxRef.current;
-      const subTime = curTime - subtitleOffsetMsRef.current / 1000;
-      const curCue = idx >= 0 && idx < list.length ? list[idx] : null;
-      const nextStrict = Boolean(
-        curCue && subTime >= curCue.start - 0.05 && subTime <= curCue.end + 0.05
-      );
-      if (nextStrict !== cueStrictlyActiveRef.current) {
-        cueStrictlyActiveRef.current = nextStrict;
-        setCueStrictlyActive(nextStrict);
-      }
-
-      const curTwList = curCue
-        ? timedWordsByCueIdRef.current.get(curCue.id) || EMPTY_TIMED_WORDS
-        : EMPTY_TIMED_WORDS;
-      const nextWordIdx =
-        nextStrict && curCue
-          ? findActiveWordIndexForSubTime(
-              curTwList,
-              subTime,
-              curCue.start,
-              curCue.end
-            )
-          : -1;
-      syncActiveWordHighlightDom(nextWordIdx);
-    },
-    [syncActiveWordHighlightDom]
-  );
-
-  const applySubtitleOffsetMs = useCallback(
-    (nextRaw: number) => {
-      const clamped = Math.max(-120000, Math.min(120000, Math.round(nextRaw)));
-      subtitleOffsetMsRef.current = clamped;
-      setSubtitleOffsetMs(clamped);
-      saveSubtitleOffsetMs(clamped);
-
-      const list = cuesRef.current;
-      if (list.length > 0) {
-        const subTime = currentTimeRef.current - clamped / 1000;
-        const found = findCueIndexForSubTime(list, subTime);
-        if (found >= 0 && found !== activeCueIdxRef.current) {
-          activeCueIdxRef.current = found;
-          setActiveCueIdx(found);
-          lastSpokenVirtualCueRef.current = -1;
-        }
-      }
-      syncPlaybackHud(currentTimeRef.current, true);
-    },
-    [syncPlaybackHud]
-  );
-
-  useEffect(() => {
-    if (mainTab === "player") {
-      syncPlaybackHud(currentTimeRef.current, true);
-    }
-  }, [mainTab, timelineDuration, mediaKind, syncPlaybackHud]);
-
-  const jumpToCue = useCallback(
-    (index: number, autoSpeakIfVirtual = true) => {
-      if (!cues.length) return;
-      const clamped = Math.max(0, Math.min(cues.length - 1, index));
-      const cue = cues[clamped];
-      activeCueIdxRef.current = clamped;
-      setActiveCueIdx(clamped);
-      lastSpokenVirtualCueRef.current = -1;
-
-      const offsetSec = subtitleOffsetMsRef.current / 1000;
-      const maxDur = timelineDurationRef.current || Number.MAX_SAFE_INTEGER;
-      const targetTime = Math.max(0, Math.min(maxDur, cue.start + offsetSec + 0.02));
-      lastSyncedMediaTimeRef.current = targetTime;
-      syncPlaybackHud(targetTime, true);
-
-      const mediaEl = getActiveMediaEl();
-      if (mediaEl) {
-        mediaEl.currentTime = targetTime;
-      } else if (autoSpeakIfVirtual && isPlayingMedia) {
-        lastSpokenVirtualCueRef.current = cue.id;
-        speakJapanese(cue.text, playbackRate);
-      }
-      flashNotice(`Line ${clamped + 1} / ${cues.length}`);
-    },
-    [cues, getActiveMediaEl, isPlayingMedia, playbackRate, flashNotice, syncPlaybackHud]
-  );
-
-  const handleWordClickInSubtitle = useCallback(
-    (
-      wordStart: number,
-      tok: SentenceWordToken,
-      el: HTMLElement,
-      cueIndex?: number
-    ) => {
-      const offsetSec = subtitleOffsetMsRef.current / 1000;
-      const maxDur = timelineDurationRef.current || Number.MAX_SAFE_INTEGER;
-      const targetTime = Math.max(0, Math.min(maxDur, wordStart + offsetSec + 0.01));
-      if (cueIndex !== undefined && cueIndex >= 0 && cueIndex < cuesRef.current.length) {
-        activeCueIdxRef.current = cueIndex;
-        setActiveCueIdx(cueIndex);
-      }
-      lastSyncedMediaTimeRef.current = targetTime;
-      syncPlaybackHud(targetTime, true);
-      const mediaEl = getActiveMediaEl();
-      if (mediaEl) {
-        mediaEl.currentTime = targetTime;
-      }
-      openWordTap(tok, el, mediaTitle, true);
-    },
-    [getActiveMediaEl, openWordTap, mediaTitle, syncPlaybackHud]
-  );
-
-  const handleJumpAndPlayCue = useCallback(
-    (cueId: number, cueText: string) => {
-      jumpToCue(cueId, false);
-      const mediaEl = getActiveMediaEl();
-      if (mediaEl) {
-        mediaEl.play().catch(() => {});
-        setIsPlayingMedia(true);
-      } else {
-        speakJapanese(cueText, playbackRate);
-      }
-    },
-    [jumpToCue, getActiveMediaEl, playbackRate]
-  );
-
-  const handleToggleCueTranslation = useCallback((cueId: number) => {
-    setRevealedCueTranslations((prev) => ({
-      ...prev,
-      [cueId]: !prev[cueId],
-    }));
-  }, []);
-
-  const handleToggleCueGrammar = useCallback((cueId: number) => {
-    setRevealedCueGrammars((prev) => ({
-      ...prev,
-      [cueId]: !prev[cueId],
-    }));
-  }, []);
-
-  const toggleMediaPlayPause = useCallback(() => {
-    const mediaEl = getActiveMediaEl();
-    if (mediaEl) {
-      if (mediaEl.paused) {
-        mediaEl.playbackRate = playbackRate;
-        mediaEl.play().catch(() => {});
-        setIsPlayingMedia(true);
-        revealControlsTemporarily(2200);
-      } else {
-        mediaEl.pause();
-        syncPlaybackHud(mediaEl.currentTime, true);
-        setIsPlayingMedia(false);
-        setControlsVisible(true);
-      }
-      return;
-    }
-
-    if (!cues.length) return;
-    if (isPlayingMedia) {
-      stopJapaneseSpeech();
-      setIsPlayingMedia(false);
-      setControlsVisible(true);
-    } else {
-      lastSpokenVirtualCueRef.current = -1;
-      if (currentTimeRef.current >= timelineDuration - 0.1) {
-        syncPlaybackHud(0, true);
-        activeCueIdxRef.current = 0;
-        setActiveCueIdx(0);
-      }
-      setIsPlayingMedia(true);
-      revealControlsTemporarily(2200);
-    }
-  }, [
-    getActiveMediaEl,
-    playbackRate,
-    cues.length,
-    isPlayingMedia,
-    timelineDuration,
-    revealControlsTemporarily,
-    syncPlaybackHud,
-  ]);
-
-  const stepSeek = useCallback(
-    (delta: number) => {
-      const mediaEl = getActiveMediaEl();
-      const dur = timelineDurationRef.current || 0;
-      const baseTime = mediaEl ? mediaEl.currentTime : currentTimeRef.current;
-      const next = Math.max(0, Math.min(dur, baseTime + delta));
-      lastSyncedMediaTimeRef.current = next;
-
-      if (mediaEl) {
-        mediaEl.currentTime = next;
-      }
-
-      const list = cuesRef.current;
-      if (list.length) {
-        const subTime = next - subtitleOffsetMsRef.current / 1000;
-        const found = findCueIndexForSubTime(list, subTime);
-        if (found >= 0 && found !== activeCueIdxRef.current) {
-          activeCueIdxRef.current = found;
-          setActiveCueIdx(found);
-          lastSpokenVirtualCueRef.current = -1;
-        }
-      }
-
-      syncPlaybackHud(next, true);
-      revealControlsTemporarily(2400);
-      if (Math.abs(delta) === 10) {
-        triggerSeekBurst(delta < 0 ? "left" : "right", Math.abs(delta));
-      } else {
-        flashNotice(`${delta > 0 ? "+" : ""}${delta}s`);
-      }
-    },
-    [
-      getActiveMediaEl,
-      revealControlsTemporarily,
-      flashNotice,
-      triggerSeekBurst,
-      syncPlaybackHud,
-    ]
-  );
-
-  // Virtual timeline driver when playing in Sample / Subtitle-Only mode (60fps ref-based HUD updates without React re-renders)
-  useEffect(() => {
-    if (mediaKind !== "none" || !isPlayingMedia || cues.length === 0) {
-      return undefined;
-    }
-
-    const speakInitialCue = () => {
-      const curIdx = activeCueIdxRef.current;
-      const curCue = cues[curIdx];
-      if (curCue && lastSpokenVirtualCueRef.current !== curCue.id) {
-        lastSpokenVirtualCueRef.current = curCue.id;
-        speakJapanese(curCue.text, playbackRate);
-      }
-    };
-    speakInitialCue();
-
-    let lastRaf = performance.now();
-    let rafId = 0;
-    const tick = (now: number) => {
-      const dtSec = Math.min(0.1, Math.max(0, (now - lastRaf) / 1000));
-      lastRaf = now;
-
-      let next = currentTimeRef.current + dtSec * playbackRate;
-      const offsetSec = subtitleOffsetMsRef.current / 1000;
-      const curIdx = activeCueIdxRef.current;
-
-      if (loopLine && curIdx >= 0 && cues[curIdx]) {
-        const cur = cues[curIdx];
-        if (next - offsetSec >= cur.end) {
-          lastSpokenVirtualCueRef.current = -1;
-          next = Math.max(0, cur.start + offsetSec);
-        }
-      }
-
-      if (next >= timelineDuration) {
-        stopJapaneseSpeech();
-        syncPlaybackHud(timelineDuration, true);
-        setIsPlayingMedia(false);
-        return;
-      }
-
-      const subTime = next - offsetSec;
-      const found = findCueIndexForSubTime(cues, subTime);
-      if (found >= 0 && found !== activeCueIdxRef.current) {
-        activeCueIdxRef.current = found;
-        setActiveCueIdx(found);
-        const nextCue = cues[found];
-        if (nextCue && lastSpokenVirtualCueRef.current !== nextCue.id) {
-          lastSpokenVirtualCueRef.current = nextCue.id;
-          speakJapanese(nextCue.text, playbackRate);
-        }
-      }
-
-      syncPlaybackHud(next);
-      rafId = window.requestAnimationFrame(tick);
-    };
-
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
-  }, [
-    mediaKind,
-    isPlayingMedia,
-    cues,
-    playbackRate,
-    loopLine,
-    timelineDuration,
-    syncPlaybackHud,
-  ]);
-
-  // Sync playbackRate / volume / mute to <video> or <audio>
-  useEffect(() => {
-    const mediaEl = getActiveMediaEl();
-    if (!mediaEl) return;
-    mediaEl.playbackRate = playbackRate;
-    mediaEl.volume = volume;
-    mediaEl.muted = isMuted;
-  }, [getActiveMediaEl, playbackRate, volume, isMuted]);
-
-  const handleMediaTimeUpdate = useCallback(() => {
-    const mediaEl = getActiveMediaEl();
-    if (!mediaEl) return;
-    const curTime = mediaEl.currentTime;
-    const list = cuesRef.current;
-    const offsetSec = subtitleOffsetMsRef.current / 1000;
-
-    if (list.length) {
-      const curIdx = activeCueIdxRef.current;
-      if (loopLine && curIdx >= 0 && list[curIdx]) {
-        const cur = list[curIdx];
-        if (curTime - offsetSec >= cur.end) {
-          const restart = Math.max(0, cur.start + offsetSec);
-          mediaEl.currentTime = restart;
-          lastSyncedMediaTimeRef.current = restart;
-          syncPlaybackHud(restart, true);
-          return;
-        }
-      }
-
-      const found = findCueIndexForSubTime(list, curTime - offsetSec);
-      if (found >= 0 && found !== curIdx) {
-        activeCueIdxRef.current = found;
-        setActiveCueIdx(found);
-      }
-    }
-
-    if (Math.abs(curTime - lastSyncedMediaTimeRef.current) >= 0.014) {
-      lastSyncedMediaTimeRef.current = curTime;
-      syncPlaybackHud(curTime);
-    }
-  }, [getActiveMediaEl, loopLine, syncPlaybackHud]);
-
-  // High-frequency requestAnimationFrame loop for smooth 60fps scrubber & clock without React tree re-renders
-  useEffect(() => {
-    if (mediaKind === "none" || !isPlayingMedia) return undefined;
-    let rafId = 0;
-    const tick = () => {
-      handleMediaTimeUpdate();
-      rafId = window.requestAnimationFrame(tick);
-    };
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
-  }, [mediaKind, isPlayingMedia, handleMediaTimeUpdate]);
-
-  const loadLocalMediaFile = (file: File) => {
-    stopJapaneseSpeech();
-    setIsPlayingMedia(false);
-    setControlsVisible(true);
-    if (mediaUrl) {
-      try {
-        URL.revokeObjectURL(mediaUrl);
-      } catch {
-        // ignore
-      }
-    }
-    const nextUrl = URL.createObjectURL(file);
-    const isAudio =
-      file.type.startsWith("audio/") ||
-      /\.(mp3|wav|m4a|ogg|aac|flac)$/i.test(file.name);
-    setMediaUrl(nextUrl);
-    setMediaKind(isAudio ? "audio" : "video");
-    setVideoAspect(null);
-    setMediaTitle(file.name);
-    lastSyncedMediaTimeRef.current = -1;
-    syncPlaybackHud(0, true);
-    flashNotice(isAudio ? "Audio Loaded" : "Video Loaded");
-  };
-
-  const applyParsedSubtitles = (parsed: SubtitleCue[], label: string) => {
-    cuesRef.current = parsed;
-    setCues(parsed);
-    const nextIdx = parsed.length ? 0 : -1;
-    activeCueIdxRef.current = nextIdx;
-    setActiveCueIdx(nextIdx);
-    setShowActiveLineTranslation(false);
-    setRevealedCueTranslations({});
-    setShowActiveLineGrammar(false);
-    setRevealedCueGrammars({});
-    lastSpokenVirtualCueRef.current = -1;
-    lastSyncedMediaTimeRef.current = -1;
-    if (mediaKind === "none" && parsed.length > 0) {
-      const endDur = parsed[parsed.length - 1].end;
-      timelineDurationRef.current = endDur;
-      setDuration(endDur);
-      syncPlaybackHud(0, true);
-    }
-    const withMeaningCount = parsed.filter((c) =>
-      Boolean(c.translation || c.translationUr || c.translationSd)
-    ).length;
-    flashNotice(
-      parsed.length
-        ? withMeaningCount > 0
-          ? `${parsed.length} Lines + ${withMeaningCount} Meanings (${label})`
-          : `${parsed.length} Subtitle Lines (${label})`
-        : "No Valid Subtitles Found"
-    );
-  };
-
-  const mergeTranslationText = (rawText: string, fileName: string) => {
-    const base = cuesRef.current;
-    if (!base.length) {
-      flashNotice("Load Japanese subtitles first");
-      return;
-    }
-    const transCues = parseTranslationSubtitleText(rawText);
-    if (!transCues.length) {
-      flashNotice(`No translations found in ${fileName}`);
-      return;
-    }
-    const { merged, matchedCount } = mergeTranslationCues(base, transCues);
-    if (matchedCount === 0) {
-      flashNotice(`Timestamps didn't match (${fileName})`);
-      return;
-    }
-    cuesRef.current = merged;
-    setCues(merged);
-    setShowActiveLineTranslation(true);
-    flashNotice(`Merged ${matchedCount}/${base.length} Meanings (${fileName})`);
-  };
-
-  const loadLocalSubFile = (file: File) => {
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const rawText = String(ev.target?.result || "");
-      const parsed = parseSubtitleText(rawText);
-      const hasAnyJapaneseInFile = parsed.some((c) => JP_CHAR_RE.test(c.text));
-      const hasJapaneseBaseLoaded = cuesRef.current.some((c) =>
-        JP_CHAR_RE.test(c.text)
-      );
-      if (!hasAnyJapaneseInFile && parsed.length > 0 && hasJapaneseBaseLoaded) {
-        mergeTranslationText(rawText, file.name);
-        return;
-      }
-      applyParsedSubtitles(parsed, file.name);
-    };
-    reader.readAsText(file);
-  };
-
-  const loadTranslationSubFile = (file: File) => {
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      mergeTranslationText(String(ev.target?.result || ""), file.name);
-    };
-    reader.readAsText(file);
-  };
-
-  const handleApplyPastedSubtitles = () => {
-    const parsed = parseSubtitleText(pasteSubsDraft);
-    if (!parsed.length) {
-      flashNotice("Paste .srt, .vtt, or Japanese lines");
-      return;
-    }
-    applyParsedSubtitles(parsed, "Pasted Subtitles");
-    setPasteSubsOpen(false);
-    setDeckTab("subtitles");
-  };
-
-  const handleLoadSampleSession = () => {
-    stopJapaneseSpeech();
-    const mediaEl = getActiveMediaEl();
-    if (mediaEl) mediaEl.pause();
-    if (mediaUrl) {
-      try {
-        URL.revokeObjectURL(mediaUrl);
-      } catch {
-        // ignore
-      }
-    }
-    setMediaUrl(null);
-    setMediaKind("none");
-    setVideoAspect(null);
-    setMediaTitle("Sample Japanese Dialogue");
-    cuesRef.current = SAMPLE_CUES;
-    setCues(SAMPLE_CUES);
-    activeCueIdxRef.current = 0;
-    setActiveCueIdx(0);
-    setShowActiveLineTranslation(false);
-    setRevealedCueTranslations({});
-    timelineDurationRef.current = 16;
-    setDuration(16);
-    setIsPlayingMedia(false);
-    lastSpokenVirtualCueRef.current = -1;
-    lastSyncedMediaTimeRef.current = -1;
-    syncPlaybackHud(0, true);
-    flashNotice("Sample Ready — Press Play");
-  };
-
-  const handleMediaInput = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (file) loadLocalMediaFile(file);
-  };
-
-  const handleSubInput = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (file) loadLocalSubFile(file);
-  };
-
-  const handleTranslationSubInput = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (file) loadTranslationSubFile(file);
-  };
-
-  const handleStageDrop = (e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setDragOver(false);
-    const files = e.dataTransfer?.files;
-    if (!files || !files.length) return;
-    const subFiles: File[] = [];
-    for (let i = 0; i < files.length; i += 1) {
-      const f = files[i];
-      if (/\.(srt|vtt)$/i.test(f.name)) {
-        subFiles.push(f);
-      } else if (
-        f.type.startsWith("video/") ||
-        f.type.startsWith("audio/") ||
-        /\.(mp4|mkv|webm|mov|mp3|wav|m4a|ogg|aac)$/i.test(f.name)
-      ) {
-        loadLocalMediaFile(f);
-      }
-    }
-    if (subFiles.length === 1) {
-      loadLocalSubFile(subFiles[0]);
-    } else if (subFiles.length > 1) {
-      // If multiple .srt/.vtt files are dropped together, process likely base Japanese track first
-      const transHintRe = /(?:^|[._-])(en|eng|english|ur|urdu|sd|sindhi|trans|meaning)(?:[._-]|$)/i;
-      const ordered = [...subFiles].sort(
-        (a, b) => Number(transHintRe.test(a.name)) - Number(transHintRe.test(b.name))
-      );
-      ordered.forEach((f, idx) => {
-        if (idx === 0) {
-          loadLocalSubFile(f);
-        } else {
-          window.setTimeout(() => loadLocalSubFile(f), 60 * idx);
-        }
-      });
-    }
-  };
-
-  const seekFromClientX = useCallback(
-    (clientX: number) => {
-      const el = scrubberRef.current;
-      const dur = timelineDurationRef.current;
-      if (!el || dur <= 0) return;
-      const rect = el.getBoundingClientRect();
-      if (!rect.width) return;
-      const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-      const target = ratio * dur;
-      lastSyncedMediaTimeRef.current = target;
-      const mediaEl = getActiveMediaEl();
-      if (mediaEl) {
-        mediaEl.currentTime = target;
-      }
-      const list = cuesRef.current;
-      if (list.length) {
-        const subTime = target - subtitleOffsetMsRef.current / 1000;
-        const found = findCueIndexForSubTime(list, subTime);
-        if (found >= 0 && found !== activeCueIdxRef.current) {
-          activeCueIdxRef.current = found;
-          setActiveCueIdx(found);
-          lastSpokenVirtualCueRef.current = -1;
-        }
-      }
-      syncPlaybackHud(target, true);
-      revealControlsTemporarily(2500);
-    },
-    [getActiveMediaEl, revealControlsTemporarily, syncPlaybackHud]
-  );
-
-  // Scrubber drag listeners (supports both mouse and mobile touch)
-  useEffect(() => {
-    const onMove = (ev: PointerEvent) => {
-      if (isScrubbingRef.current) seekFromClientX(ev.clientX);
-    };
-    const onUp = () => {
-      isScrubbingRef.current = false;
-    };
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onUp);
-    return () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
-    };
-  }, [seekFromClientX]);
-
-  // Keyboard shortcuts when Video & Subtitles tab is active (never re-binds during playback)
-  useEffect(() => {
-    if (mainTab !== "player") return undefined;
-    const onKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName || "";
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-      if (tappedWordPopup || addWordOpen || activeKanjiModal) return;
-
-      if (e.code === "Space") {
-        e.preventDefault();
-        toggleMediaPlayPause();
-      } else if (e.code === "ArrowLeft") {
-        e.preventDefault();
-        stepSeek(-5);
-      } else if (e.code === "ArrowRight") {
-        e.preventDefault();
-        stepSeek(5);
-      } else if (e.code === "KeyJ") {
-        e.preventDefault();
-        stepSeek(-10);
-      } else if (e.code === "KeyL") {
-        e.preventDefault();
-        stepSeek(10);
-      } else if (e.key === "[" || e.key === "{") {
-        const cur = activeCueIdxRef.current;
-        jumpToCue(cur > 0 ? cur - 1 : 0);
-      } else if (e.key === "]" || e.key === "}") {
-        jumpToCue(activeCueIdxRef.current + 1);
-      } else if (e.key === "r" || e.key === "R") {
-        setLoopLine((v) => !v);
-      } else if (e.key === "m" || e.key === "M") {
-        setIsMuted((v) => !v);
-      } else if (e.key === "f" || e.key === "F") {
-        toggleFullscreen();
-      } else if (e.key === "Escape" && isPseudoFullscreen) {
-        setIsPseudoFullscreen(false);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [
-    mainTab,
-    tappedWordPopup,
-    addWordOpen,
-    activeKanjiModal,
-    toggleMediaPlayPause,
-    stepSeek,
-    jumpToCue,
-    toggleFullscreen,
-    isPseudoFullscreen,
-  ]);
-
-  const filteredCues = useMemo(() => {
-    const q = deckQuery.trim().toLowerCase();
-    if (!q) return cues;
-    return cues.filter((c) => c.text.toLowerCase().includes(q));
-  }, [cues, deckQuery]);
-
-  const coreVocabCount = useMemo(
-    () => subtitleAnalysis.vocabulary.filter((v) => !v.isGrammarPart).length,
-    [subtitleAnalysis.vocabulary]
-  );
-
-  const filteredExtractedVocab = useMemo(() => {
-    const raw = deckQuery.trim();
-    const q = raw.toLowerCase();
-    return subtitleAnalysis.vocabulary.filter((item) => {
-      if (!includeParticlesInVocab && item.isGrammarPart) return false;
-      if (!q) return true;
-      return (
-        item.word.toLowerCase().includes(q) ||
-        item.reading.toLowerCase().includes(q) ||
-        item.romaji.toLowerCase().includes(q) ||
-        item.meaning.toLowerCase().includes(q) ||
-        (item.urduMeaning || "").includes(raw) ||
-        (item.sindhiMeaning || "").includes(raw)
-      );
-    });
-  }, [subtitleAnalysis.vocabulary, includeParticlesInVocab, deckQuery]);
-
-  const grammarLevelCounts = useMemo(
-    () => ({
-      ALL: subtitleAnalysis.grammarPatterns.length,
-      N5: subtitleAnalysis.grammarPatterns.filter((g) => g.rule.level === "N5")
-        .length,
-      N4: subtitleAnalysis.grammarPatterns.filter((g) => g.rule.level === "N4")
-        .length,
-    }),
-    [subtitleAnalysis.grammarPatterns]
-  );
-
-  const filteredDetectedGrammar = useMemo(() => {
-    const raw = deckQuery.trim();
-    const q = raw.toLowerCase();
-    return subtitleAnalysis.grammarPatterns.filter((item) => {
-      if (grammarLevelFilter !== "ALL" && item.rule.level !== grammarLevelFilter) {
-        return false;
-      }
-      if (!q) return true;
-      return (
-        item.rule.pattern.toLowerCase().includes(q) ||
-        item.rule.kana.toLowerCase().includes(q) ||
-        item.rule.romaji.toLowerCase().includes(q) ||
-        item.rule.meaning.toLowerCase().includes(q) ||
-        item.rule.category.toLowerCase().includes(q) ||
-        (item.rule.meaningUr || "").includes(raw) ||
-        (item.rule.meaningSd || "").includes(raw) ||
-        item.matches.some((m) => m.text.toLowerCase().includes(q))
-      );
-    });
-  }, [subtitleAnalysis.grammarPatterns, grammarLevelFilter, deckQuery]);
-
-  const filteredSavedWords = useMemo(() => {
-    const raw = deckQuery.trim();
-    const q = raw.toLowerCase();
-    if (!q) return enrichedPersonalDict;
-    return enrichedPersonalDict.filter(
-      (w) =>
-        w.word.toLowerCase().includes(q) ||
-        w.reading.toLowerCase().includes(q) ||
-        w.romaji.toLowerCase().includes(q) ||
-        w.meaning.toLowerCase().includes(q) ||
-        (w.urduMeaning || "").includes(raw) ||
-        (w.sindhiMeaning || "").includes(raw)
-    );
-  }, [enrichedPersonalDict, deckQuery]);
-
-  const handleSaveAllExtractedVocab = (items: SubtitleVocabItem[]) => {
-    const valid = items.filter((it) => it.meaning && !personalWordSet.has(it.word));
-    if (!valid.length) {
-      flashNotice("All visible words already saved");
-      return;
-    }
-    setPersonalDict((prev) => {
-      const existing = new Set(prev.map((w) => w.word));
-      const additions: PersonalDictWord[] = [];
-      const now = Date.now();
-      valid.forEach((it, idx) => {
-        if (existing.has(it.word)) return;
-        existing.add(it.word);
-        additions.push({
-          id: `${it.word}-${now + idx}`,
-          word: it.word,
-          reading: it.reading,
-          romaji: it.romaji,
-          meaning: it.meaning,
-          meaningUrRo: it.meaningUrRo,
-          urduMeaning: it.urduMeaning,
-          sindhiMeaning: it.sindhiMeaning,
-          sourceStoryTitle: mediaTitle || "Choukai Video",
-          remembered: false,
-          addedAt: now + idx,
-        });
-      });
-      const next = [...additions, ...prev];
-      savePersonalDict(next, CHOUKAI_PERSONAL_DICT_KEY);
-      return next;
-    });
-    flashNotice(`Saved ${valid.length} words to My Dictionary`);
-  };
-
-  const handleBulkImportWords = useCallback(
-    (rows: ParsedBulkWordRow[]): number => {
-      if (!rows.length) return 0;
-      let addedCount = 0;
-      setPersonalDict((prev) => {
-        const byWord = new Map(prev.map((w) => [w.word, w]));
-        const now = Date.now();
-        rows.forEach((r, idx) => {
-          const existing = byWord.get(r.word);
-          if (existing) {
-            byWord.set(r.word, {
-              ...existing,
-              reading: r.reading || existing.reading,
-              romaji: r.romaji || existing.romaji,
-              meaning: r.meaning || existing.meaning,
-              urduMeaning: r.urduMeaning || existing.urduMeaning,
-              sindhiMeaning: r.sindhiMeaning || existing.sindhiMeaning,
-              note: r.note || existing.note,
-            });
-          } else {
-            addedCount += 1;
-            byWord.set(r.word, {
-              id: `${r.word}-${now + idx}`,
-              word: r.word,
-              reading: r.reading || r.word,
-              romaji: r.romaji || "",
-              meaning: r.meaning || r.reading || r.word,
-              urduMeaning: r.urduMeaning,
-              sindhiMeaning: r.sindhiMeaning,
-              note: r.note,
-              sourceStoryTitle: mediaTitle || "Imported List",
-              remembered: false,
-              addedAt: now + idx,
-            });
-          }
-        });
-        const next = Array.from(byWord.values()).sort(
-          (a, b) => b.addedAt - a.addedAt
-        );
-        savePersonalDict(next, CHOUKAI_PERSONAL_DICT_KEY);
-        return next;
-      });
-      setOnlineDictVersion((v) => v + 1);
-      flashNotice(`Imported ${rows.length} words to My Dictionary`);
-      return addedCount;
-    },
-    [mediaTitle, flashNotice]
-  );
-
-  const handleBatchLookupMissing = async () => {
-    if (batchLookupState.running || !missingVocabWords.length) return;
-    const targets = missingVocabWords.map((w) => w.word);
-    setBatchLookupState({ running: true, done: 0, total: targets.length });
-    const { foundCount, total } = await batchLookupMissingWords(targets, {
-      includeUrdu: explanationLang === "all" || explanationLang === "ur",
-      includeSindhi: explanationLang === "all" || explanationLang === "sd",
-      onProgress: (done, t) => {
-        setBatchLookupState({ running: true, done, total: t });
-      },
-    });
-    setBatchLookupState({ running: false, done: 0, total: 0 });
-    setOnlineDictVersion((v) => v + 1);
-    flashNotice(
-      foundCount > 0
-        ? `Found ${foundCount}/${total} missing meanings!`
-        : "No new online meanings found (check connection)"
-    );
-  };
-
-  const exportSavedWordsJson = () => {
-    const blob = new Blob([JSON.stringify(enrichedPersonalDict, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "choukai_saved_words.json";
-    a.click();
-    window.setTimeout(() => {
-      try {
-        URL.revokeObjectURL(url);
-      } catch {
-        // ignore
-      }
-    }, 1000);
-  };
-
-  const scrubberCueMarkers = useMemo(() => {
-    if (timelineDuration <= 0 || cues.length === 0) return null;
-    const offsetSec = subtitleOffsetMs / 1000;
-    return cues.map((c) => {
-      const leftPct = Math.min(
-        100,
-        Math.max(0, ((c.start + offsetSec) / timelineDuration) * 100)
-      );
-      return (
-        <span
-          key={c.id}
-          className="absolute top-0 bottom-0 w-0.5 bg-white/55"
-          style={{ left: `${leftPct}%` }}
-        />
-      );
-    });
-  }, [cues, timelineDuration, subtitleOffsetMs]);
-
-  const pctTracksDone = CHOUKAI_TRACKS.length
-    ? Math.round((trackStats.COMPLETED / CHOUKAI_TRACKS.length) * 100)
-    : 0;
+  const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+  const hasFsSubPanel =
+    isFullscreen &&
+    cues.length > 0 &&
+    (showSubtitles ||
+      (showTranslation &&
+        Boolean(activeTr?.en || activeTr?.ur || activeTr?.sd)));
 
   return (
-    <div className="lj-container space-y-3">
-      {/* Unified Choukai Top Navigation Bar (matches Dokkai & Mock Test) */}
+    <div className="lj-container space-y-3 sm:pt-3">
+      {/* Hidden File Inputs */}
+      <input
+        ref={videoInputRef}
+        type="file"
+        accept="video/*,audio/*,.mp4,.webm,.mov,.mkv,.mp3,.wav,.m4a,.ogg,.aac,.flac"
+        onChange={handleVideoInputChange}
+        className="hidden"
+      />
+      <input
+        ref={subInputRef}
+        type="file"
+        accept=".srt,.vtt"
+        onChange={handleSubInputChange}
+        className="hidden"
+      />
+      <input
+        ref={trInputRef}
+        type="file"
+        accept=".srt,.vtt,.txt"
+        onChange={handleTrInputChange}
+        className="hidden"
+      />
+
+      {/* YouTube-Style Cinema Video Player Stage (pinned at top) */}
       <div
-        className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border p-2.5 sm:px-4"
+        ref={stageRef}
+        onMouseMove={pokeControls}
+        onMouseLeave={() => {
+          setHoverSeek(null);
+          if (isPlaying && !settingsOpen && !tappedWord && !isDraggingSeek) {
+            setControlsVisible(false);
+          }
+        }}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragOver(true);
+        }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={handleDrop}
+        className={`relative overflow-hidden ${
+          isFullscreen
+            ? "fixed inset-0 z-[95] flex h-[100dvh] w-screen flex-col rounded-none border-0"
+            : ytVideo || (mediaKind === "video" && mediaUrl)
+            ? "-mx-5 rounded-none border-x-0 border-b sm:mx-0 sm:rounded-2xl sm:border"
+            : "mt-3 rounded-2xl border sm:mt-0"
+        } ${dragOver ? "ring-2 ring-[var(--lj-accent)]" : ""}`}
         style={{
-          borderColor: "var(--lj-border)",
-          background: "var(--neu-surface-grad)",
-          boxShadow: "var(--neu-raised-sm)",
+          borderColor: isFullscreen ? undefined : "var(--lj-border)",
+          background:
+            ytVideo || mediaKind === "video"
+              ? hasFsSubPanel
+                ? "var(--lj-bg)"
+                : "#000000"
+              : "var(--neu-surface-grad)",
+          boxShadow: isFullscreen ? undefined : "var(--neu-raised-sm)",
         }}
       >
-        <div className="lj-tab-row">
-          <button
-            type="button"
-            onClick={() => {
-              stopJapaneseSpeech();
-              setIsPlayingMedia(false);
-              setIsPlayingTrack(false);
-              setMainTab("tracks");
-            }}
-            className={`lj-tab-btn ${mainTab === "tracks" ? "lj-tab-btn--active" : ""}`}
-          >
-            <Headphones className="h-3.5 w-3.5" />
-            <span>Listening Tracks ({CHOUKAI_TRACKS.length})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              stopJapaneseSpeech();
-              setIsPlayingTrack(false);
-              setSelectedTrackId(null);
-              setMainTab("player");
-            }}
-            className={`lj-tab-btn ${mainTab === "player" ? "lj-tab-btn--active" : ""}`}
-          >
-            <Film className="h-3.5 w-3.5" />
-            <span>Video &amp; Subtitles</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              stopJapaneseSpeech();
-              setIsPlayingMedia(false);
-              setIsPlayingTrack(false);
-              setMainTab("dictionary");
-            }}
-            className={`lj-tab-btn ${mainTab === "dictionary" ? "lj-tab-btn--active" : ""}`}
-          >
-            <BookMarked className="h-3.5 w-3.5" />
-            <span>My Dictionary ({enrichedPersonalDict.length})</span>
-          </button>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => {
-            setEditingDictWord(null);
-            setAddWordPrefill("");
-            setAddWordReadingPrefill("");
-            setAddWordOpen(true);
-          }}
-          className="lj-cta-btn"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          <span>Add Word to Dictionary</span>
-        </button>
-      </div>
-
-      {/* ===================== TAB 1: GUIDED LISTENING TRACKS ===================== */}
-      {mainTab === "tracks" && (
-        <>
-          {activeTrack ? (
-            <div className="space-y-5">
-              {/* Top Track Navigation */}
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    stopJapaneseSpeech();
-                    setIsPlayingTrack(false);
-                    setSelectedTrackId(null);
-                  }}
-                  className="lj-tab-btn"
-                >
-                  <ArrowLeft className="h-3.5 w-3.5" />
-                  <span>All Tracks</span>
-                </button>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      toggleTrackCompleted(activeTrack.id)
-                    }
-                    className={`lj-tab-btn ${
-                      completedTrackSet.has(activeTrack.id)
-                        ? "lj-tab-btn--active"
-                        : ""
-                    }`}
-                  >
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    <span>
-                      {completedTrackSet.has(activeTrack.id)
-                        ? "Understood ✓"
-                        : "Mark Understood"}
-                    </span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Active Track Card */}
-              <section
-                className="rounded-2xl border p-5 sm:p-7 space-y-5"
-                style={{
-                  borderColor: "var(--lj-border)",
-                  background: "var(--neu-surface-grad)",
-                  boxShadow: "var(--neu-raised-sm)",
-                }}
-              >
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="space-y-1">
-                    <div
-                      className="text-xs font-bold tracking-wide"
-                      style={{ color: "var(--lj-accent)" }}
-                    >
-                      {activeTrack.level}
-                      {activeTrack.category ? ` · ${activeTrack.category}` : ""}
-                      {" · "}
-                      {activeTrack.jpLabel}
-                    </div>
-                    <h2 className="text-xl font-bold sm:text-2xl">
-                      {activeTrack.title}
-                    </h2>
-                  </div>
-
-                  {/* Audio Speed & Play Deck */}
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div
-                      className="flex items-center gap-1 rounded-xl border p-1"
-                      style={{
-                        borderColor: "var(--lj-border)",
-                        background: "var(--lj-inset)",
-                      }}
-                    >
-                      {[0.75, 0.85, 1.0, 1.15].map((r) => (
-                        <button
-                          key={r}
-                          type="button"
-                          onClick={() => setTrackRate(r)}
-                          className="cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold tabular-nums transition-colors"
-                          style={
-                            trackRate === r
-                              ? {
-                                  background: "var(--lj-accent)",
-                                  color: "#ffffff",
-                                }
-                              : { color: "var(--lj-muted)" }
-                          }
-                        >
-                          {r}×
-                        </button>
-                      ))}
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleToggleTrackAudio(activeTrack)}
-                      className="lj-cta-btn"
-                    >
-                      {isPlayingTrack ? (
-                        <Pause className="h-4 w-4" />
-                      ) : (
-                        <Play className="h-4 w-4" />
-                      )}
-                      <span>
-                        {isPlayingTrack ? "Stop Audio" : "Play Track Audio"}
-                      </span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Transcript Controls */}
-                <div className="flex flex-wrap items-center gap-2">
-                  {onToggleFurigana && (
-                    <button
-                      type="button"
-                      onClick={onToggleFurigana}
-                      className={`lj-tab-btn text-xs ${showFurigana ? "lj-tab-btn--active" : ""}`}
-                    >
-                      <span>{showFurigana ? "Hide Furigana" : "Show Furigana"}</span>
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => setBlindMode((v) => !v)}
-                    className={`lj-tab-btn text-xs ${blindMode ? "lj-tab-btn--active" : ""}`}
-                  >
-                    {blindMode ? (
-                      <Eye className="h-3.5 w-3.5" />
-                    ) : (
-                      <EyeOff className="h-3.5 w-3.5" />
-                    )}
-                    <span>
-                      {blindMode
-                        ? "Reveal Transcript"
-                        : "Blind Test (Hide Text)"}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setShowTrackTranslation((v) => !v)}
-                    className={`lj-tab-btn text-xs ${showTrackTranslation ? "lj-tab-btn--active" : ""}`}
-                  >
-                    <FileText className="h-3.5 w-3.5" />
-                    <span>
-                      {showTrackTranslation
-                        ? "Hide Translation"
-                        : "Show Translation"}
-                    </span>
-                  </button>
-                </div>
-
-                {/* Interactive Tappable Transcript */}
-                <div
-                  className="rounded-xl border p-4 sm:p-5 space-y-3"
-                  style={{
-                    borderColor: "var(--lj-border)",
-                    background: "var(--lj-inset)",
-                  }}
-                >
-                  <div
-                    className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium"
-                    style={{ color: "var(--lj-muted)" }}
-                  >
-                    <span>
-                      Tap any Japanese word to inspect English, اردو, سنڌي &amp; Kanji details
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsPlayingTrack(true);
-                        speakJapanese(
-                          stripFuriganaBrackets(activeTrack.transcriptJp),
-                          0.72,
-                          () => setIsPlayingTrack(false)
-                        );
-                      }}
-                      className="cursor-pointer inline-flex items-center gap-1 font-semibold hover:opacity-80"
-                      style={{ color: "var(--lj-accent)" }}
-                    >
-                      <SpeakerGlyph className="h-3.5 w-3.5" />
-                      <span>Slow 0.7×</span>
-                    </button>
-                  </div>
-
-                  <div
-                    className={`font-[var(--font-jp)] text-lg sm:text-xl leading-[2.2] transition-all ${
-                      blindMode ? "blur-md select-none hover:blur-none" : ""
-                    }`}
-                  >
-                    {activeTrackTokens.map((tok, idx) =>
-                      tok.isPunctuation ? (
-                        <span key={idx} className="mx-0.5">
-                          {tok.surface}
-                        </span>
-                      ) : (
-                        <button
-                          key={idx}
-                          type="button"
-                          onClick={(e) =>
-                            openWordTap(tok, e.currentTarget, activeTrack.title)
-                          }
-                          className={`lj-word-chip mx-0.5 inline-block cursor-pointer rounded-md px-1 py-0.5 hover:bg-black/10 dark:hover:bg-white/10 ${
-                            personalWordSet.has(tok.surface)
-                              ? "underline decoration-emerald-500 decoration-2 underline-offset-4"
-                              : ""
-                          }`}
-                        >
-                          {showFurigana &&
-                          tok.reading &&
-                          tok.reading !== tok.surface ? (
-                            <ruby>
-                              {tok.surface}
-                              <rp>(</rp>
-                              <rt
-                                className="text-[11px] font-medium"
-                                style={{ color: "var(--lj-accent)" }}
-                              >
-                                {tok.reading}
-                              </rt>
-                              <rp>)</rp>
-                            </ruby>
-                          ) : (
-                            tok.surface
-                          )}
-                        </button>
-                      )
-                    )}
-                  </div>
-
-                  {showTrackTranslation && (
-                    <div
-                      className="border-t pt-3 space-y-2 text-sm"
-                      style={{ borderColor: "var(--lj-border)" }}
-                    >
-                      {showRomaji && activeTrack.romaji && (
-                        <div
-                          className="text-xs italic"
-                          style={{ color: "var(--lj-muted)" }}
-                        >
-                          {activeTrack.romaji}
-                        </div>
-                      )}
-                      {activeTrack.en && (
-                        <div className="font-medium">{activeTrack.en}</div>
-                      )}
-                      {activeTrack.ur && (
-                        <div
-                          dir="rtl"
-                          lang="ur"
-                          className="leading-relaxed font-semibold"
-                          style={{
-                            color: "var(--lj-accent)",
-                            fontFamily: "'Noto Naskh Arabic', sans-serif",
-                          }}
-                        >
-                          اردو: {activeTrack.ur}
-                        </div>
-                      )}
-                      {activeTrack.sd && (
-                        <div
-                          dir="rtl"
-                          lang="sd"
-                          className="leading-relaxed font-semibold"
-                          style={{
-                            color: "var(--lj-text)",
-                            fontFamily: "'Noto Naskh Arabic', sans-serif",
-                          }}
-                        >
-                          سنڌي: {activeTrack.sd}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                {/* Listening Comprehension Check */}
-                <div className="space-y-3 pt-1">
-                  <div
-                    className="text-xs font-bold uppercase tracking-wider"
-                    style={{ color: "var(--lj-accent)" }}
-                  >
-                    Comprehension Question
-                  </div>
-                  <div className="text-base font-bold">{activeTrack.question}</div>
-
-                  <div className="grid grid-cols-1 gap-2">
-                    {activeTrack.options.map((opt, oIdx) => {
-                      const chosen = trackAnswers[activeTrack.id];
-                      const isSubmitted = Boolean(
-                        trackSubmitted[activeTrack.id]
-                      );
-                      const isCorrect = oIdx === activeTrack.answerIndex;
-                      const isSelected = chosen === oIdx;
-
-                      let borderColor = "var(--lj-border)";
-                      let bg = "var(--lj-inset)";
-                      if (isSubmitted) {
-                        if (isCorrect) {
-                          borderColor = "#10B981";
-                          bg = "rgba(16, 185, 129, 0.14)";
-                        } else if (isSelected) {
-                          borderColor = "#E11D48";
-                          bg = "rgba(225, 29, 72, 0.12)";
-                        }
-                      } else if (isSelected) {
-                        borderColor = "var(--lj-accent)";
-                        bg = "rgba(109, 40, 217, 0.08)";
-                      }
-
-                      return (
-                        <button
-                          key={oIdx}
-                          type="button"
-                          onClick={() => {
-                            setTrackAnswers((prev) => ({
-                              ...prev,
-                              [activeTrack.id]: oIdx,
-                            }));
-                            setTrackSubmitted((prev) => ({
-                              ...prev,
-                              [activeTrack.id]: true,
-                            }));
-                            if (oIdx === activeTrack.answerIndex) {
-                              toggleTrackCompleted(activeTrack.id, true);
-                            }
-                          }}
-                          className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left text-sm font-medium transition-colors"
-                          style={{ borderColor, background: bg }}
-                        >
-                          <span>{opt}</span>
-                          {isSubmitted && isCorrect && (
-                            <Check className="h-4 w-4 shrink-0 text-emerald-600" />
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </section>
-
-              {/* Bottom Track Navigation */}
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <button
-                  type="button"
-                  disabled={activeTrackIdx <= 0}
-                  onClick={() => {
-                    if (activeTrackIdx > 0) {
-                      openTrack(CHOUKAI_TRACKS[activeTrackIdx - 1]);
-                    }
-                  }}
-                  className="lj-tab-btn disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  <span>Previous Track</span>
-                </button>
-
-                <span
-                  className="text-xs font-semibold tabular-nums"
-                  style={{ color: "var(--lj-muted)" }}
-                >
-                  Track {activeTrackIdx + 1} of {CHOUKAI_TRACKS.length}
-                </span>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    toggleTrackCompleted(activeTrack.id, true);
-                    if (activeTrackIdx < CHOUKAI_TRACKS.length - 1) {
-                      openTrack(CHOUKAI_TRACKS[activeTrackIdx + 1]);
-                    } else {
-                      stopJapaneseSpeech();
-                      setIsPlayingTrack(false);
-                      setSelectedTrackId(null);
-                    }
-                  }}
-                  className="lj-cta-btn"
-                >
-                  <span>
-                    {activeTrackIdx < CHOUKAI_TRACKS.length - 1
-                      ? "Mark Understood & Next"
-                      : "Finish Tracks"}
-                  </span>
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {/* Filter & Progress Toolbar (matches DokkaiStudio) */}
-              <div
-                className="rounded-2xl border p-4 sm:p-5 space-y-4"
-                style={{
-                  borderColor: "var(--lj-border)",
-                  background: "var(--neu-surface-grad)",
-                  boxShadow: "var(--neu-raised-sm)",
-                }}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="lj-tab-row">
-                    {(
-                      [
-                        ["ALL", `All (${trackStats.ALL})`],
-                        ["N5", `N5 (${trackStats.N5})`],
-                        ["N4", `N4 (${trackStats.N4})`],
-                        ["N3", `N3 (${trackStats.N3})`],
-                        ["COMPLETED", `Understood ✓ (${trackStats.COMPLETED})`],
-                      ] as Array<[TrackLevelFilter, string]>
-                    ).map(([id, label]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => setLevelFilter(id)}
-                        className={`lj-tab-btn ${levelFilter === id ? "lj-tab-btn--active" : ""}`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div
-                    className="relative flex w-full items-center sm:w-64 rounded-xl border px-3 py-2"
-                    style={{
-                      borderColor: "var(--lj-border)",
-                      background: "var(--lj-inset)",
-                    }}
-                  >
-                    <Search
-                      className="mr-2 h-4 w-4 shrink-0"
-                      style={{ color: "var(--lj-muted)" }}
-                    />
-                    <input
-                      type="search"
-                      value={trackSearch}
-                      onChange={(e) => setTrackSearch(e.target.value)}
-                      placeholder="Search listening tracks..."
-                      aria-label="Search Choukai listening tracks"
-                      className="w-full bg-transparent text-xs outline-none"
-                      style={{ color: "var(--lj-text)" }}
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <div className="ns-progress-track">
-                    <div
-                      className="ns-progress-fill-blue"
-                      style={{ width: `${pctTracksDone}%` }}
-                    />
-                  </div>
-                  <div
-                    className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium"
-                    style={{ color: "var(--lj-muted)" }}
-                  >
-                    <span>
-                      Showing {filteredTracks.length} of {CHOUKAI_TRACKS.length}{" "}
-                      listening tracks
-                    </span>
-                    <span className="tabular-nums">
-                      {trackStats.COMPLETED} / {CHOUKAI_TRACKS.length} Understood ({pctTracksDone}%)
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Listening Track Cards Grid */}
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {filteredTracks.map((track) => {
-                  const isDone = completedTrackSet.has(track.id);
-                  return (
-                    <article
-                      key={track.id}
-                      className="lj-cv-card flex flex-col justify-between gap-3 rounded-2xl border p-4 sm:p-5 transition-colors"
-                      style={{
-                        borderColor: isDone
-                          ? "rgba(16, 185, 129, 0.6)"
-                          : "var(--lj-border)",
-                        background: "var(--neu-surface-grad)",
-                        boxShadow: "var(--neu-raised-sm)",
-                      }}
-                    >
-                      <div className="space-y-2">
-                        <div
-                          className="flex items-center justify-between gap-2 text-xs font-bold"
-                          style={{ color: "var(--lj-accent)" }}
-                        >
-                          <span>
-                            {track.level}
-                            {track.category ? ` · ${track.category}` : ""} ·{" "}
-                            {track.jpLabel}
-                          </span>
-                          {isDone && (
-                            <span className="text-emerald-600 dark:text-emerald-400">
-                              ✓ Understood
-                            </span>
-                          )}
-                        </div>
-
-                        <h3 className="text-base font-bold leading-snug">
-                          {track.title}
-                        </h3>
-
-                        <p
-                          className="text-xs leading-relaxed line-clamp-2"
-                          style={{ color: "var(--lj-muted)" }}
-                        >
-                          {track.en}
-                        </p>
-                      </div>
-
-                      <div
-                        className="flex items-center justify-between gap-2 border-t pt-3"
-                        style={{ borderColor: "var(--lj-border)" }}
-                      >
-                        <button
-                          type="button"
-                          onClick={() =>
-                            speakJapanese(
-                              stripFuriganaBrackets(track.transcriptJp),
-                              trackRate
-                            )
-                          }
-                          className="ns-mini-btn w-auto px-2.5 gap-1.5 text-xs font-semibold"
-                          title="Quick listen"
-                        >
-                          <SpeakerGlyph className="h-3.5 w-3.5" />
-                          <span>Listen</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => openTrack(track)}
-                          className="lj-tab-btn lj-tab-btn--active text-xs"
-                        >
-                          <span>Open Track</span>
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </>
-      )}
-
-      {/* ===================== TAB 2: VIDEO & SUBTITLE WORKBENCH ===================== */}
-      {mainTab === "player" && (
-        <div className="space-y-3">
-          {/* Compact Media & Subtitle Loader Bar */}
-          <div
-            className="space-y-2 rounded-2xl border px-3 py-2 sm:px-4"
-            style={{
-              borderColor: "var(--lj-border)",
-              background: "var(--neu-surface-grad)",
-              boxShadow: "var(--neu-raised-sm)",
-            }}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <input
-                  ref={videoInputRef}
-                  type="file"
-                  accept="video/*,audio/*,.mp4,.webm,.mov,.mkv,.mp3,.wav,.m4a,.ogg"
-                  onChange={handleMediaInput}
-                  className="hidden"
-                />
-                <input
-                  ref={subInputRef}
-                  type="file"
-                  accept=".srt,.vtt"
-                  onChange={handleSubInput}
-                  className="hidden"
-                />
-                <input
-                  ref={translationSubInputRef}
-                  type="file"
-                  accept=".srt,.vtt,.txt"
-                  onChange={handleTranslationSubInput}
-                  className="hidden"
-                />
-
-                <button
-                  type="button"
-                  onClick={() => videoInputRef.current?.click()}
-                  className="lj-cta-btn px-3 py-1.5 text-xs whitespace-nowrap"
-                >
-                  <Upload className="h-3.5 w-3.5" />
-                  <span>Load Video / Audio</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => subInputRef.current?.click()}
-                  className="lj-tab-btn px-3 py-1.5 text-xs whitespace-nowrap"
-                >
-                  <FileText className="h-3.5 w-3.5" />
-                  <span>Subtitles (.srt/.vtt)</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => translationSubInputRef.current?.click()}
-                  title="Optional: load a separate English / Urdu / Sindhi .srt translation track"
-                  className="lj-tab-btn px-3 py-1.5 text-xs whitespace-nowrap"
-                >
-                  <Languages className="h-3.5 w-3.5" />
-                  <span>Add Translation (.srt)</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setPasteSubsOpen((v) => !v)}
-                  className={`lj-tab-btn px-3 py-1.5 text-xs whitespace-nowrap ${pasteSubsOpen ? "lj-tab-btn--active" : ""}`}
-                >
-                  <ClipboardPaste className="h-3.5 w-3.5" />
-                  <span>Paste</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleLoadSampleSession}
-                  className="lj-tab-btn px-3 py-1.5 text-xs whitespace-nowrap"
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>Sample</span>
-                </button>
-              </div>
-
-              <div
-                className="text-xs font-medium truncate max-w-full sm:max-w-xs"
-                style={{ color: "var(--lj-muted)" }}
-              >
-                {mediaTitle} · {cues.length} lines · {coreVocabCount} words
-              </div>
-            </div>
-
-            {pasteSubsOpen && (
-              <div
-                className="space-y-2.5 border-t pt-3"
-                style={{ borderColor: "var(--lj-border)" }}
-              >
-                <textarea
-                  rows={4}
-                  value={pasteSubsDraft}
-                  onChange={(e) => setPasteSubsDraft(e.target.value)}
-                  placeholder="Paste .srt / .vtt (bilingual English, Urdu, or Sindhi meanings inside cues supported) OR Japanese | Meaning line by line..."
-                  className="w-full rounded-xl border p-3 font-[var(--font-jp)] text-sm outline-none"
-                  style={{
-                    borderColor: "var(--lj-border)",
-                    background: "var(--lj-inset)",
-                    color: "var(--lj-text)",
-                  }}
-                />
-                <div className="flex flex-wrap items-center justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setPasteSubsOpen(false)}
-                    className="lj-tab-btn text-xs"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleApplyPastedSubtitles}
-                    className="lj-cta-btn text-xs"
-                  >
-                    Apply Subtitles &amp; Analyze
-                  </button>
-                </div>
-              </div>
-            )}
+        {ytVideo ? (
+          <div className="relative flex w-full shrink-0 flex-col bg-black">
+            <div
+              ref={ytContainerRef}
+              className="w-full bg-black"
+              style={{
+                aspectRatio: "16 / 9",
+                maxHeight: hasFsSubPanel ? "62dvh" : "72vh",
+              }}
+            />
           </div>
+        ) : mediaKind === "video" && mediaUrl ? (
+          <>
+          <div
+            className={`relative flex w-full items-center justify-center bg-black select-none ${
+              isFullscreen && !hasFsSubPanel ? "min-h-0 flex-1" : "shrink-0"
+            }`}
+            style={
+              hasFsSubPanel
+                ? {
+                    aspectRatio: videoAspect
+                      ? `${Math.max(0.56, Math.min(2.5, videoAspect))}`
+                      : "16 / 9",
+                    maxHeight: "62dvh",
+                  }
+                : !isFullscreen
+                ? {
+                    aspectRatio: videoAspect
+                      ? `${Math.max(0.56, Math.min(2.5, videoAspect))}`
+                      : "16 / 9",
+                    maxHeight: "72vh",
+                  }
+                : undefined
+            }
+          >
+            <video
+              ref={videoRef}
+              src={mediaUrl}
+              playsInline
+              onLoadedMetadata={handleLoadedMetadata}
+              onPlay={() => {
+                setIsPlaying(true);
+                pokeControls();
+              }}
+              onPause={() => {
+                setIsPlaying(false);
+                setControlsVisible(true);
+              }}
+              onEnded={() => {
+                setIsPlaying(false);
+                setControlsVisible(true);
+              }}
+              onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+              className="h-full w-full object-contain"
+            />
 
-          {/* Video Player + Below-Video Subtitle Box (Normal page flow outside fullscreen; Top Video + Subtitle-only inside Fullscreen) */}
-          {(() => {
-            const showOverlayControls =
-              !isPlayingMedia || controlsVisible || settingsMenuOpen;
-
-            const handleStageTap = (e?: ReactMouseEvent<HTMLElement>) => {
-              if (settingsMenuOpen) {
-                closeSettingsMenu();
-                return;
-              }
-              const el = e?.currentTarget;
-              let side: "left" | "right" = "right";
-              if (el && e) {
-                const rect = el.getBoundingClientRect();
-                side = e.clientX - rect.left < rect.width / 2 ? "left" : "right";
-              }
-              const now = performance.now();
-              const prev = lastStageTapRef.current;
-              if (now - prev.time < 260 && prev.side === side) {
-                if (singleTapTimerRef.current) {
-                  window.clearTimeout(singleTapTimerRef.current);
-                  singleTapTimerRef.current = null;
-                }
-                lastStageTapRef.current = { time: 0, side };
-                stepSeek(side === "left" ? -10 : 10);
-                return;
-              }
-              lastStageTapRef.current = { time: now, side };
-
-              // On touch, reveal controls immediately with zero delay when currently hidden
-              if (lastPointerTypeRef.current === "touch" && (!controlsVisible || !isPlayingMedia)) {
-                revealControlsTemporarily(3200);
-                return;
-              }
-
-              if (singleTapTimerRef.current) {
-                window.clearTimeout(singleTapTimerRef.current);
-              }
-              singleTapTimerRef.current = window.setTimeout(() => {
-                singleTapTimerRef.current = null;
-                if (lastPointerTypeRef.current === "touch") {
-                  setControlsVisible(false);
+            {/* Click / Double-Click Surface (Play/Pause & ±5s seek like YouTube) */}
+            <div
+              role="presentation"
+              onClick={(e) => {
+                if (settingsOpen) {
+                  setSettingsOpen(false);
                   return;
                 }
-                if (isPlayingMedia && !controlsVisible) {
-                  revealControlsTemporarily(3000);
-                } else {
-                  toggleMediaPlayPause();
-                }
-              }, 145);
-            };
-
-            const initialRatio =
-              timelineDuration > 0
-                ? Math.min(1, Math.max(0, currentTimeRef.current / timelineDuration))
-                : 0;
-
-            const playerFrameMaxWidth =
-              mediaKind === "video" && mediaUrl && videoAspect
-                ? isFullscreen
-                  ? `calc(68dvh * ${videoAspect})`
-                  : `calc(430px * ${videoAspect})`
-                : undefined;
-
-            const speedOptions = [
-              { rate: 0.5, label: "0.5×" },
-              { rate: 0.75, label: "0.75×" },
-              { rate: 0.85, label: "0.85×" },
-              { rate: 1, label: "Normal" },
-              { rate: 1.15, label: "1.15×" },
-              { rate: 1.25, label: "1.25×" },
-              { rate: 1.5, label: "1.5×" },
-            ];
-
-            return (
-              <div
-                ref={stageRef}
-                className={
-                  isFullscreen
-                    ? isNativeFullscreen
-                      ? "flex h-screen w-screen flex-col justify-start overflow-hidden"
-                      : "fixed inset-0 z-[75] flex h-dvh w-screen flex-col justify-start overflow-hidden"
-                    : "space-y-2.5"
-                }
-                style={
-                  isFullscreen
-                    ? {
-                        background: "var(--lj-bg)",
-                        color: "var(--lj-text)",
-                      }
-                    : undefined
-                }
-              >
-                {/* Outer non-clipping wrapper so the YouTube settings menu can float cleanly above compact stages */}
-                <div
-                  className="relative mx-auto w-full shrink-0"
-                  style={{ maxWidth: playerFrameMaxWidth }}
-                >
-                <div
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    setDragOver(true);
-                  }}
-                  onDragLeave={() => setDragOver(false)}
-                  onDrop={handleStageDrop}
-                  onPointerDown={(e) => {
-                    lastPointerTypeRef.current = e.pointerType || "mouse";
-                  }}
-                  onMouseMove={() => {
-                    if (isPlayingMedia) revealControlsTemporarily(2600);
-                  }}
-                  onMouseLeave={() => {
-                    if (isPlayingMedia && !settingsMenuOpen) {
-                      setControlsVisible(false);
-                    }
-                  }}
-                  className={
-                    isFullscreen
-                      ? mediaKind === "video" && mediaUrl
-                        ? "group relative w-full select-none overflow-hidden bg-black text-white"
-                        : "group relative h-[32dvh] min-h-[190px] max-h-[260px] w-full select-none overflow-hidden text-white"
-                      : mediaKind === "video" && mediaUrl
-                        ? "group relative w-full select-none overflow-hidden rounded-2xl bg-black text-white shadow-xl"
-                        : "group relative h-[230px] w-full select-none overflow-hidden rounded-2xl bg-black text-white shadow-xl sm:h-[290px]"
+                const rect = e.currentTarget.getBoundingClientRect();
+                const isLeft = e.clientX - rect.left < rect.width * 0.4;
+                const isRight = e.clientX - rect.left > rect.width * 0.6;
+                if (e.detail === 2 && (isLeft || isRight)) {
+                  if (singleClickTimerRef.current !== null) {
+                    window.clearTimeout(singleClickTimerRef.current);
+                    singleClickTimerRef.current = null;
                   }
-                  style={{
-                    outline: dragOver ? "2px solid var(--lj-accent)" : undefined,
-                  }}
-                >
-                  {/* Video / Audio / Sample Stage */}
-                  {mediaKind === "video" && mediaUrl && (
-                    <video
-                      ref={videoRef}
-                      src={mediaUrl}
-                      playsInline
-                      preload="metadata"
-                      onClick={handleStageTap}
-                      onLoadedMetadata={() => {
-                        const v = videoRef.current;
-                        if (v && Number.isFinite(v.duration)) {
-                          timelineDurationRef.current = v.duration;
-                          setDuration(v.duration);
-                          syncPlaybackHud(v.currentTime, true);
-                        }
-                        if (v && v.videoWidth > 0 && v.videoHeight > 0) {
-                          setVideoAspect(v.videoWidth / v.videoHeight);
-                        }
-                      }}
-                      onError={() =>
-                        flashNotice(
-                          "Video format unsupported in browser — try MP4 / WebM"
-                        )
-                      }
-                      onTimeUpdate={handleMediaTimeUpdate}
-                      onPlay={() => setIsPlayingMedia(true)}
-                      onPause={() => {
-                        setIsPlayingMedia(false);
-                        setControlsVisible(true);
-                      }}
-                      onEnded={() => {
-                        setIsPlayingMedia(false);
-                        setControlsVisible(true);
-                      }}
-                      className={
-                        isFullscreen
-                          ? "block h-auto max-h-[68dvh] w-full cursor-pointer object-contain"
-                          : "block h-auto max-h-[430px] w-full cursor-pointer object-contain"
-                      }
-                    />
-                  )}
+                  if (isLeft) {
+                    handleSeek(currentTimeRef.current - 5);
+                    flashSeekBadge("back");
+                  } else {
+                    handleSeek(currentTimeRef.current + 5);
+                    flashSeekBadge("forward");
+                  }
+                  pokeControls();
+                  return;
+                }
+                if (singleClickTimerRef.current !== null) {
+                  window.clearTimeout(singleClickTimerRef.current);
+                }
+                singleClickTimerRef.current = window.setTimeout(() => {
+                  singleClickTimerRef.current = null;
+                  const wasPaused = videoRef.current?.paused ?? true;
+                  handleTogglePlay();
+                  flashSeekBadge(wasPaused ? "play" : "pause");
+                  pokeControls();
+                }, 190);
+              }}
+              className={`absolute inset-0 z-[2] ${
+                controlsVisible || !isPlaying ? "cursor-pointer" : "cursor-none"
+              }`}
+            />
 
-                  {mediaKind === "audio" && mediaUrl && (
-                    <audio
-                      ref={audioRef}
-                      src={mediaUrl}
-                      preload="metadata"
-                      onLoadedMetadata={() => {
-                        const a = audioRef.current;
-                        if (a && Number.isFinite(a.duration)) {
-                          timelineDurationRef.current = a.duration;
-                          setDuration(a.duration);
-                          syncPlaybackHud(a.currentTime, true);
-                        }
-                      }}
-                      onError={() =>
-                        flashNotice("Audio format unsupported in browser")
-                      }
-                      onTimeUpdate={handleMediaTimeUpdate}
-                      onPlay={() => setIsPlayingMedia(true)}
-                      onPause={() => {
-                        setIsPlayingMedia(false);
-                        setControlsVisible(true);
-                      }}
-                      onEnded={() => {
-                        setIsPlayingMedia(false);
-                        setControlsVisible(true);
-                      }}
-                    />
-                  )}
-
-                  {mediaKind !== "video" && (
-                    <div
-                      onClick={handleStageTap}
-                      className="absolute inset-0 flex cursor-pointer flex-col items-center justify-center px-5 pb-12 text-center"
-                      style={{
-                        background:
-                          "radial-gradient(circle at 50% 35%, rgba(124, 58, 237, 0.22), rgba(11, 13, 20, 0.98) 74%)",
-                      }}
-                    >
-                      <div className="max-w-full truncate text-sm font-bold text-white/95 sm:text-base">
-                        {mediaKind === "audio"
-                          ? mediaTitle
-                          : "Japanese Listening Stage"}
-                      </div>
-                      <p className="mt-1 max-w-md text-xs text-slate-300">
-                        {mediaKind === "audio"
-                          ? "Double-tap left/right to seek · Subtitles synced below."
-                          : "Load a video + .srt/.vtt subtitles above, or tap Play for sample dialogue."}
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Double-tap Seek Visual Feedback (Only shown transiently when double-tapped) */}
-                  {seekBurst && (
-                    <div
-                      key={seekBurst.key}
-                      className={`pointer-events-none absolute top-1/2 z-30 -translate-y-1/2 flex flex-col items-center gap-1 rounded-full bg-black/75 px-4 py-2.5 text-white shadow-lg ${
-                        seekBurst.side === "left" ? "left-6 sm:left-10" : "right-6 sm:right-10"
-                      }`}
-                    >
-                      {seekBurst.side === "left" ? (
-                        <RotateCcw className="h-5 w-5" />
-                      ) : (
-                        <RotateCw className="h-5 w-5" />
-                      )}
-                      <span className="font-[var(--font-mono)] text-xs font-bold">
-                        {seekBurst.side === "left" ? `-${seekBurst.seconds}s` : `+${seekBurst.seconds}s`}
-                      </span>
-                    </div>
-                  )}
-
-                  {/* Transient Action Feedback */}
-                  {stageNotice && (
-                    <div className="pointer-events-none absolute left-1/2 top-4 z-30 -translate-x-1/2 rounded-lg bg-black/80 px-3.5 py-1 text-xs font-semibold text-white shadow-md">
-                      {stageNotice}
-                    </div>
-                  )}
-
-                  {/* YouTube-Style Center Controls (No visible 10s buttons — use double-tap left/right to seek) */}
-                  <div
-                    className={`pointer-events-none absolute inset-0 z-10 flex items-center justify-center gap-5 sm:gap-7 transition-opacity duration-100 ${
-                      showOverlayControls ? "opacity-100" : "opacity-0"
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      data-fast-btn="true"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        jumpToCue(activeCueIdx > 0 ? activeCueIdx - 1 : 0);
-                        revealControlsTemporarily(2600);
-                      }}
-                      title="Previous subtitle line ([)"
-                      aria-label="Previous line"
-                      className={`flex h-11 w-11 cursor-pointer touch-manipulation items-center justify-center rounded-full bg-black/65 text-white hover:bg-black/85 active:scale-95 ${
-                        showOverlayControls
-                          ? "pointer-events-auto"
-                          : "pointer-events-none"
-                      }`}
-                    >
-                      <SkipBack className="h-4.5 w-4.5" />
-                    </button>
-
-                    <button
-                      type="button"
-                      data-fast-btn="true"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleMediaPlayPause();
-                      }}
-                      title="Play / Pause (Space)"
-                      aria-label={isPlayingMedia ? "Pause" : "Play"}
-                      className={`flex h-14 w-14 sm:h-15 sm:w-15 cursor-pointer touch-manipulation items-center justify-center rounded-full bg-black/80 text-white shadow-lg hover:bg-black/90 active:scale-95 ${
-                        showOverlayControls
-                          ? "pointer-events-auto"
-                          : "pointer-events-none"
-                      }`}
-                    >
-                      {isPlayingMedia ? (
-                        <Pause className="h-6 w-6 fill-current" />
-                      ) : (
-                        <Play className="ml-0.5 h-6 w-6 fill-current" />
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      data-fast-btn="true"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        jumpToCue(activeCueIdx + 1);
-                        revealControlsTemporarily(2600);
-                      }}
-                      title="Next subtitle line (])"
-                      aria-label="Next line"
-                      className={`flex h-11 w-11 cursor-pointer touch-manipulation items-center justify-center rounded-full bg-black/65 text-white hover:bg-black/85 active:scale-95 ${
-                        showOverlayControls
-                          ? "pointer-events-auto"
-                          : "pointer-events-none"
-                      }`}
-                    >
-                      <SkipForward className="h-4.5 w-4.5" />
-                    </button>
+            {/* Centered Play / Seek Feedback Badge (YouTube style) */}
+            {(!isPlaying || seekBadge) && (
+              <div className="pointer-events-none absolute inset-0 z-[4] flex items-center justify-center">
+                {seekBadge === "back" ? (
+                  <div className="flex flex-col items-center gap-1 rounded-full bg-black/65 px-5 py-4 text-white">
+                    <RotateCcw className="h-6 w-6" />
+                    <span className="font-[var(--font-mono)] text-xs font-semibold">−5s</span>
                   </div>
-
-                  {/* YouTube-Style Bottom Scrim & Control Overlay Bar */}
-                  <div
-                    onClick={(e) => e.stopPropagation()}
-                    className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-3 pb-2.5 pt-8 transition-opacity duration-100 sm:px-4 ${
-                      showOverlayControls
-                        ? "pointer-events-auto opacity-100"
-                        : "pointer-events-none opacity-0"
-                    }`}
-                  >
-                    {/* YouTube Red Progress Scrubber (GPU transform, zero React re-renders during playback) */}
-                    <div
-                      ref={scrubberRef}
-                      onPointerDown={(e) => {
-                        e.stopPropagation();
-                        isScrubbingRef.current = true;
-                        seekFromClientX(e.clientX);
-                      }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        seekFromClientX(e.clientX);
-                      }}
-                      className="group/scrub relative flex h-5 cursor-pointer items-center touch-none"
-                      role="slider"
-                      aria-label="Video timeline scrubber"
-                      aria-valuemin={0}
-                      aria-valuemax={Math.round(timelineDuration)}
-                      aria-valuenow={Math.round(currentTimeRef.current)}
-                    >
-                      <div className="relative h-1 w-full rounded-full bg-white/30 transition-[height] duration-100 group-hover/scrub:h-1.5">
-                        {scrubberCueMarkers}
-                        <div
-                          ref={scrubberFillRef}
-                          className="h-full w-full origin-left rounded-full bg-[#FF0033] will-change-transform"
-                          style={{ transform: `scaleX(${initialRatio})` }}
-                        />
-                        <div
-                          ref={scrubberKnobRef}
-                          className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 scale-90 rounded-full bg-[#FF0033] shadow transition-transform duration-100 group-hover/scrub:scale-125"
-                          style={{ left: `${initialRatio * 100}%` }}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Clean Single-Row YouTube Bottom Controls (No 10s buttons; use double-tap left/right) */}
-                    <div className="mt-0.5 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-0.5 sm:gap-1">
-                        <button
-                          type="button"
-                          data-fast-btn="true"
-                          onClick={toggleMediaPlayPause}
-                          title="Play / Pause (Space)"
-                          aria-label={isPlayingMedia ? "Pause" : "Play"}
-                          className="flex h-10 w-10 cursor-pointer touch-manipulation items-center justify-center rounded-lg text-white/95 hover:bg-white/15 active:scale-95"
-                        >
-                          {isPlayingMedia ? (
-                            <Pause className="h-4.5 w-4.5 fill-current" />
-                          ) : (
-                            <Play className="h-4.5 w-4.5 fill-current" />
-                          )}
-                        </button>
-
-                        <button
-                          type="button"
-                          data-fast-btn="true"
-                          onClick={() => {
-                            jumpToCue(activeCueIdx + 1);
-                            revealControlsTemporarily(2400);
-                          }}
-                          title="Next line (])"
-                          aria-label="Next line"
-                          className="hidden sm:flex h-10 w-10 cursor-pointer touch-manipulation items-center justify-center rounded-lg text-white/95 hover:bg-white/15 active:scale-95"
-                        >
-                          <SkipForward className="h-4 w-4" />
-                        </button>
-
-                        <div className="group/vol flex items-center gap-1">
-                          <button
-                            type="button"
-                            data-fast-btn="true"
-                            onClick={() => setIsMuted((v) => !v)}
-                            title="Mute (M)"
-                            aria-label={isMuted ? "Unmute" : "Mute"}
-                            className="flex h-10 w-10 cursor-pointer touch-manipulation items-center justify-center rounded-lg text-white/95 hover:bg-white/15 active:scale-95"
-                          >
-                            {isMuted || volume === 0 ? (
-                              <VolumeX className="h-4 w-4" />
-                            ) : (
-                              <Volume2 className="h-4 w-4" />
-                            )}
-                          </button>
-                          <input
-                            type="range"
-                            min={0}
-                            max={1}
-                            step={0.05}
-                            value={isMuted ? 0 : volume}
-                            onChange={(e) => {
-                              const val = Number(e.target.value);
-                              setVolume(val);
-                              setIsMuted(val === 0);
-                            }}
-                            aria-label="Volume"
-                            className="hidden w-16 cursor-pointer accent-white sm:block"
-                          />
-                        </div>
-
-                        <span
-                          ref={timeClockRef}
-                          className="ml-1 font-[var(--font-mono)] text-xs font-medium tabular-nums text-white/90"
-                        >
-                          {formatClock(currentTimeRef.current)} / {formatClock(timelineDuration)}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          data-fast-btn="true"
-                          onClick={() => {
-                            if (settingsMenuOpen) {
-                              closeSettingsMenu();
-                            } else {
-                              openSettingsMenu("root");
-                            }
-                          }}
-                          title="Playback & Subtitle Sync Settings"
-                          aria-label="Playback settings"
-                          aria-expanded={settingsMenuOpen}
-                          className="flex h-10 w-10 cursor-pointer touch-manipulation items-center justify-center rounded-lg text-white/95 hover:bg-white/15 active:scale-95"
-                        >
-                          <Settings
-                            className={`h-4.5 w-4.5 transition-transform duration-150 ${
-                              settingsMenuOpen ? "rotate-45" : ""
-                            }`}
-                          />
-                        </button>
-
-                        <button
-                          type="button"
-                          data-fast-btn="true"
-                          onClick={toggleFullscreen}
-                          title="Fullscreen (F)"
-                          aria-label="Toggle fullscreen"
-                          className="flex h-10 w-10 cursor-pointer touch-manipulation items-center justify-center rounded-lg text-white/95 hover:bg-white/15 active:scale-95"
-                        >
-                          {isFullscreen ? (
-                            <Minimize2 className="h-4.5 w-4.5" />
-                          ) : (
-                            <Maximize2 className="h-4.5 w-4.5" />
-                          )}
-                        </button>
-                      </div>
-                    </div>
+                ) : seekBadge === "forward" ? (
+                  <div className="flex flex-col items-center gap-1 rounded-full bg-black/65 px-5 py-4 text-white">
+                    <RotateCw className="h-6 w-6" />
+                    <span className="font-[var(--font-mono)] text-xs font-semibold">+5s</span>
                   </div>
-                </div>
-
-                {/* Click-outside scrim + Compact YouTube Nested Settings Panel */}
-                {settingsMenuOpen && (
-                  <>
-                    <div
-                      onClick={closeSettingsMenu}
-                      className="fixed inset-0 z-30"
-                      aria-hidden="true"
-                    />
-                    <div
-                      role="dialog"
-                      aria-label="Player settings"
-                      onClick={(e) => e.stopPropagation()}
-                      className="absolute bottom-11 right-2 z-40 w-[212px] sm:w-[228px] max-w-[calc(100vw-1rem)] overflow-hidden rounded-lg border border-white/15 bg-[#121214] text-[11px] text-white shadow-lg"
-                    >
-                      {settingsSubmenu === "root" && (
-                        <div className="py-1">
-                          <button
-                            type="button"
-                            data-fast-btn="true"
-                            onClick={() => setSettingsSubmenu("speed")}
-                            className="flex min-h-[32px] w-full cursor-pointer touch-manipulation items-center justify-between gap-2 px-2.5 py-1 text-left hover:bg-white/10"
-                          >
-                            <span className="flex items-center gap-2 font-medium text-white">
-                              <Gauge className="h-3.5 w-3.5 text-slate-300" />
-                              <span>Playback speed</span>
-                            </span>
-                            <span className="flex items-center gap-0.5 font-[var(--font-mono)] text-[10px] text-slate-300">
-                              <span>
-                                {playbackRate === 1 ? "Normal" : `${playbackRate}×`}
-                              </span>
-                              <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-                            </span>
-                          </button>
-
-                          <button
-                            type="button"
-                            data-fast-btn="true"
-                            onClick={() => setSettingsSubmenu("sync")}
-                            className="flex min-h-[32px] w-full cursor-pointer touch-manipulation items-center justify-between gap-2 px-2.5 py-1 text-left hover:bg-white/10"
-                          >
-                            <span className="flex items-center gap-2 font-medium text-white">
-                              <Clock className="h-3.5 w-3.5 text-slate-300" />
-                              <span>Subtitle sync</span>
-                            </span>
-                            <span className="flex items-center gap-0.5 font-[var(--font-mono)] text-[10px] text-slate-300">
-                              <span
-                                className={
-                                  subtitleOffsetMs !== 0 ? "text-[#FF4D6D] font-semibold" : ""
-                                }
-                              >
-                                {subtitleOffsetMs === 0
-                                  ? "0ms"
-                                  : `${subtitleOffsetMs > 0 ? "+" : ""}${(
-                                      subtitleOffsetMs / 1000
-                                    ).toFixed(2)}s`}
-                              </span>
-                              <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-                            </span>
-                          </button>
-
-                          <div className="my-0.5 border-t border-white/10" />
-
-                          <button
-                            type="button"
-                            data-fast-btn="true"
-                            role="switch"
-                            aria-checked={loopLine}
-                            onClick={() => setLoopLine((v) => !v)}
-                            className="flex min-h-[32px] w-full cursor-pointer touch-manipulation items-center justify-between gap-2 px-2.5 py-1 text-left hover:bg-white/10"
-                          >
-                            <span className="flex items-center gap-2 font-medium text-white">
-                              <Repeat className="h-3.5 w-3.5 text-slate-300" />
-                              <span>Loop line</span>
-                            </span>
-                            <span
-                              className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full ${
-                                loopLine ? "bg-[#FF0033]" : "bg-white/25"
-                              }`}
-                            >
-                              <span
-                                className={`inline-block h-3 w-3 rounded-full bg-white ${
-                                  loopLine ? "translate-x-3.5" : "translate-x-0.5"
-                                }`}
-                              />
-                            </span>
-                          </button>
-
-                          {onToggleFurigana && (
-                            <button
-                              type="button"
-                              data-fast-btn="true"
-                              role="switch"
-                              aria-checked={showFurigana}
-                              onClick={onToggleFurigana}
-                              className="flex min-h-[32px] w-full cursor-pointer touch-manipulation items-center justify-between gap-2 px-2.5 py-1 text-left hover:bg-white/10"
-                            >
-                              <span className="flex items-center gap-2 font-medium text-white">
-                                <Subtitles className="h-3.5 w-3.5 text-slate-300" />
-                                <span>Furigana</span>
-                              </span>
-                              <span
-                                className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full ${
-                                  showFurigana ? "bg-[#FF0033]" : "bg-white/25"
-                                }`}
-                              >
-                                <span
-                                  className={`inline-block h-3 w-3 rounded-full bg-white ${
-                                    showFurigana ? "translate-x-3.5" : "translate-x-0.5"
-                                  }`}
-                                />
-                              </span>
-                            </button>
-                          )}
-                        </div>
-                      )}
-
-                      {settingsSubmenu === "speed" && (
-                        <div className="py-1">
-                          <button
-                            type="button"
-                            data-fast-btn="true"
-                            onClick={() => setSettingsSubmenu("root")}
-                            className="flex min-h-[30px] w-full cursor-pointer touch-manipulation items-center gap-1.5 border-b border-white/10 px-2 py-1 font-semibold text-white hover:bg-white/10"
-                          >
-                            <ChevronLeft className="h-3.5 w-3.5 text-slate-300" />
-                            <span>Playback speed</span>
-                          </button>
-                          <div className="max-h-[176px] overflow-y-auto py-0.5">
-                            {speedOptions.map((opt) => {
-                              const active = playbackRate === opt.rate;
-                              return (
-                                <button
-                                  key={opt.rate}
-                                  type="button"
-                                  data-fast-btn="true"
-                                  onClick={() => {
-                                    setPlaybackRate(opt.rate);
-                                    setSettingsSubmenu("root");
-                                    flashNotice(`Speed ${opt.label}`);
-                                  }}
-                                  className="flex min-h-[28px] w-full cursor-pointer touch-manipulation items-center gap-2 px-2.5 py-1 text-left hover:bg-white/10"
-                                >
-                                  <span className="flex h-3.5 w-3.5 items-center justify-center">
-                                    {active && (
-                                      <Check className="h-3.5 w-3.5 text-[#FF4D6D]" />
-                                    )}
-                                  </span>
-                                  <span
-                                    className={`text-[11px] ${
-                                      active
-                                        ? "font-bold text-white"
-                                        : "font-medium text-slate-200"
-                                    }`}
-                                  >
-                                    {opt.label}
-                                  </span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-
-                      {settingsSubmenu === "sync" && (
-                        <div className="pb-2 pt-0.5">
-                          <div className="flex items-center justify-between border-b border-white/10 px-2 py-1">
-                            <button
-                              type="button"
-                              data-fast-btn="true"
-                              onClick={() => setSettingsSubmenu("root")}
-                              className="flex cursor-pointer touch-manipulation items-center gap-1 rounded px-1 py-0.5 font-semibold text-white hover:bg-white/10"
-                            >
-                              <ChevronLeft className="h-3.5 w-3.5 text-slate-300" />
-                              <span>Subtitle sync</span>
-                            </button>
-                            {subtitleOffsetMs !== 0 && (
-                              <button
-                                type="button"
-                                data-fast-btn="true"
-                                onClick={() => applySubtitleOffsetMs(0)}
-                                className="cursor-pointer touch-manipulation rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-bold text-white hover:bg-white/25"
-                              >
-                                Reset
-                              </button>
-                            )}
-                          </div>
-
-                          <div className="space-y-1.5 px-2.5 pt-1.5">
-                            <div className="flex items-center justify-between rounded bg-white/8 px-2 py-1">
-                              <span className="text-[10px] text-slate-300">
-                                Offset
-                              </span>
-                              <span
-                                className={`font-[var(--font-mono)] text-[10px] font-bold tabular-nums ${
-                                  subtitleOffsetMs === 0
-                                    ? "text-slate-300"
-                                    : "text-[#FF4D6D]"
-                                }`}
-                              >
-                                {subtitleOffsetMs === 0
-                                  ? "0ms · Synced"
-                                  : `${subtitleOffsetMs > 0 ? "+" : ""}${(
-                                      subtitleOffsetMs / 1000
-                                    ).toFixed(2)}s (${
-                                      subtitleOffsetMs > 0 ? "Later" : "Earlier"
-                                    })`}
-                              </span>
-                            </div>
-
-                            <div className="space-y-0.5">
-                              <div className="flex items-center justify-between text-[9px] text-slate-400">
-                                <span>Seconds (s)</span>
-                                <span>− Earlier / + Later</span>
-                              </div>
-                              <div className="grid grid-cols-5 items-center gap-1">
-                                <button
-                                  type="button"
-                                  data-fast-btn="true"
-                                  onClick={() =>
-                                    applySubtitleOffsetMs(subtitleOffsetMs - 5000)
-                                  }
-                                  className="cursor-pointer touch-manipulation rounded bg-white/10 py-1 font-[var(--font-mono)] text-[10px] font-bold hover:bg-white/20"
-                                >
-                                  -5s
-                                </button>
-                                <button
-                                  type="button"
-                                  data-fast-btn="true"
-                                  onClick={() =>
-                                    applySubtitleOffsetMs(subtitleOffsetMs - 1000)
-                                  }
-                                  className="cursor-pointer touch-manipulation rounded bg-white/10 py-1 font-[var(--font-mono)] text-[10px] font-bold hover:bg-white/20"
-                                >
-                                  -1s
-                                </button>
-                                <input
-                                  type="number"
-                                  step={0.5}
-                                  aria-label="Subtitle offset in seconds"
-                                  value={Number((subtitleOffsetMs / 1000).toFixed(2))}
-                                  onChange={(e) => {
-                                    const v = Number(e.target.value);
-                                    if (Number.isFinite(v)) {
-                                      applySubtitleOffsetMs(v * 1000);
-                                    }
-                                  }}
-                                  className="w-full rounded border border-white/15 bg-black/50 px-0.5 py-0.5 text-center font-[var(--font-mono)] text-[10px] text-white outline-none focus:border-[#FF4D6D]"
-                                />
-                                <button
-                                  type="button"
-                                  data-fast-btn="true"
-                                  onClick={() =>
-                                    applySubtitleOffsetMs(subtitleOffsetMs + 1000)
-                                  }
-                                  className="cursor-pointer touch-manipulation rounded bg-white/10 py-1 font-[var(--font-mono)] text-[10px] font-bold hover:bg-white/20"
-                                >
-                                  +1s
-                                </button>
-                                <button
-                                  type="button"
-                                  data-fast-btn="true"
-                                  onClick={() =>
-                                    applySubtitleOffsetMs(subtitleOffsetMs + 5000)
-                                  }
-                                  className="cursor-pointer touch-manipulation rounded bg-white/10 py-1 font-[var(--font-mono)] text-[10px] font-bold hover:bg-white/20"
-                                >
-                                  +5s
-                                </button>
-                              </div>
-                            </div>
-
-                            <div className="space-y-0.5">
-                              <div className="flex items-center justify-between text-[9px] text-slate-400">
-                                <span>Milliseconds (ms)</span>
-                                <span>Fine</span>
-                              </div>
-                              <div className="grid grid-cols-5 items-center gap-1">
-                                <button
-                                  type="button"
-                                  data-fast-btn="true"
-                                  onClick={() =>
-                                    applySubtitleOffsetMs(subtitleOffsetMs - 250)
-                                  }
-                                  className="cursor-pointer touch-manipulation rounded bg-white/10 py-1 font-[var(--font-mono)] text-[10px] font-bold hover:bg-white/20"
-                                >
-                                  -250
-                                </button>
-                                <button
-                                  type="button"
-                                  data-fast-btn="true"
-                                  onClick={() =>
-                                    applySubtitleOffsetMs(subtitleOffsetMs - 50)
-                                  }
-                                  className="cursor-pointer touch-manipulation rounded bg-white/10 py-1 font-[var(--font-mono)] text-[10px] font-bold hover:bg-white/20"
-                                >
-                                  -50
-                                </button>
-                                <input
-                                  type="number"
-                                  step={50}
-                                  aria-label="Subtitle offset in milliseconds"
-                                  value={subtitleOffsetMs}
-                                  onChange={(e) => {
-                                    const v = Number(e.target.value);
-                                    if (Number.isFinite(v)) {
-                                      applySubtitleOffsetMs(v);
-                                    }
-                                  }}
-                                  className="w-full rounded border border-white/15 bg-black/50 px-0.5 py-0.5 text-center font-[var(--font-mono)] text-[10px] text-white outline-none focus:border-[#FF4D6D]"
-                                />
-                                <button
-                                  type="button"
-                                  data-fast-btn="true"
-                                  onClick={() =>
-                                    applySubtitleOffsetMs(subtitleOffsetMs + 50)
-                                  }
-                                  className="cursor-pointer touch-manipulation rounded bg-white/10 py-1 font-[var(--font-mono)] text-[10px] font-bold hover:bg-white/20"
-                                >
-                                  +50
-                                </button>
-                                <button
-                                  type="button"
-                                  data-fast-btn="true"
-                                  onClick={() =>
-                                    applySubtitleOffsetMs(subtitleOffsetMs + 250)
-                                  }
-                                  className="cursor-pointer touch-manipulation rounded bg-white/10 py-1 font-[var(--font-mono)] text-[10px] font-bold hover:bg-white/20"
-                                >
-                                  +250
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </>
+                ) : !isPlaying ? (
+                  <div className="flex h-16 w-16 items-center justify-center rounded-full bg-black/65 text-white ring-1 ring-white/25 transition-transform">
+                    <Play className="ml-1 h-7 w-7 fill-white" />
+                  </div>
+                ) : (
+                  <div className="flex h-14 w-14 items-center justify-center rounded-full bg-black/55 text-white">
+                    {seekBadge === "pause" ? (
+                      <Pause className="h-6 w-6 fill-white" />
+                    ) : (
+                      <Play className="ml-0.5 h-6 w-6 fill-white" />
+                    )}
+                  </div>
                 )}
-                </div>
+              </div>
+            )}
 
-                {/* DEDICATED LIVE SUBTITLE BOX DIRECTLY BELOW VIDEO PLAYER (In Fullscreen: ONLY subtitles + Show Translation toggle, zero black screen) */}
-                <section
-                  aria-label="Live subtitle box"
-                  className={
-                    isFullscreen
-                      ? "w-full flex-1 min-h-0 overflow-y-auto border-t px-3.5 py-3 sm:px-6 sm:py-4"
-                      : "space-y-2 rounded-2xl border px-3.5 py-2.5 sm:px-4 sm:py-3"
-                  }
-                  style={
-                    isFullscreen
-                      ? {
-                          borderColor: "var(--lj-border)",
-                          background: "var(--lj-bg)",
-                          color: "var(--lj-text)",
-                        }
-                      : {
-                          borderColor: cueStrictlyActive
-                            ? "var(--lj-accent)"
-                            : "var(--lj-border)",
-                          background: "var(--neu-surface-grad)",
-                          boxShadow: "var(--neu-raised-sm)",
-                        }
-                  }
+            {/* In-Video Live Subtitles & Translation Overlay (normal mode only; fullscreen uses dedicated panel below) */}
+            {!isFullscreen &&
+              activeCue &&
+              (showSubtitles ||
+                (showTranslation &&
+                  Boolean(activeTr?.en || activeTr?.ur || activeTr?.sd))) && (
+              <div
+                className="pointer-events-none absolute inset-x-0 z-[6] flex justify-center px-3 sm:px-6"
+                style={{
+                  bottom: controlsVisible || !isPlaying ? "78px" : "18px",
+                  transition: "bottom 200ms cubic-bezier(0.22, 1, 0.36, 1)",
+                }}
+              >
+                <div
+                  className="pointer-events-auto max-w-[92%] rounded-xl px-3.5 py-2 text-center sm:max-w-[82%] sm:px-5 sm:py-2.5"
+                  style={{
+                    background: "rgba(8, 10, 14, 0.74)",
+                    border: "1px solid rgba(255, 255, 255, 0.14)",
+                    color: "#FFFFFF",
+                  }}
                 >
-                  <div className={isFullscreen ? "mx-auto max-w-4xl space-y-2.5" : "space-y-2"}>
-                  {/* Normal view header bar; Fullscreen keeps only a minimal Show/Hide Translation toggle */}
-                  {!isFullscreen ? (
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
-                        <span style={{ color: "var(--lj-accent)" }}>
-                          {activeCue
-                            ? `Line ${activeCueIdx + 1} / ${cues.length}`
-                            : "Subtitles Ready"}
-                        </span>
-                        {activeCue && (
-                          <span
-                            className="font-[var(--font-mono)] tabular-nums"
-                            style={{ color: "var(--lj-muted)" }}
-                          >
-                            · {formatClock(activeCue.start)} →{" "}
-                            {formatClock(activeCue.end)}
-                          </span>
-                        )}
-                        {subtitleOffsetMs !== 0 && (
-                          <button
-                            type="button"
-                            data-fast-btn="true"
-                            onClick={() => openSettingsMenu("sync")}
-                            title="Adjust subtitle sync in settings"
-                            className="cursor-pointer rounded-md border px-1.5 py-0.5 font-[var(--font-mono)] text-[10px] font-semibold"
-                            style={{
-                              borderColor: "var(--lj-border)",
-                              color: "var(--lj-accent)",
-                              background: "var(--lj-inset)",
-                            }}
-                          >
-                            Sync {subtitleOffsetMs > 0 ? "+" : ""}
-                            {(subtitleOffsetMs / 1000).toFixed(2)}s
-                          </button>
-                        )}
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2">
-                        {activeCue && (
-                          <button
-                            type="button"
-                            data-fast-btn="true"
-                            onClick={() =>
-                              speakJapanese(activeCue.text, playbackRate)
-                            }
-                            className="ns-mini-btn"
-                            aria-label="Speak current subtitle line"
-                            title="Speak current subtitle line"
-                          >
-                            <SpeakerGlyph className="h-3.5 w-3.5" />
-                          </button>
-                        )}
-
-                        <button
-                          type="button"
-                          data-fast-btn="true"
-                          onClick={() =>
-                            setShowActiveLineTranslation((v) => !v)
-                          }
-                          className={`lj-tab-btn px-2.5 py-1 text-xs ${
-                            showActiveLineTranslation
-                              ? "lj-tab-btn--active"
-                              : ""
-                          }`}
-                        >
-                          <Languages className="h-3.5 w-3.5" />
-                          <span>
-                            {showActiveLineTranslation
-                              ? "Hide Translation"
-                              : "Show Translation"}
-                          </span>
-                        </button>
-
-                        <button
-                          type="button"
-                          data-fast-btn="true"
-                          onClick={() => setShowActiveLineGrammar((v) => !v)}
-                          aria-pressed={showActiveLineGrammar}
-                          className={`lj-tab-btn px-2.5 py-1 text-xs ${
-                            showActiveLineGrammar ? "lj-tab-btn--active" : ""
-                          }`}
-                        >
-                          <Sparkles className="h-3.5 w-3.5" />
-                          <span>
-                            {showActiveLineGrammar
-                              ? "Hide Grammar Pattern"
-                              : "Show Grammar Pattern"}
-                          </span>
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex flex-wrap items-center justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setShowActiveLineTranslation((v) => !v)}
-                        className={`lj-tab-btn px-3 py-1.5 text-xs ${
-                          showActiveLineTranslation
-                            ? "lj-tab-btn--active"
-                            : ""
-                        }`}
-                      >
-                        <Languages className="h-3.5 w-3.5" />
-                        <span>
-                          {showActiveLineTranslation
-                            ? "Hide Translation"
-                            : "Show Translation"}
-                        </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setShowActiveLineGrammar((v) => !v)}
-                        aria-pressed={showActiveLineGrammar}
-                        className={`lj-tab-btn px-3 py-1.5 text-xs ${
-                          showActiveLineGrammar ? "lj-tab-btn--active" : ""
-                        }`}
-                      >
-                        <Sparkles className="h-3.5 w-3.5" />
-                        <span>
-                          {showActiveLineGrammar
-                            ? "Hide Grammar Pattern"
-                            : "Show Grammar Pattern"}
-                        </span>
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Active Subtitle Line (Clean Tappable Words, No Highlight Box) */}
-                  {activeCue ? (
-                    <div
-                      className="rounded-xl border px-3 py-2.5 sm:px-4"
-                      style={{
-                        borderColor: "var(--lj-border)",
-                        background: isFullscreen
-                          ? "var(--neu-surface-grad)"
-                          : "var(--lj-inset)",
-                        boxShadow: isFullscreen
-                          ? "var(--neu-raised-sm)"
-                          : undefined,
-                      }}
-                    >
-                      <div className="flex flex-wrap items-baseline justify-center gap-x-0.5 gap-y-0.5 text-center font-[var(--font-jp)] text-base leading-[1.75] sm:text-lg">
-                        {activeTimedWords.map((tw) => {
-                          const tok = tw.token;
-                          const isSavedWord =
-                            personalWordSet.has(tok.surface) ||
-                            Boolean(
-                              tok.entry?.word &&
-                                personalWordSet.has(tok.entry.word)
-                            );
-
+                  {showSubtitles && (
+                    <div className="flex flex-wrap items-baseline justify-center gap-x-0.5 gap-y-0.5 font-[var(--font-jp)] text-base font-medium leading-[1.7] text-white sm:text-xl md:text-[22px]">
+                      {activeTokens.length > 0 ? (
+                        activeTokens.map((tok, idx) => {
                           if (tok.isPunctuation) {
                             return (
-                              <span key={tw.index} className="mx-0.5">
+                              <span key={idx} className="mx-0.5 text-white">
                                 {tok.surface}
                               </span>
                             );
                           }
-
                           return (
                             <button
-                              key={tw.index}
+                              key={idx}
                               type="button"
-                              data-fast-btn="true"
-                              ref={(el) => {
-                                if (el) {
-                                  activeWordElsRef.current.set(tw.index, el);
-                                } else {
-                                  activeWordElsRef.current.delete(tw.index);
-                                }
+                              onClick={(e: ReactMouseEvent<HTMLButtonElement>) => {
+                                e.stopPropagation();
+                                handleWordTap(tok, e.currentTarget, activeCueIdx);
                               }}
-                              onClick={(e) =>
-                                handleWordClickInSubtitle(
-                                  tw.start,
-                                  tok,
-                                  e.currentTarget,
-                                  activeCueIdx
-                                )
-                              }
-                              title="Tap for meaning & jump"
-                              className={`lj-word-chip cursor-pointer rounded-md px-1.5 py-0.5 font-medium hover:bg-black/10 dark:hover:bg-white/10 ${
-                                isSavedWord
-                                  ? "underline decoration-emerald-500 decoration-2 underline-offset-4"
-                                  : ""
-                              }`}
-                              style={{
-                                color: "var(--lj-text)",
-                              }}
+                              className="cursor-pointer rounded px-0.5 text-white transition-colors hover:bg-white/20"
                             >
                               {showFurigana &&
                               tok.reading &&
@@ -3918,12 +2242,7 @@ export function ChoukaiStudio({
                                 <ruby>
                                   {tok.surface}
                                   <rp>(</rp>
-                                  <rt
-                                    className="text-[11px] font-medium"
-                                    style={{
-                                      color: "var(--lj-accent)",
-                                    }}
-                                  >
+                                  <rt className="text-[10px] font-normal text-white/80 sm:text-[11px]">
                                     {tok.reading}
                                   </rt>
                                   <rp>)</rp>
@@ -3933,1111 +2252,1129 @@ export function ChoukaiStudio({
                               )}
                             </button>
                           );
-                        })}
-                      </div>
-
-                      {/* On-Demand Full Sentence Translation (Always displays English + Urdu + Sindhi) */}
-                      {showActiveLineTranslation && activeLineTranslation && (
-                        <div
-                          className={`mt-2.5 border-t pt-2.5 text-center space-y-1.5 text-xs sm:text-sm ${
-                            isFullscreen ? "" : "max-h-48 overflow-y-auto"
-                          }`}
-                          style={{
-                            borderColor: "var(--lj-border)",
-                          }}
-                        >
-                          <div
-                            className="text-[10px] font-bold uppercase tracking-wider"
-                            style={{ color: "var(--lj-muted)" }}
-                          >
-                            Full Sentence Translation
-                          </div>
-                          {activeLineTranslation.en && (
-                            <div
-                              className="font-semibold leading-relaxed"
-                              style={{
-                                color: "var(--lj-text)",
-                              }}
-                            >
-                              {activeLineTranslation.en}
-                            </div>
-                          )}
-                          {activeLineTranslation.ur && (
-                            <div
-                              dir="rtl"
-                              lang="ur"
-                              className="font-semibold leading-relaxed"
-                              style={{
-                                color: "var(--lj-accent)",
-                                fontFamily: "'Noto Naskh Arabic', sans-serif",
-                              }}
-                            >
-                              اردو: {activeLineTranslation.ur}
-                            </div>
-                          )}
-                          {activeLineTranslation.sd && (
-                            <div
-                              dir="rtl"
-                              lang="sd"
-                              className="font-semibold leading-relaxed"
-                              style={{
-                                color: "var(--lj-text)",
-                                fontFamily: "'Noto Naskh Arabic', sans-serif",
-                              }}
-                            >
-                              سنڌي: {activeLineTranslation.sd}
-                            </div>
-                          )}
-                        </div>
+                        })
+                      ) : (
+                        <span>{activeCue.text}</span>
                       )}
-
-                      {/* Separate Grammar Pattern Box (full line with colored grammar text + brief purpose below) */}
-                      {showActiveLineGrammar && (
-                        <div
-                          className="mt-2.5 rounded-xl border px-3 py-2.5 text-center space-y-2"
-                          style={{
-                            borderColor: "var(--lj-border)",
-                            background: isFullscreen
-                              ? "var(--lj-inset)"
-                              : "var(--lj-surface)",
-                          }}
-                        >
-                          <div
-                            className="text-[10px] font-bold uppercase tracking-wider"
-                            style={{ color: "var(--lj-accent)" }}
-                          >
-                            Grammar Pattern
-                          </div>
-                          {activeLineGrammar.length > 0 ? (
-                            <div className="space-y-2.5">
-                              {activeLineGrammar.map((gp, gpIdx) => (
-                                <div
-                                  key={gp.ruleId}
-                                  className={
-                                    gpIdx > 0
-                                      ? "border-t pt-2 space-y-1"
-                                      : "space-y-1"
-                                  }
-                                  style={
-                                    gpIdx > 0
-                                      ? { borderColor: "var(--lj-border)" }
-                                      : undefined
-                                  }
-                                >
-                                  <div
-                                    className="font-[var(--font-jp)] text-sm sm:text-base leading-relaxed"
-                                    style={{ color: "var(--lj-text)" }}
-                                  >
-                                    {renderLineWithGrammarColor(
-                                      activeCue.text,
-                                      gp.matchedText
-                                    )}
-                                  </div>
-                                  {renderGrammarPurposeBlock(
-                                    gp.purpose,
-                                    gp.purposeUr,
-                                    gp.purposeSd,
-                                    explanationLang
-                                  )}
-                                </div>
-                              ))}
-                            </div>
-                          ) : (
-                            <div
-                              className="text-xs"
-                              style={{ color: "var(--lj-muted)" }}
-                            >
-                              No grammar pattern detected in this line.
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <div
-                      className="rounded-xl border px-4 py-3 text-center text-xs"
-                      style={{
-                        borderColor: "var(--lj-border)",
-                        background: isFullscreen
-                          ? "var(--neu-surface-grad)"
-                          : "var(--lj-inset)",
-                        color: "var(--lj-muted)",
-                      }}
-                    >
-                      Load an .srt or .vtt subtitle file above, or tap Sample to start.
                     </div>
                   )}
-                  </div>
-                </section>
+
+                  {showTranslation &&
+                    activeTr &&
+                    (activeTr.en || activeTr.ur || activeTr.sd) && (
+                      <div
+                        className={`space-y-0.5 text-xs sm:text-sm md:text-[15px] ${
+                          showSubtitles ? "mt-1.5 border-t border-white/15 pt-1.5" : ""
+                        }`}
+                      >
+                        {activeTr.en && (
+                          <div className="font-medium leading-snug text-white/90">
+                            {activeTr.en}
+                          </div>
+                        )}
+                        {activeTr.ur && (
+                          <div
+                            dir="rtl"
+                            lang="ur"
+                            className="font-[var(--font-ur)] leading-relaxed text-white/85"
+                          >
+                            {activeTr.ur}
+                          </div>
+                        )}
+                        {activeTr.sd && (
+                          <div
+                            dir="rtl"
+                            lang="sd"
+                            className="font-[var(--font-ur)] leading-relaxed text-white/85"
+                          >
+                            {activeTr.sd}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                </div>
               </div>
-            );
-          })()}
+            )}
 
-          {/* BELOW VIDEO: Full Interactive Study Deck (Subtitles, Vocabulary, Grammar Patterns, Saved) */}
-          <section
-            aria-label="Video subtitles, vocabulary, and grammar patterns"
-            className="space-y-4 rounded-2xl border p-4 sm:p-5"
-            style={{
-              borderColor: "var(--lj-border)",
-              background: "var(--neu-surface-grad)",
-              boxShadow: "var(--neu-raised-sm)",
-            }}
-          >
-            {/* Deck Tabs + Search */}
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              <div className="lj-tab-row flex-wrap">
-                <button
-                  type="button"
-                  onClick={() => setDeckTab("subtitles")}
-                  className={`lj-tab-btn text-xs ${deckTab === "subtitles" ? "lj-tab-btn--active" : ""}`}
-                >
-                  <FileText className="h-3.5 w-3.5" />
-                  <span>Subtitles ({cues.length})</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setDeckTab("vocab")}
-                  className={`lj-tab-btn text-xs ${deckTab === "vocab" ? "lj-tab-btn--active" : ""}`}
-                >
-                  <BookOpen className="h-3.5 w-3.5" />
-                  <span>Vocabulary ({coreVocabCount})</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setDeckTab("grammar")}
-                  className={`lj-tab-btn text-xs ${deckTab === "grammar" ? "lj-tab-btn--active" : ""}`}
-                >
-                  <Languages className="h-3.5 w-3.5" />
-                  <span>Grammar Patterns ({grammarLevelCounts.ALL})</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setDeckTab("saved")}
-                  className={`lj-tab-btn text-xs ${deckTab === "saved" ? "lj-tab-btn--active" : ""}`}
-                >
-                  <BookMarked className="h-3.5 w-3.5" />
-                  <span>Saved ({enrichedPersonalDict.length})</span>
-                </button>
-              </div>
-
+            {/* YouTube-Style Settings Gear Popover */}
+            {settingsOpen && (
               <div
-                className="flex w-full items-center rounded-xl border px-3 py-2 lg:w-72"
+                onClick={(e) => e.stopPropagation()}
+                className="absolute bottom-[68px] right-3 z-[10] w-60 space-y-2.5 rounded-xl border border-white/15 bg-[#0f0f0f]/95 p-3 text-xs text-white shadow-2xl"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-white/80">Playback speed</span>
+                  <select
+                    value={playbackRate}
+                    onChange={(e) => setPlaybackRate(Number(e.target.value))}
+                    aria-label="Playback speed"
+                    className="cursor-pointer rounded-md border border-white/20 bg-black/60 px-2 py-1 font-[var(--font-mono)] text-xs text-white outline-none"
+                  >
+                    {SPEED_OPTIONS.map((rate) => (
+                      <option key={rate} value={rate} className="bg-slate-900 text-white">
+                        {rate}×
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <span className="text-white/80">Subtitle sync</span>
+                  <div className="inline-flex items-center overflow-hidden rounded-md border border-white/20">
+                    <button
+                      type="button"
+                      onClick={() => setOffsetMs((v) => Math.max(-60000, v - 250))}
+                      className="cursor-pointer px-2 py-0.5 hover:bg-white/15"
+                      title="Earlier 0.25s"
+                    >
+                      −
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setOffsetMs(0)}
+                      className="cursor-pointer px-2 py-0.5 font-[var(--font-mono)] tabular-nums hover:bg-white/15"
+                      title="Reset sync"
+                    >
+                      {offsetMs === 0
+                        ? "0.0s"
+                        : `${offsetMs > 0 ? "+" : ""}${(offsetMs / 1000).toFixed(2)}s`}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setOffsetMs((v) => Math.min(60000, v + 250))}
+                      className="cursor-pointer px-2 py-0.5 hover:bg-white/15"
+                      title="Later 0.25s"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setLoopLine((v) => !v)}
+                  className="flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1.5 text-left hover:bg-white/10"
+                >
+                  <span className="inline-flex items-center gap-2 text-white/90">
+                    <Repeat className="h-3.5 w-3.5" />
+                    Loop current line
+                  </span>
+                  <span
+                    className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                      loopLine ? "bg-red-600 text-white" : "bg-white/15 text-white/70"
+                    }`}
+                  >
+                    {loopLine ? "ON" : "OFF"}
+                  </span>
+                </button>
+
+                {onToggleFurigana && (
+                  <button
+                    type="button"
+                    onClick={onToggleFurigana}
+                    className="flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1.5 text-left hover:bg-white/10"
+                  >
+                    <span className="text-white/90">Furigana</span>
+                    <span
+                      className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                        showFurigana ? "bg-red-600 text-white" : "bg-white/15 text-white/70"
+                      }`}
+                    >
+                      {showFurigana ? "ON" : "OFF"}
+                    </span>
+                  </button>
+                )}
+
+                {activeCue && (
+                  <button
+                    type="button"
+                    onClick={() => speakJapanese(activeCue.text, playbackRate)}
+                    className="flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1.5 text-left hover:bg-white/10"
+                  >
+                    <span className="text-white/90">Speak current line</span>
+                    <SpeakerGlyph className="h-3.5 w-3.5 text-white/80" />
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Classic YouTube Bottom Overlay Controls Bar */}
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`absolute inset-x-0 bottom-0 z-[8] px-3 pb-2 pt-10 text-white transition-opacity duration-200 sm:px-4 ${
+                controlsVisible || !isPlaying || settingsOpen
+                  ? "opacity-100"
+                  : "pointer-events-none opacity-0"
+              }`}
+              style={{
+                background:
+                  "linear-gradient(to top, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.5) 55%, transparent 100%)",
+              }}
+            >
+              {/* YouTube Slim Red Progress Scrubber with Hover Time Preview */}
+              <div
+                ref={scrubberRef}
+                role="slider"
+                tabIndex={0}
+                aria-label="Seek video"
+                aria-valuemin={0}
+                aria-valuemax={Math.round(duration || 0)}
+                aria-valuenow={Math.round(currentTime)}
+                onMouseMove={(e) => {
+                  if (!duration) return;
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                  setHoverSeek({ pct: pct * 100, time: pct * duration });
+                  if (isDraggingSeek) {
+                    handleSeek(pct * duration);
+                  }
+                }}
+                onMouseLeave={() => {
+                  setHoverSeek(null);
+                  setIsDraggingSeek(false);
+                }}
+                onMouseDown={(e) => {
+                  if (!duration) return;
+                  setIsDraggingSeek(true);
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                  handleSeek(pct * duration);
+                }}
+                onMouseUp={() => setIsDraggingSeek(false)}
+                onClick={(e) => {
+                  if (!duration) return;
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                  handleSeek(pct * duration);
+                }}
+                onTouchStart={(e) => {
+                  if (!duration) return;
+                  setIsDraggingSeek(true);
+                  const touch = e.touches[0];
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const pct = Math.max(0, Math.min(1, (touch.clientX - rect.left) / rect.width));
+                  handleSeek(pct * duration);
+                }}
+                onTouchMove={(e) => {
+                  if (!duration) return;
+                  const touch = e.touches[0];
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const pct = Math.max(0, Math.min(1, (touch.clientX - rect.left) / rect.width));
+                  handleSeek(pct * duration);
+                }}
+                onTouchEnd={() => setIsDraggingSeek(false)}
+                className="group relative mb-1.5 flex h-4 cursor-pointer items-center touch-none"
+              >
+                {hoverSeek && (
+                  <div
+                    className="pointer-events-none absolute -top-7 -translate-x-1/2 rounded bg-black/85 px-1.5 py-0.5 font-[var(--font-mono)] text-[11px] font-medium tabular-nums text-white"
+                    style={{ left: `${Math.max(4, Math.min(96, hoverSeek.pct))}%` }}
+                  >
+                    {formatClock(hoverSeek.time)}
+                  </div>
+                )}
+                <div className="relative h-[3px] w-full rounded-full bg-white/30 transition-[height] duration-100 group-hover:h-[5px]">
+                  {hoverSeek && (
+                    <div
+                      className="absolute inset-y-0 left-0 rounded-full bg-white/35"
+                      style={{ width: `${hoverSeek.pct}%` }}
+                    />
+                  )}
+                  <div
+                    className="absolute inset-y-0 left-0 rounded-full bg-red-600"
+                    style={{ width: `${progressPct}%` }}
+                  />
+                  <div
+                    className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 scale-0 rounded-full bg-red-600 shadow transition-transform duration-100 group-hover:scale-100"
+                    style={{ left: `${progressPct}%` }}
+                  />
+                </div>
+              </div>
+
+              {/* YouTube Control Icons Row */}
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleTogglePlay}
+                    aria-label={isPlaying ? "Pause" : "Play"}
+                    title={isPlaying ? "Pause (Space)" : "Play (Space)"}
+                    className="cursor-pointer rounded-full p-1.5 hover:bg-white/15"
+                  >
+                    {isPlaying ? (
+                      <Pause className="h-5 w-5 fill-white" />
+                    ) : (
+                      <Play className="h-5 w-5 fill-white" />
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleSeek(currentTime - 5);
+                      flashSeekBadge("back");
+                    }}
+                    aria-label="Back 5 seconds"
+                    title="Back 5s"
+                    className="hidden cursor-pointer rounded-full p-1.5 hover:bg-white/15 sm:inline-flex"
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleSeek(currentTime + 5);
+                      flashSeekBadge("forward");
+                    }}
+                    aria-label="Forward 5 seconds"
+                    title="Forward 5s"
+                    className="hidden cursor-pointer rounded-full p-1.5 hover:bg-white/15 sm:inline-flex"
+                  >
+                    <RotateCw className="h-4 w-4" />
+                  </button>
+
+                  <div className="group/vol flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setIsMuted((m) => !m)}
+                      aria-label={isMuted ? "Unmute" : "Mute"}
+                      title={isMuted ? "Unmute (M)" : "Mute (M)"}
+                      className="cursor-pointer rounded-full p-1.5 hover:bg-white/15"
+                    >
+                      {isMuted || volume === 0 ? (
+                        <VolumeX className="h-5 w-5" />
+                      ) : (
+                        <Volume2 className="h-5 w-5" />
+                      )}
+                    </button>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={isMuted ? 0 : volume}
+                      onChange={(e) => {
+                        const v = Number(e.target.value);
+                        setVolume(v);
+                        if (v > 0 && isMuted) setIsMuted(false);
+                      }}
+                      aria-label="Volume"
+                      className="hidden h-1 w-14 cursor-pointer accent-white sm:block"
+                    />
+                  </div>
+
+                  <span className="ml-1 shrink-0 font-[var(--font-mono)] text-xs tabular-nums text-white/95">
+                    {formatClock(currentTime)}
+                    <span className="text-white/60"> / {formatClock(duration)}</span>
+                  </span>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+                  {/* Show/Hide Subtitles (CC) toggle */}
+                  {cues.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowSubtitles((v) => !v)}
+                      aria-label={showSubtitles ? "Hide subtitles" : "Show subtitles"}
+                      title={showSubtitles ? "Hide Subtitles (C)" : "Show Subtitles (C)"}
+                      className="relative cursor-pointer rounded-md p-1.5 hover:bg-white/15"
+                    >
+                      <Captions className="h-5 w-5" />
+                      <span
+                        className={`absolute bottom-0.5 left-1.5 right-1.5 h-[2.5px] rounded-full transition-colors ${
+                          showSubtitles ? "bg-red-600" : "bg-transparent"
+                        }`}
+                      />
+                    </button>
+                  )}
+
+                  {/* Independent Show/Hide Translation toggle */}
+                  {hasAnyTranslation && (
+                    <button
+                      type="button"
+                      onClick={() => setShowTranslation((v) => !v)}
+                      aria-label={showTranslation ? "Hide translation" : "Show translation"}
+                      title={showTranslation ? "Hide Translation (T)" : "Show Translation (T)"}
+                      className="relative inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] font-semibold hover:bg-white/15"
+                    >
+                      <Languages className="h-4 w-4" />
+                      <span className="hidden sm:inline">
+                        {showTranslation ? "TR" : "TR off"}
+                      </span>
+                      <span
+                        className={`absolute bottom-0.5 left-1.5 right-1.5 h-[2.5px] rounded-full transition-colors ${
+                          showTranslation ? "bg-red-600" : "bg-transparent"
+                        }`}
+                      />
+                    </button>
+                  )}
+
+                  {/* Speed + Sync + Loop Settings Gear */}
+                  <button
+                    type="button"
+                    onClick={() => setSettingsOpen((v) => !v)}
+                    aria-label="Player settings"
+                    title="Settings (Speed, Sync, Loop)"
+                    className={`cursor-pointer rounded-full p-1.5 hover:bg-white/15 transition-transform ${
+                      settingsOpen ? "rotate-45" : ""
+                    }`}
+                  >
+                    <Settings className="h-5 w-5" />
+                  </button>
+
+                  {/* Fullscreen toggle */}
+                  <button
+                    type="button"
+                    onClick={() => void handleToggleFullscreen()}
+                    aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+                    title={isFullscreen ? "Exit Fullscreen (F)" : "Fullscreen (F)"}
+                    className="cursor-pointer rounded-full p-1.5 hover:bg-white/15"
+                  >
+                    {isFullscreen ? (
+                      <Minimize2 className="h-5 w-5" />
+                    ) : (
+                      <Maximize2 className="h-5 w-5" />
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Dedicated Classic Fullscreen Subtitle Interface filling all space below the video (follows app light/dark theme) */}
+          {hasFsSubPanel && (
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="flex min-h-0 flex-1 flex-col overflow-hidden border-t px-4 py-3 sm:px-6 sm:py-4"
+                style={{
+                  borderColor: "var(--lj-border)",
+                  background: "var(--lj-bg)",
+                  color: "var(--lj-text)",
+                }}
+              >
+                <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col gap-2.5">
+                  <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="font-semibold"
+                        style={{ color: "var(--lj-accent)" }}
+                      >
+                        {activeCue ? `${activeCueIdx + 1} / ${cues.length}` : "Subtitles"}
+                      </span>
+                      {activeCue && (
+                        <span
+                          className="font-[var(--font-mono)] tabular-nums"
+                          style={{ color: "var(--lj-muted)" }}
+                        >
+                          {formatClock(activeCue.start)} → {formatClock(activeCue.end)}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {activeCue && (
+                        <button
+                          type="button"
+                          onClick={() => speakJapanese(activeCue.text, playbackRate)}
+                          className="lj-tab-btn inline-flex cursor-pointer items-center justify-center p-1.5"
+                          aria-label="Speak subtitle line"
+                          title="Speak line"
+                        >
+                          <SpeakerGlyph className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setShowSubtitles((v) => !v)}
+                        className={`lj-tab-btn inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-xs font-medium ${
+                          showSubtitles ? "lj-tab-btn--active" : ""
+                        }`}
+                      >
+                        <Captions className="h-3.5 w-3.5" />
+                        <span>{showSubtitles ? "Hide Subtitles" : "Show Subtitles"}</span>
+                      </button>
+                      {hasAnyTranslation && (
+                        <button
+                          type="button"
+                          onClick={() => setShowTranslation((v) => !v)}
+                          className={`lj-tab-btn inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-xs font-medium ${
+                            showTranslation ? "lj-tab-btn--active" : ""
+                          }`}
+                        >
+                          <Languages className="h-3.5 w-3.5" />
+                          <span>{showTranslation ? "Hide Translation" : "Show Translation"}</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {activeCue && (
+                    <div
+                      className="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-xl border px-4 py-4 text-center"
+                      style={{
+                        borderColor: "var(--lj-border)",
+                        background: "var(--neu-surface-grad)",
+                        boxShadow: "var(--neu-raised-sm)",
+                      }}
+                    >
+                      <div className="my-auto w-full space-y-2">
+                      {showSubtitles && (
+                        <div
+                          className="flex flex-wrap items-baseline justify-center gap-x-0.5 gap-y-0.5 font-[var(--font-jp)] text-xl font-medium leading-[1.85] sm:text-2xl"
+                          style={{ color: "var(--lj-text)" }}
+                        >
+                          {activeTokens.length > 0 ? (
+                            activeTokens.map((tok, idx) =>
+                              tok.isPunctuation ? (
+                                <span
+                                  key={idx}
+                                  className="mx-0.5"
+                                  style={{ color: "var(--lj-text)" }}
+                                >
+                                  {tok.surface}
+                                </span>
+                              ) : (
+                                <button
+                                  key={idx}
+                                  type="button"
+                                  onClick={(e: ReactMouseEvent<HTMLButtonElement>) =>
+                                    handleWordTap(tok, e.currentTarget, activeCueIdx)
+                                  }
+                                  className="cursor-pointer rounded-md px-1 py-0.5 transition-colors hover:bg-[color:var(--lj-inset)]"
+                                  style={{ color: "var(--lj-text)" }}
+                                >
+                                  {showFurigana &&
+                                  tok.reading &&
+                                  tok.reading !== tok.surface ? (
+                                    <ruby>
+                                      {tok.surface}
+                                      <rp>(</rp>
+                                      <rt
+                                        className="text-[11px] font-normal sm:text-xs"
+                                        style={{ color: "var(--lj-accent)" }}
+                                      >
+                                        {tok.reading}
+                                      </rt>
+                                      <rp>)</rp>
+                                    </ruby>
+                                  ) : (
+                                    tok.surface
+                                  )}
+                                </button>
+                              )
+                            )
+                          ) : (
+                            <span>{activeCue.text}</span>
+                          )}
+                        </div>
+                      )}
+
+                      {showTranslation &&
+                        activeTr &&
+                        (activeTr.en || activeTr.ur || activeTr.sd) && (
+                          <div
+                            className={`space-y-1 text-sm sm:text-base ${
+                              showSubtitles ? "border-t pt-2" : ""
+                            }`}
+                            style={{ borderColor: "var(--lj-border)" }}
+                          >
+                            {activeTr.en && (
+                              <div
+                                className="font-medium leading-relaxed"
+                                style={{ color: "var(--lj-text)" }}
+                              >
+                                {activeTr.en}
+                              </div>
+                            )}
+                            {activeTr.ur && (
+                              <div
+                                dir="rtl"
+                                lang="ur"
+                                className="font-[var(--font-ur)] leading-relaxed"
+                                style={{ color: "var(--lj-muted)" }}
+                              >
+                                {activeTr.ur}
+                              </div>
+                            )}
+                            {activeTr.sd && (
+                              <div
+                                dir="rtl"
+                                lang="sd"
+                                className="font-[var(--font-ur)] leading-relaxed"
+                                style={{ color: "var(--lj-muted)" }}
+                              >
+                                {activeTr.sd}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </>
+        ) : mediaKind === "audio" && mediaUrl ? (
+          <div className="space-y-4 px-5 py-8">
+            <audio
+              ref={audioRef}
+              src={mediaUrl}
+              onLoadedMetadata={handleLoadedMetadata}
+              onPlay={() => setIsPlaying(true)}
+              onPause={() => setIsPlaying(false)}
+              onEnded={() => setIsPlaying(false)}
+              onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+            />
+            <div className="flex flex-col items-center gap-2 text-center">
+              <Film className="h-8 w-8" style={{ color: "var(--lj-accent)" }} />
+              <div
+                className="max-w-md truncate text-sm font-semibold"
+                style={{ color: "var(--lj-text)" }}
+              >
+                {mediaName}
+              </div>
+            </div>
+
+            {activeCue && (showSubtitles || (showTranslation && Boolean(activeTr?.en || activeTr?.ur || activeTr?.sd))) && (
+              <div
+                className="mx-auto max-w-2xl rounded-xl border px-4 py-3 text-center"
                 style={{
                   borderColor: "var(--lj-border)",
                   background: "var(--lj-inset)",
                 }}
               >
-                <Search
-                  className="mr-2 h-3.5 w-3.5 shrink-0"
-                  style={{ color: "var(--lj-muted)" }}
-                />
-                <input
-                  type="search"
-                  value={deckQuery}
-                  onChange={(e) => setDeckQuery(e.target.value)}
-                  placeholder={
-                    deckTab === "subtitles"
-                      ? "Search subtitle lines..."
-                      : deckTab === "vocab"
-                      ? "Search video vocabulary..."
-                      : deckTab === "grammar"
-                      ? "Search grammar patterns..."
-                      : "Search saved words..."
-                  }
-                  className="w-full bg-transparent text-xs outline-none"
-                  style={{ color: "var(--lj-text)" }}
-                />
-              </div>
-            </div>
-
-            {/* DECK TAB 1: Interactive Subtitles (Every Word Clickable) */}
-            {deckTab === "subtitles" && (
-              <div className="space-y-3">
-                <div
-                  className="flex flex-wrap items-center justify-between gap-2 text-xs"
-                  style={{ color: "var(--lj-muted)" }}
-                >
-                  <span>
-                    Tap any word inside any subtitle line below to see its full meaning (English, Urdu, Sindhi &amp; Kanji).
-                  </span>
-                  <span className="font-[var(--font-mono)] tabular-nums">
-                    {filteredCues.length} lines
-                  </span>
-                </div>
-
-                {filteredCues.length === 0 ? (
+                {showSubtitles && (
                   <div
-                    className="rounded-xl border p-6 text-center text-xs"
-                    style={{
-                      borderColor: "var(--lj-border)",
-                      background: "var(--lj-inset)",
-                      color: "var(--lj-muted)",
-                    }}
+                    className="flex flex-wrap items-baseline justify-center gap-x-0.5 font-[var(--font-jp)] text-lg leading-[1.8]"
+                    style={{ color: "var(--lj-text)" }}
                   >
-                    No subtitle lines match. Load an .srt/.vtt file, paste dialogue, or click Sample Dialogue.
-                  </div>
-                ) : (
-                  <MemoizedSubtitleCueList
-                    cues={filteredCues}
-                    activeCueIdx={activeCueIdx}
-                    timedWordsByCueId={subtitleAnalysis.timedWordsByCueId}
-                    lineTranslationByCueId={
-                      subtitleAnalysis.lineTranslationByCueId
-                    }
-                    revealedCueTranslations={revealedCueTranslations}
-                    grammarByCueId={subtitleAnalysis.grammarByCueId}
-                    revealedCueGrammars={revealedCueGrammars}
-                    showFurigana={showFurigana}
-                    playbackRate={playbackRate}
-                    personalWordSet={personalWordSet}
-                    explanationLang={explanationLang}
-                    onJumpAndPlayCue={handleJumpAndPlayCue}
-                    onToggleTranslation={handleToggleCueTranslation}
-                    onToggleGrammar={handleToggleCueGrammar}
-                    onWordClick={handleWordClickInSubtitle}
-                  />
-                )}
-              </div>
-            )}
-
-            {/* DECK TAB 2: Extracted Video Vocabulary */}
-            {deckTab === "vocab" && (
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="lj-tab-row">
-                    <button
-                      type="button"
-                      onClick={() => setIncludeParticlesInVocab(false)}
-                      className={`lj-tab-btn text-xs ${!includeParticlesInVocab ? "lj-tab-btn--active" : ""}`}
-                    >
-                      Core Words ({coreVocabCount})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setIncludeParticlesInVocab(true)}
-                      className={`lj-tab-btn text-xs ${includeParticlesInVocab ? "lj-tab-btn--active" : ""}`}
-                    >
-                      All Words ({subtitleAnalysis.vocabulary.length})
-                    </button>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    {missingVocabWords.length > 0 && (
-                      <button
-                        type="button"
-                        disabled={batchLookupState.running}
-                        onClick={handleBatchLookupMissing}
-                        className="lj-cta-btn text-xs whitespace-nowrap disabled:opacity-65"
-                      >
-                        {batchLookupState.running ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Globe className="h-3.5 w-3.5" />
-                        )}
-                        <span>
-                          {batchLookupState.running
-                            ? `Looking up ${batchLookupState.done}/${batchLookupState.total}...`
-                            : `Lookup Missing (${missingVocabWords.length})`}
-                        </span>
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => setBulkImportOpen(true)}
-                      className="lj-tab-btn text-xs whitespace-nowrap"
-                    >
-                      <FileUp className="h-3.5 w-3.5" />
-                      <span>Import List</span>
-                    </button>
-
-                    {filteredExtractedVocab.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleSaveAllExtractedVocab(filteredExtractedVocab)
-                        }
-                        className="lj-tab-btn text-xs whitespace-nowrap"
-                      >
-                        <Plus className="h-3.5 w-3.5" />
-                        <span>Save All Visible Words</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {filteredExtractedVocab.length === 0 ? (
-                  <div
-                    className="rounded-xl border p-6 text-center text-xs"
-                    style={{
-                      borderColor: "var(--lj-border)",
-                      background: "var(--lj-inset)",
-                      color: "var(--lj-muted)",
-                    }}
-                  >
-                    No vocabulary matches your filter. Load subtitles or clear search.
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-                    {filteredExtractedVocab.map((item) => {
-                      const isSaved = personalWordSet.has(item.word);
-                      const firstOcc = item.occurrences[0];
-                      return (
-                        <div
-                          key={item.key}
-                          className="lj-cv-card flex flex-col justify-between gap-2.5 rounded-xl border p-3.5"
-                          style={{
-                            borderColor: isSaved
-                              ? "rgba(16, 185, 129, 0.5)"
-                              : "var(--lj-border)",
-                            background: "var(--lj-inset)",
-                          }}
-                        >
-                          <div className="space-y-1.5">
-                            <div className="flex items-start justify-between gap-2">
-                              <button
-                                type="button"
-                                onClick={(e) =>
-                                  openWordTap(
-                                    item.token,
-                                    e.currentTarget,
-                                    mediaTitle,
-                                    true
-                                  )
-                                }
-                                className="cursor-pointer text-left hover:opacity-85"
-                              >
-                                <div className="font-[var(--font-jp)] text-lg font-bold leading-snug">
-                                  {showFurigana &&
-                                  item.reading &&
-                                  item.reading !== item.word ? (
-                                    <ruby>
-                                      {item.word}
-                                      <rp>(</rp>
-                                      <rt
-                                        className="text-[10px] font-medium"
-                                        style={{ color: "var(--lj-accent)" }}
-                                      >
-                                        {item.reading}
-                                      </rt>
-                                      <rp>)</rp>
-                                    </ruby>
-                                  ) : (
-                                    item.word
-                                  )}
-                                </div>
-                                <div
-                                  className="text-[11px]"
-                                  style={{ color: "var(--lj-muted)" }}
-                                >
-                                  {item.reading}
-                                  {showRomaji && item.romaji
-                                    ? ` · ${item.romaji}`
-                                    : ""}
-                                  {` · ${item.pos} · ${item.count}×`}
-                                </div>
-                              </button>
-
-                              <div className="flex shrink-0 items-center gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() => speakJapanese(item.word)}
-                                  aria-label={`Speak ${item.word}`}
-                                  className="ns-mini-btn"
-                                >
-                                  <SpeakerGlyph className="h-3.5 w-3.5" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    if (item.token.entry) {
-                                      togglePersonalWord(item.token.entry, mediaTitle);
-                                    } else {
-                                      setEditingDictWord(null);
-                                      setAddWordPrefill(item.word);
-                                      setAddWordReadingPrefill(item.reading);
-                                      setAddWordOpen(true);
-                                    }
-                                  }}
-                                  aria-label={isSaved ? "Remove word" : "Save word"}
-                                  title={
-                                    isSaved
-                                      ? "Saved in My Dictionary"
-                                      : "Save to My Dictionary"
-                                  }
-                                  className="ns-mini-btn"
-                                  style={
-                                    isSaved
-                                      ? {
-                                          borderColor: "#10B981",
-                                          color: "#059669",
-                                        }
-                                      : undefined
-                                  }
-                                >
-                                  {isSaved ? (
-                                    <Check className="h-3.5 w-3.5" />
-                                  ) : (
-                                    <Plus className="h-3.5 w-3.5" />
-                                  )}
-                                </button>
-                              </div>
-                            </div>
-
-                            <div className="text-xs font-bold leading-snug">
-                              {item.meaning || "Tap word for details / add custom meaning"}
-                            </div>
-
-                            {item.urduMeaning && (
-                              <div
-                                dir="rtl"
-                                lang="ur"
-                                className="text-xs font-semibold leading-relaxed"
-                                style={{
-                                  color: "var(--lj-accent)",
-                                  fontFamily: "'Noto Naskh Arabic', sans-serif",
-                                }}
-                              >
-                                اردو: {item.urduMeaning}
-                              </div>
-                            )}
-
-                            {item.sindhiMeaning && (
-                              <div
-                                dir="rtl"
-                                lang="sd"
-                                className="text-xs font-semibold leading-relaxed"
-                                style={{
-                                  color: "var(--lj-text)",
-                                  fontFamily: "'Noto Naskh Arabic', sans-serif",
-                                }}
-                              >
-                                سنڌي: {item.sindhiMeaning}
-                              </div>
-                            )}
-                          </div>
-
-                          <div
-                            className="flex items-center justify-between gap-2 border-t pt-2 text-[11px]"
-                            style={{ borderColor: "var(--lj-border)" }}
-                          >
-                            {firstOcc && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  jumpToCue(firstOcc.cueId, false);
-                                  const mediaEl = getActiveMediaEl();
-                                  if (mediaEl) {
-                                    mediaEl.play().catch(() => {});
-                                    setIsPlayingMedia(true);
-                                  } else {
-                                    speakJapanese(firstOcc.text, playbackRate);
-                                  }
-                                }}
-                                className="inline-flex cursor-pointer items-center gap-1 font-[var(--font-mono)] font-semibold hover:underline"
-                                style={{ color: "var(--lj-accent)" }}
-                              >
-                                <Play className="h-3 w-3" />
-                                <span>Jump {formatClock(firstOcc.start)}</span>
-                              </button>
-                            )}
-
+                    {activeTokens.length > 0
+                      ? activeTokens.map((tok, idx) =>
+                          tok.isPunctuation ? (
+                            <span key={idx} className="mx-0.5">
+                              {tok.surface}
+                            </span>
+                          ) : (
                             <button
+                              key={idx}
                               type="button"
                               onClick={(e) =>
-                                openWordTap(item.token, e.currentTarget, mediaTitle, true)
+                                handleWordTap(tok, e.currentTarget, activeCueIdx)
                               }
-                              className="inline-flex cursor-pointer items-center gap-1 font-semibold hover:underline"
-                              style={{ color: "var(--lj-muted)" }}
+                              className="cursor-pointer rounded px-0.5 hover:bg-black/10 dark:hover:bg-white/10"
+                              style={{ color: "var(--lj-text)" }}
                             >
-                              <span>Details</span>
-                              <ArrowRight className="h-3 w-3" />
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* DECK TAB 3: Detected Grammar Patterns */}
-            {deckTab === "grammar" && (
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="lj-tab-row">
-                    {(["ALL", "N5", "N4"] as const).map((lvl) => (
-                      <button
-                        key={lvl}
-                        type="button"
-                        onClick={() => setGrammarLevelFilter(lvl)}
-                        className={`lj-tab-btn text-xs ${
-                          grammarLevelFilter === lvl ? "lj-tab-btn--active" : ""
-                        }`}
-                      >
-                        {lvl === "ALL" ? "All Patterns" : lvl} (
-                        {grammarLevelCounts[lvl]})
-                      </button>
-                    ))}
-                  </div>
-                  <span
-                    className="text-xs font-medium"
-                    style={{ color: "var(--lj-muted)" }}
-                  >
-                    Detected automatically from imported subtitles
-                  </span>
-                </div>
-
-                {filteredDetectedGrammar.length === 0 ? (
-                  <div
-                    className="rounded-xl border p-6 text-center text-xs"
-                    style={{
-                      borderColor: "var(--lj-border)",
-                      background: "var(--lj-inset)",
-                      color: "var(--lj-muted)",
-                    }}
-                  >
-                    No grammar patterns matched. Load an .srt/.vtt subtitle file or clear the filter.
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                    {filteredDetectedGrammar.map(({ rule, matches }) => {
-                      const briefEn = summarizeBriefPurpose(
-                        rule.explanation || rule.meaning
-                      );
-                      const briefUr = rule.explanationUr || rule.meaningUr;
-                      const briefSd = rule.explanationSd || rule.meaningSd;
-                      return (
-                        <article
-                          key={rule.id}
-                          className="lj-cv-card space-y-2.5 rounded-xl border p-4"
-                          style={{
-                            borderColor: "var(--lj-border)",
-                            background: "var(--lj-inset)",
-                          }}
-                        >
-                          <div className="space-y-2">
-                            {matches.slice(0, 3).map((m, mIdx) => (
-                              <div
-                                key={m.cueId}
-                                className={
-                                  mIdx > 0
-                                    ? "space-y-1 border-t pt-2"
-                                    : "space-y-1"
-                                }
-                                style={
-                                  mIdx > 0
-                                    ? { borderColor: "var(--lj-border)" }
-                                    : undefined
-                                }
-                              >
-                                <div className="flex items-center justify-between gap-2">
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      jumpToCue(m.cueId, false);
-                                      const mediaEl = getActiveMediaEl();
-                                      if (mediaEl) {
-                                        mediaEl.play().catch(() => {});
-                                        setIsPlayingMedia(true);
-                                      } else {
-                                        speakJapanese(m.text, playbackRate);
-                                      }
-                                    }}
-                                    className="inline-flex cursor-pointer items-center gap-1 font-[var(--font-mono)] text-[11px] font-bold hover:underline"
+                              {showFurigana && tok.reading && tok.reading !== tok.surface ? (
+                                <ruby>
+                                  {tok.surface}
+                                  <rp>(</rp>
+                                  <rt
+                                    className="text-[10px]"
                                     style={{ color: "var(--lj-accent)" }}
                                   >
-                                    <Play className="h-3 w-3" />
-                                    <span>{formatClock(m.start)}</span>
-                                  </button>
-
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      speakJapanese(m.text, playbackRate)
-                                    }
-                                    aria-label={`Speak line ${m.cueId + 1}`}
-                                    className="ns-mini-btn shrink-0"
-                                  >
-                                    <SpeakerGlyph className="h-3.5 w-3.5" />
-                                  </button>
-                                </div>
-
-                                <div
-                                  className="font-[var(--font-jp)] text-sm sm:text-base leading-relaxed"
-                                  style={{ color: "var(--lj-text)" }}
-                                >
-                                  {renderLineWithGrammarColor(
-                                    m.text,
-                                    m.matchedText
-                                  )}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-
-                          <div
-                            className="border-t pt-2"
-                            style={{ borderColor: "var(--lj-border)" }}
-                          >
-                            {renderGrammarPurposeBlock(
-                              briefEn,
-                              briefUr ? summarizeBriefPurpose(briefUr) : undefined,
-                              briefSd ? summarizeBriefPurpose(briefSd) : undefined,
-                              explanationLang
-                            )}
-                          </div>
-                        </article>
-                      );
-                    })}
+                                    {tok.reading}
+                                  </rt>
+                                  <rp>)</rp>
+                                </ruby>
+                              ) : (
+                                tok.surface
+                              )}
+                            </button>
+                          )
+                        )
+                      : activeCue.text}
                   </div>
                 )}
-              </div>
-            )}
-
-            {/* DECK TAB 4: Saved Words */}
-            {deckTab === "saved" && (
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span
-                    className="text-xs font-medium"
-                    style={{ color: "var(--lj-muted)" }}
+                {showTranslation && activeTr && (activeTr.en || activeTr.ur || activeTr.sd) && (
+                  <div
+                    className={`space-y-0.5 text-sm ${
+                      showSubtitles ? "mt-2 border-t pt-2" : ""
+                    }`}
+                    style={{ borderColor: "var(--lj-border)" }}
                   >
-                    Synced with My Dictionary ({filteredSavedWords.length})
-                  </span>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setBulkImportOpen(true)}
-                      className="lj-tab-btn px-2.5 py-1 text-[11px] whitespace-nowrap"
-                    >
-                      <FileUp className="h-3 w-3" />
-                      <span>Import List</span>
-                    </button>
-                    {enrichedPersonalDict.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={exportSavedWordsJson}
-                        className="lj-tab-btn px-2.5 py-1 text-[11px] whitespace-nowrap"
-                      >
-                        <Download className="h-3 w-3" />
-                        <span>Export JSON</span>
-                      </button>
+                    {activeTr.en && (
+                      <div style={{ color: "var(--lj-text)" }}>{activeTr.en}</div>
+                    )}
+                    {activeTr.ur && (
+                      <div dir="rtl" lang="ur" style={{ color: "var(--lj-muted)" }}>
+                        {activeTr.ur}
+                      </div>
+                    )}
+                    {activeTr.sd && (
+                      <div dir="rtl" lang="sd" style={{ color: "var(--lj-muted)" }}>
+                        {activeTr.sd}
+                      </div>
                     )}
                   </div>
-                </div>
-
-                {filteredSavedWords.length === 0 ? (
-                  <div
-                    className="rounded-xl border p-6 text-center text-xs"
-                    style={{
-                      borderColor: "var(--lj-border)",
-                      background: "var(--lj-inset)",
-                      color: "var(--lj-muted)",
-                    }}
-                  >
-                    Tap any word in a subtitle, vocabulary card, or listening track to save it here.
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-                    {filteredSavedWords.map((item) => (
-                      <div
-                        key={item.id}
-                        className="lj-cv-card space-y-1.5 rounded-xl border p-3.5"
-                        style={{
-                          borderColor: "var(--lj-border)",
-                          background: "var(--lj-inset)",
-                        }}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const built = buildDictEntryFromCustom(item);
-                              const syntheticToken: SentenceWordToken = {
-                                surface: built.word,
-                                rawJp: built.word,
-                                reading: built.reading,
-                                romaji: built.romaji,
-                                isPunctuation: false,
-                                entry: built,
-                              };
-                              setTappedWordPopup({
-                                token: syntheticToken,
-                                anchorRect: { top: 0, left: 0, bottom: 0, width: 0 },
-                                sourceTitle: item.sourceStoryTitle,
-                              });
-                            }}
-                            className="cursor-pointer text-left hover:opacity-85"
-                          >
-                            <div className="font-[var(--font-jp)] text-base font-bold">
-                              {item.word}
-                            </div>
-                            <div
-                              className="text-[11px]"
-                              style={{ color: "var(--lj-muted)" }}
-                            >
-                              {item.reading}
-                              {showRomaji && item.romaji
-                                ? ` · ${item.romaji}`
-                                : ""}
-                            </div>
-                          </button>
-                          <div className="flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => speakJapanese(item.word)}
-                              aria-label={`Speak ${item.word}`}
-                              className="ns-mini-btn"
-                            >
-                              <SpeakerGlyph className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeletePersonalWord(item.id)}
-                              aria-label={`Remove ${item.word}`}
-                              className="ns-mini-btn"
-                            >
-                              <X className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        </div>
-                        <div className="text-xs font-semibold">
-                          {item.meaning}
-                        </div>
-                        {item.urduMeaning && (
-                          <div
-                            dir="rtl"
-                            lang="ur"
-                            className="text-xs font-semibold"
-                            style={{
-                              color: "var(--lj-accent)",
-                              fontFamily: "'Noto Naskh Arabic', sans-serif",
-                            }}
-                          >
-                            اردو: {item.urduMeaning}
-                          </div>
-                        )}
-                        {item.sindhiMeaning && (
-                          <div
-                            dir="rtl"
-                            lang="sd"
-                            className="text-xs font-semibold"
-                            style={{
-                              color: "var(--lj-text)",
-                              fontFamily: "'Noto Naskh Arabic', sans-serif",
-                            }}
-                          >
-                            سنڌي: {item.sindhiMeaning}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
                 )}
               </div>
             )}
-          </section>
-        </div>
-      )}
 
-      {/* ===================== TAB 3: MY DICTIONARY ===================== */}
-      {mainTab === "dictionary" && (
-        <DokkaiDictionaryView
-          words={enrichedPersonalDict}
-          showFurigana={showFurigana}
-          showRomaji={showRomaji}
-          explanationLang="all"
-          onOpenAddModal={(prefill) => {
-            setEditingDictWord(null);
-            setAddWordPrefill(prefill || "");
-            setAddWordReadingPrefill("");
-            setAddWordOpen(true);
-          }}
-          onEditWord={(entry) => {
-            setEditingDictWord(entry);
-            setAddWordPrefill("");
-            setAddWordReadingPrefill("");
-            setAddWordOpen(true);
-          }}
-          onToggleRemembered={handleToggleRememberedWord}
-          onDeleteWord={handleDeletePersonalWord}
-          onOpenWordDetail={(entry) => {
-            const built = buildDictEntryFromCustom(entry);
-            const syntheticToken: SentenceWordToken = {
-              surface: built.word,
-              rawJp: built.word,
-              reading: built.reading,
-              romaji: built.romaji,
-              isPunctuation: false,
-              entry: built,
-            };
-            setTappedWordPopup({
-              token: syntheticToken,
-              anchorRect: { top: 0, left: 0, bottom: 0, width: 0 },
-              sourceTitle: entry.sourceStoryTitle,
-            });
-          }}
-          onOpenSourceStory={() => setMainTab("tracks")}
-          onQuickAddBuiltIn={(entry) =>
-            togglePersonalWord(entry, "Choukai Dictionary")
-          }
-          onOpenImportModal={() => setBulkImportOpen(true)}
-          dictionaryTitle="My Choukai Dictionary · 聴解単語帳"
-          emptyTitle="Your Choukai Dictionary is empty"
-          emptyDescription="Save words directly from any video subtitle, vocabulary card, or listening track—stored separately from Dokkai."
-        />
-      )}
-
-      {/* Centered Tapped Word Popup */}
-      <DokkaiWordPopover
-        token={tappedWordPopup?.token || null}
-        anchorRect={tappedWordPopup?.anchorRect || null}
-        showFurigana={showFurigana}
-        showRomaji={showRomaji}
-        explanationLang="all"
-        isSavedInDict={Boolean(
-          tappedWordPopup?.token &&
-            (personalWordSet.has(tappedWordPopup.token.surface) ||
-              Boolean(
-                tappedWordPopup.token.entry?.word &&
-                  personalWordSet.has(tappedWordPopup.token.entry.word)
-              ))
-        )}
-        savedNote={
-          tappedWordPopup?.token
-            ? (
-                personalWordByText.get(tappedWordPopup.token.surface) ||
-                (tappedWordPopup.token.entry?.word
-                  ? personalWordByText.get(tappedWordPopup.token.entry.word)
-                  : undefined)
-              )?.note
-            : undefined
-        }
-        portalContainer={isFullscreen ? stageRef.current : undefined}
-        onClose={() => {
-          setTappedWordPopup(null);
-          if (wasPlayingBeforeLookupRef.current) {
-            wasPlayingBeforeLookupRef.current = false;
-            const mediaEl = getActiveMediaEl();
-            if (mediaEl) {
-              mediaEl.play().catch(() => {});
-              setIsPlayingMedia(true);
-            } else if (mediaKind === "none" && cues.length > 0) {
-              setIsPlayingMedia(true);
-            }
-          }
-        }}
-        onToggleSave={(entry) =>
-          togglePersonalWord(entry, tappedWordPopup?.sourceTitle)
-        }
-        onOpenAddCustom={(word, reading) => {
-          if (document.fullscreenElement) {
-            document.exitFullscreen?.().catch(() => {});
-          }
-          setIsPseudoFullscreen(false);
-          setTappedWordPopup(null);
-          const existing = personalWordByText.get(word) || null;
-          setEditingDictWord(existing);
-          setAddWordPrefill(existing ? "" : word);
-          setAddWordReadingPrefill(existing ? "" : reading);
-          setAddWordOpen(true);
-        }}
-        onOpenFullWord={(entry) => {
-          if (document.fullscreenElement) {
-            document.exitFullscreen?.().catch(() => {});
-          }
-          setIsPseudoFullscreen(false);
-          setTappedWordPopup(null);
-          const existing = personalWordByText.get(entry.word);
-          if (existing) {
-            setEditingDictWord(existing);
-            setAddWordPrefill("");
-            setAddWordReadingPrefill("");
-          } else {
-            setEditingDictWord(null);
-            setAddWordPrefill(entry.word);
-            setAddWordReadingPrefill(entry.reading);
-          }
-          setAddWordOpen(true);
-        }}
-        onOpenKanji={(ch) => {
-          setTappedWordPopup(null);
-          openKanjiDetails(ch);
-        }}
-        onOnlineWordResolved={handleOnlineWordResolved}
-      />
-
-      {/* Centered Kanji Detail Modal */}
-      {activeKanjiModal &&
-        typeof document !== "undefined" &&
-        createPortal(
-          <div
-            className="fixed inset-0 z-[85] flex items-center justify-center p-4"
-            style={{
-              background: "rgba(6, 8, 18, 0.72)",
-            }}
-            onClick={(e) => {
-              if (e.target === e.currentTarget) setActiveKanjiModal(null);
-            }}
-          >
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-label={`Kanji details for ${activeKanjiModal.kanji}`}
-              className="w-full max-w-md rounded-2xl border p-5 shadow-2xl space-y-4"
-              style={{
-                borderColor: "var(--lj-border)",
-                background: "var(--lj-surface)",
-                color: "var(--lj-text)",
-              }}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div
-                    className="flex h-16 w-16 items-center justify-center rounded-2xl border font-[var(--font-jp)] text-4xl font-bold"
-                    style={{
-                      borderColor: "var(--lj-border)",
-                      background: "var(--lj-inset)",
-                    }}
+            <div className="mx-auto max-w-xl space-y-2">
+              <input
+                type="range"
+                min={0}
+                max={duration || 0}
+                step={0.05}
+                value={Math.min(currentTime, duration || 0)}
+                onChange={(e) => handleSeek(Number(e.target.value))}
+                aria-label="Seek audio"
+                className="h-1.5 w-full cursor-pointer accent-red-600"
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleTogglePlay}
+                    className="cursor-pointer rounded-full bg-red-600 p-2 text-white hover:opacity-90"
+                    aria-label={isPlaying ? "Pause" : "Play"}
                   >
-                    {activeKanjiModal.kanji}
-                  </div>
-                  <div>
-                    <div
-                      className="text-xs font-bold uppercase tracking-wider"
-                      style={{ color: "var(--lj-accent)" }}
+                    {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+                  </button>
+                  <span className="font-[var(--font-mono)] tabular-nums" style={{ color: "var(--lj-muted)" }}>
+                    {formatClock(currentTime)} / {formatClock(duration)}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {cues.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowSubtitles((v) => !v)}
+                      className={`lj-tab-btn px-2.5 py-1 text-xs ${
+                        showSubtitles ? "lj-tab-btn--active" : ""
+                      }`}
                     >
-                      {activeKanjiModal.jlpt} Kanji
-                    </div>
-                    <div className="mt-0.5 text-base font-bold">
-                      {activeKanjiModal.englishMeaning}
-                    </div>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveKanjiModal(null)}
-                  aria-label="Close kanji details"
-                  className="ns-mini-btn"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5 text-xs">
-                <div
-                  className="rounded-xl border p-3"
-                  style={{
-                    borderColor: "var(--lj-border)",
-                    background: "var(--lj-inset)",
-                  }}
-                >
-                  <div style={{ color: "var(--lj-muted)" }}>Onyomi</div>
-                  <div className="mt-1 font-[var(--font-jp)] font-bold">
-                    {activeKanjiModal.onyomi || "—"}
-                  </div>
-                </div>
-                <div
-                  className="rounded-xl border p-3"
-                  style={{
-                    borderColor: "var(--lj-border)",
-                    background: "var(--lj-inset)",
-                  }}
-                >
-                  <div style={{ color: "var(--lj-muted)" }}>Kunyomi</div>
-                  <div className="mt-1 font-[var(--font-jp)] font-bold">
-                    {activeKanjiModal.kunyomi || "—"}
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <div
-                  className="rounded-xl border p-3"
-                  style={{
-                    borderColor: "var(--lj-border)",
-                    background: "var(--lj-inset)",
-                  }}
-                >
-                  <div
-                    className="text-[11px] font-bold"
-                    style={{ color: "var(--lj-muted)" }}
-                  >
-                    Urdu · اردو
-                  </div>
-                  <div
-                    dir="rtl"
-                    lang="ur"
-                    className="mt-1 text-sm font-bold"
-                    style={{
-                      color: "var(--lj-accent)",
-                      fontFamily: "'Noto Naskh Arabic', sans-serif",
-                    }}
-                  >
-                    {activeKanjiModal.urduMeaning || "—"}
-                  </div>
-                </div>
-                <div
-                  className="rounded-xl border p-3"
-                  style={{
-                    borderColor: "var(--lj-border)",
-                    background: "var(--lj-inset)",
-                  }}
-                >
-                  <div
-                    className="text-[11px] font-bold"
-                    style={{ color: "var(--lj-muted)" }}
-                  >
-                    Sindhi · سنڌي
-                  </div>
-                  <div
-                    dir="rtl"
-                    lang="sd"
-                    className="mt-1 text-sm font-bold"
-                    style={{
-                      color: "var(--lj-text)",
-                      fontFamily: "'Noto Naskh Arabic', sans-serif",
-                    }}
-                  >
-                    {activeKanjiModal.sindhiMeaning || "—"}
-                  </div>
+                      <Captions className="h-3.5 w-3.5" />
+                      <span>{showSubtitles ? "Hide Subtitles" : "Show Subtitles"}</span>
+                    </button>
+                  )}
+                  {hasAnyTranslation && (
+                    <button
+                      type="button"
+                      onClick={() => setShowTranslation((v) => !v)}
+                      className={`lj-tab-btn px-2.5 py-1 text-xs ${
+                        showTranslation ? "lj-tab-btn--active" : ""
+                      }`}
+                    >
+                      <Languages className="h-3.5 w-3.5" />
+                      <span>{showTranslation ? "Hide Translation" : "Show Translation"}</span>
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
-          </div>,
-          (isFullscreen && stageRef.current) || document.body
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => videoInputRef.current?.click()}
+            className="flex w-full cursor-pointer flex-col items-center justify-center gap-2 px-6 py-16 text-center transition-opacity hover:opacity-85"
+            style={{ color: "var(--lj-muted)" }}
+          >
+            <Upload className="h-8 w-8" style={{ color: "var(--lj-accent)" }} />
+            <div className="text-sm font-semibold" style={{ color: "var(--lj-text)" }}>
+              {hydrating ? "Restoring saved files..." : "Upload a Video or Audio File"}
+            </div>
+            <div className="text-xs">
+              Drop video &amp; .srt/.vtt subtitles here — everything stays saved until you remove it.
+            </div>
+          </button>
+        )}
+      </div>
+
+      {/* Simple Subtitle Transcript List with Independent Show/Hide Subtitles & Translation Controls */}
+      {cues.length > 0 && (
+        <section
+          aria-label="Subtitle lines"
+          className="space-y-2.5 rounded-2xl border p-3.5 sm:p-4"
+          style={{
+            borderColor: "var(--lj-border)",
+            background: "var(--neu-surface-grad)",
+            boxShadow: "var(--neu-raised-sm)",
+          }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+            <div className="flex items-center gap-2">
+              <span style={{ color: "var(--lj-text)" }}>Subtitle Lines</span>
+              <span
+                className="font-[var(--font-mono)] tabular-nums"
+                style={{ color: "var(--lj-muted)" }}
+              >
+                {cues.length} lines
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setShowSubtitles((v) => !v)}
+                className={`lj-tab-btn px-2.5 py-1 text-xs ${
+                  showSubtitles ? "lj-tab-btn--active" : ""
+                }`}
+              >
+                <Captions className="h-3.5 w-3.5" />
+                <span>{showSubtitles ? "Hide Subtitles" : "Show Subtitles"}</span>
+              </button>
+
+              {hasAnyTranslation && (
+                <button
+                  type="button"
+                  onClick={() => setShowTranslation((v) => !v)}
+                  className={`lj-tab-btn px-2.5 py-1 text-xs ${
+                    showTranslation ? "lj-tab-btn--active" : ""
+                  }`}
+                >
+                  <Languages className="h-3.5 w-3.5" />
+                  <span>{showTranslation ? "Hide Translation" : "Show Translation"}</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="max-h-[460px] space-y-2 overflow-y-auto pr-1">
+            {visibleCues.map((cue, idx) => (
+              <TranscriptRow
+                key={`${cue.id}-${idx}`}
+                cue={cue}
+                index={idx}
+                isActive={idx === activeCueIdx}
+                showTranslation={showTranslation}
+                showFurigana={showFurigana}
+                explanationLang={explanationLang}
+                onJump={handleJumpToCue}
+                onWordTap={handleWordTap}
+              />
+            ))}
+          </div>
+
+          {cues.length > visibleLimit && (
+            <button
+              type="button"
+              onClick={() => setVisibleLimit((n) => n + MAX_VISIBLE_LINES)}
+              className="lj-tab-btn w-full justify-center py-2 text-xs"
+            >
+              Show more lines ({cues.length - visibleLimit} remaining)
+            </button>
+          )}
+        </section>
+      )}
+
+      {/* Clean Upload Bar (Video, Subtitles, Translation — persisted until removed) */}
+      <div
+        className="space-y-3 rounded-2xl border p-3.5 sm:p-4"
+        style={{
+          borderColor: "var(--lj-border)",
+          background: "var(--neu-surface-grad)",
+          boxShadow: "var(--neu-raised-sm)",
+        }}
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => videoInputRef.current?.click()}
+            className="lj-cta-btn px-3.5 py-2 text-xs whitespace-nowrap"
+          >
+            <Upload className="h-3.5 w-3.5" />
+            <span>{mediaName ? "Replace Video" : "Upload Video / Audio"}</span>
+          </button>
+
+          {mediaUrl && (
+            <button
+              type="button"
+              disabled={Boolean(autoJob)}
+              onClick={() => void handleAutoGenerateSubtitles()}
+              className="lj-cta-btn px-3.5 py-2 text-xs whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {autoJob?.mode === "subtitles" ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Sparkles className="h-3.5 w-3.5" />
+              )}
+              <span>
+                {autoJob?.mode === "subtitles"
+                  ? "Generating..."
+                  : "Auto Subtitles + Translation"}
+              </span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => subInputRef.current?.click()}
+            className="lj-tab-btn px-3.5 py-2 text-xs whitespace-nowrap"
+          >
+            <FileText className="h-3.5 w-3.5" />
+            <span>{jpSubName ? "Replace Subtitles" : "Upload Subtitles (.srt/.vtt)"}</span>
+          </button>
+
+          {cues.length > 0 && (
+            <button
+              type="button"
+              disabled={Boolean(autoJob)}
+              onClick={() => void handleAutoTranslateCurrentSubs()}
+              className="lj-tab-btn px-3.5 py-2 text-xs whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {autoJob?.mode === "translate" ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Sparkles className="h-3.5 w-3.5" />
+              )}
+              <span>
+                {autoJob?.mode === "translate"
+                  ? "Translating..."
+                  : "Auto Translate All"}
+              </span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => trInputRef.current?.click()}
+            className="lj-tab-btn px-3.5 py-2 text-xs whitespace-nowrap"
+          >
+            <Languages className="h-3.5 w-3.5" />
+            <span>{trSubName ? "Replace Translation" : "Upload Translation (.srt/.vtt)"}</span>
+          </button>
+        </div>
+
+        {/* Play any YouTube Video URL directly */}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void handleLoadYouTube(false);
+          }}
+          className="flex flex-wrap items-center gap-2 border-t pt-3"
+          style={{ borderColor: "var(--lj-border)" }}
+        >
+          <div
+            className="flex min-w-[200px] flex-1 items-center gap-2 rounded-xl border px-3 py-1.5"
+            style={{
+              borderColor: "var(--lj-border)",
+              background: "var(--lj-inset)",
+            }}
+          >
+            <Link2
+              className="h-3.5 w-3.5 shrink-0"
+              style={{ color: "var(--lj-muted)" }}
+            />
+            <input
+              type="text"
+              inputMode="url"
+              value={ytInput}
+              onChange={(e) => setYtInput(e.target.value)}
+              placeholder="Paste YouTube video URL (youtube.com/watch?v=... or youtu.be/...)"
+              aria-label="YouTube video URL"
+              className="w-full bg-transparent text-xs outline-none placeholder:opacity-60"
+              style={{ color: "var(--lj-text)" }}
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={ytLoading || !ytInput.trim()}
+            className="lj-tab-btn px-3.5 py-2 text-xs whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-55"
+          >
+            <Play className="h-3.5 w-3.5" />
+            <span>Play YouTube</span>
+          </button>
+          <button
+            type="button"
+            disabled={ytLoading || !ytInput.trim()}
+            onClick={() => void handleLoadYouTube(true)}
+            className="lj-cta-btn px-3.5 py-2 text-xs whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-55"
+          >
+            {ytLoading ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Sparkles className="h-3.5 w-3.5" />
+            )}
+            <span>{ytLoading ? "Loading..." : "Play + Subtitles"}</span>
+          </button>
+        </form>
+
+        {autoJob && (
+          <div
+            className="space-y-2 rounded-xl border px-3 py-2.5 text-xs"
+            style={{
+              borderColor: "var(--lj-border)",
+              background: "var(--lj-inset)",
+              color: "var(--lj-text)",
+            }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <Loader2
+                  className="h-3.5 w-3.5 shrink-0 animate-spin"
+                  style={{ color: "var(--lj-accent)" }}
+                />
+                <span className="truncate font-medium">{autoJob.message}</span>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <span
+                  className="font-[var(--font-mono)] tabular-nums"
+                  style={{ color: "var(--lj-muted)" }}
+                >
+                  {autoJob.progress}%
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCancelAutoJob}
+                  className="cursor-pointer rounded-md border px-2 py-0.5 text-[11px] font-medium hover:opacity-80"
+                  style={{
+                    borderColor: "var(--lj-border)",
+                    color: "var(--lj-muted)",
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+            <div
+              className="h-1.5 w-full overflow-hidden rounded-full"
+              style={{ background: "var(--lj-border)" }}
+            >
+              <div
+                className="h-full rounded-full transition-all duration-300"
+                style={{
+                  width: `${autoJob.progress}%`,
+                  background: "var(--lj-accent)",
+                }}
+              />
+            </div>
+          </div>
         )}
 
-      {/* Add / Edit Word Modal */}
-      <DokkaiAddWordModal
-        open={addWordOpen}
-        onClose={() => {
-          setAddWordOpen(false);
-          setEditingDictWord(null);
-          setAddWordPrefill("");
-          setAddWordReadingPrefill("");
-        }}
-        onSave={handleSaveCustomWord}
-        initialWord={addWordPrefill}
-        initialReading={addWordReadingPrefill}
-        editingEntry={editingDictWord}
-        sourceStoryTitle={
-          activeTrack ? activeTrack.title : "Choukai Listening"
-        }
-        existingWordsSet={personalWordSet}
-      />
+        {(ytVideo || mediaName || jpSubName || trSubName) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {ytVideo && (
+              <div
+                className="flex max-w-full items-center gap-2 rounded-xl border px-2.5 py-1.5 text-xs"
+                style={{
+                  borderColor: "var(--lj-border)",
+                  background: "var(--lj-inset)",
+                  color: "var(--lj-text)",
+                }}
+              >
+                <Link2 className="h-3.5 w-3.5 shrink-0" style={{ color: "var(--lj-accent)" }} />
+                <span className="max-w-[220px] truncate font-medium">
+                  {ytVideo.title}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleRemoveYouTube}
+                  aria-label="Remove YouTube video"
+                  title="Remove YouTube video"
+                  className="ml-0.5 cursor-pointer rounded p-0.5 hover:bg-black/10 dark:hover:bg-white/10"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
 
-      {/* Bulk Word List Import Modal */}
-      <BulkImportWordsModal
-        open={bulkImportOpen}
-        onClose={() => setBulkImportOpen(false)}
-        onImportWords={handleBulkImportWords}
-        sourceTitle={mediaTitle || "Choukai Listening"}
+            {mediaName && (
+              <div
+                className="flex max-w-full items-center gap-2 rounded-xl border px-2.5 py-1.5 text-xs"
+                style={{
+                  borderColor: "var(--lj-border)",
+                  background: "var(--lj-inset)",
+                  color: "var(--lj-text)",
+                }}
+              >
+                <Film className="h-3.5 w-3.5 shrink-0" style={{ color: "var(--lj-accent)" }} />
+                <span className="max-w-[200px] truncate font-medium">{mediaName}</span>
+                {mediaSize > 0 && (
+                  <span className="shrink-0 opacity-65">{formatBytes(mediaSize)}</span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void handleRemoveVideo()}
+                  aria-label="Remove uploaded video"
+                  title="Remove video"
+                  className="ml-0.5 cursor-pointer rounded p-0.5 hover:bg-black/10 dark:hover:bg-white/10"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+
+            {jpSubName && (
+              <div
+                className="flex max-w-full items-center gap-2 rounded-xl border px-2.5 py-1.5 text-xs"
+                style={{
+                  borderColor: "var(--lj-border)",
+                  background: "var(--lj-inset)",
+                  color: "var(--lj-text)",
+                }}
+              >
+                <FileText className="h-3.5 w-3.5 shrink-0" style={{ color: "var(--lj-accent)" }} />
+                <span className="max-w-[200px] truncate font-medium">{jpSubName}</span>
+                <span className="shrink-0 opacity-65">{cues.length} lines</span>
+                <button
+                  type="button"
+                  onClick={() => void handleRemoveJpSubs()}
+                  aria-label="Remove uploaded subtitles"
+                  title="Remove subtitles"
+                  className="ml-0.5 cursor-pointer rounded p-0.5 hover:bg-black/10 dark:hover:bg-white/10"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+
+            {trSubName && (
+              <div
+                className="flex max-w-full items-center gap-2 rounded-xl border px-2.5 py-1.5 text-xs"
+                style={{
+                  borderColor: "var(--lj-border)",
+                  background: "var(--lj-inset)",
+                  color: "var(--lj-text)",
+                }}
+              >
+                <Languages className="h-3.5 w-3.5 shrink-0" style={{ color: "var(--lj-accent)" }} />
+                <span className="max-w-[200px] truncate font-medium">{trSubName}</span>
+                <button
+                  type="button"
+                  onClick={() => void handleRemoveTranslation()}
+                  aria-label="Remove uploaded translation"
+                  title="Remove translation"
+                  className="ml-0.5 cursor-pointer rounded p-0.5 hover:bg-black/10 dark:hover:bg-white/10"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {notice && (
+          <div
+            className={`text-xs font-medium ${
+              notice.kind === "error"
+                ? "text-rose-600 dark:text-rose-300"
+                : "text-[var(--lj-accent)]"
+            }`}
+          >
+            {notice.text}
+          </div>
+        )}
+      </div>
+
+      {/* Clean on-demand word meaning popup */}
+      <DokkaiWordPopover
+        token={tappedWord?.token || null}
+        anchorRect={tappedWord?.anchorRect || null}
+        showFurigana={showFurigana}
+        showRomaji={showRomaji}
+        explanationLang={explanationLang}
+        isSavedInDict={false}
+        onClose={() => setTappedWord(null)}
+        onToggleSave={() => {}}
+        onOpenAddCustom={() => {}}
+        onOpenFullWord={() => {}}
+        onOpenKanji={() => {}}
+        portalContainer={isFullscreen ? stageRef.current : undefined}
+        simpleMeaningOnly
       />
     </div>
   );

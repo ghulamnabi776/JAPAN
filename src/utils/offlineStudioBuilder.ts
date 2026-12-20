@@ -998,8 +998,8 @@ const OFFLINE_STUDIO_JS_BODY = `
         (showUr && r.meaningUr ? '<div class="ns-rtl" dir="rtl" lang="ur">' + esc(r.meaningUr) + '</div>' : '') +
         (showSd && r.meaningSd ? '<div class="ns-rtl" dir="rtl" lang="sd">' + esc(r.meaningSd) + '</div>' : '') +
         '<div class="ns-box">' +
-          '<div class="ns-pre"><strong>' + esc(formLbl) + ':</strong>\n' + esc(r.verbForm || r.formation) + '</div>' +
-          '<div class="ns-pre" style="margin-top:6px;"><strong>Grammar Pattern:</strong>\n' + esc(r.formation) + '</div>' +
+          '<div class="ns-pre"><strong>' + esc(formLbl) + ':</strong>\\n' + esc(r.verbForm || r.formation) + '</div>' +
+          '<div class="ns-pre" style="margin-top:6px;"><strong>Grammar Pattern:</strong>\\n' + esc(r.formation) + '</div>' +
           (showEn ? '<p style="margin:6px 0 0;white-space:pre-line;">' + esc(r.explanation) + '</p>' : '') +
           (showUr && r.explanationUr ? '<p class="ns-rtl" dir="rtl" lang="ur" style="margin:4px 0 0;white-space:pre-line;">' + esc(r.explanationUr) + '</p>' : '') +
           (showSd && r.explanationSd ? '<p class="ns-rtl" dir="rtl" lang="sd" style="margin:4px 0 0;white-space:pre-line;">' + esc(r.explanationSd) + '</p>' : '') +

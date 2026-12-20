@@ -15,11 +15,11 @@ import type { EnrichedGrammarRule } from "../types/grammar";
 import type { StudyProgress } from "../types/progress";
 import type { ChoukaiTrack, DokkaiPassage } from "../types/studio";
 import {
+  downloadFullWebBackupJson,
   downloadOfflineInteractiveHtmlApp,
   downloadOfflineStudyBook,
   downloadProgramPackageZip,
-  downloadStudyBackupJson,
-  parseAndRestoreBackupJson,
+  parseAndRestoreFullWebBackupJson,
 } from "../utils/exportProgram";
 
 interface DownloadModalProps {
@@ -136,12 +136,23 @@ export function DownloadModal({
     );
   };
 
-  const handleDownloadJson = () => {
+  const handleDownloadJson = async () => {
     setErrorMessage(null);
-    downloadStudyBackupJson(rules, progress, selectedPracticeRuleIds);
-    setStatusMessage(
-      "Complete grammar data & progress backup downloaded (.json)."
-    );
+    setStatusMessage(null);
+    try {
+      const info = await downloadFullWebBackupJson(
+        rules,
+        progress,
+        selectedPracticeRuleIds
+      );
+      setStatusMessage(
+        `Complete web progress backup downloaded (${info.trackedKeys} studio stores, ${info.ankiCards} custom/dictionary Anki cards).`
+      );
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : "Could not export backup JSON."
+      );
+    }
   };
 
   const handleRestoreBackupFile = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -152,10 +163,16 @@ export function DownloadModal({
     setStatusMessage(null);
     try {
       const text = await file.text();
-      const restored = parseAndRestoreBackupJson(text);
+      const restored = await parseAndRestoreFullWebBackupJson(text);
       onRestoredBackup(restored.progress, restored.selectedPracticeRuleIds);
+      const extras = [
+        restored.restoredKeysCount > 0
+          ? `${restored.restoredKeysCount} studio stores`
+          : null,
+        restored.restoredAnki ? "Anki collection" : null,
+      ].filter(Boolean);
       setStatusMessage(
-        `Backup restored (${restored.progress.masteredIds.length} mastered, ${restored.selectedPracticeRuleIds.length} in My Practice).`
+        `Backup restored (${restored.progress.masteredIds.length} mastered, ${restored.selectedPracticeRuleIds.length} in My Practice${extras.length ? `, ${extras.join(" + ")}` : ""}).`
       );
     } catch (err) {
       setErrorMessage(
@@ -321,11 +338,11 @@ export function DownloadModal({
               </div>
               <div>
                 <div className="text-sm font-semibold text-slate-900 dark:text-[#F5F3FF]">
-                  Grammar Data &amp; Progress Backup (.json)
+                  Full Web Progress Backup (.json)
                 </div>
                 <p className="mt-0.5 text-xs text-slate-600 dark:text-[#C4B5FD]/85">
-                  Export or restore rules, mastered items, bookmarks, and
-                  practice picks.
+                  Export or restore all studios: Anki decks, Dictionary, Dokkai,
+                  Choukai, Mock Test, KanjiKaku, Core 2000 &amp; Bunpo.
                 </p>
               </div>
             </div>

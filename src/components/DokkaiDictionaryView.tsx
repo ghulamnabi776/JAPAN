@@ -275,7 +275,7 @@ export function DokkaiDictionaryView({
                 onChange={(e) => {
                   const val = e.target.value;
                   setQuery(val);
-                  if (!val.trim()) {
+                  if (!val.trim() || (onlineSearch.query && val.trim() !== onlineSearch.query)) {
                     activeOnlineQueryRef.current = "";
                     setOnlineSearch({ query: "", loading: false, error: "", result: null });
                   }
