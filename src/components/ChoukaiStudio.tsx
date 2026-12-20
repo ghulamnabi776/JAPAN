@@ -1,5 +1,8 @@
 import {
+  BookmarkCheck,
   Captions,
+  Check,
+  Download,
   FileText,
   Film,
   Languages,
@@ -8,12 +11,15 @@ import {
   Maximize2,
   Minimize2,
   Pause,
+  Pencil,
   Play,
+  RefreshCw,
   Repeat,
   RotateCcw,
   RotateCw,
   Settings,
   Sparkles,
+  Trash2,
   Upload,
   Volume2,
   VolumeX,
@@ -36,15 +42,24 @@ import {
 } from "../data/dokkaiTokenizer";
 import type { ExplanationLang } from "../types/grammar";
 import {
+  computeChoukaiMediaCacheKey,
+  deleteCachedChoukaiSubtitles,
+  getCachedChoukaiSubtitles,
+  getYouTubeCacheKey,
+  listCachedChoukaiSubtitles,
   loadAllChoukaiUploads,
   removeChoukaiJpSubsUpload,
   removeChoukaiTrSubsUpload,
   removeChoukaiVideoUpload,
+  renameCachedChoukaiSubtitles,
+  saveCachedChoukaiSubtitles,
   saveChoukaiJpSubsUpload,
   saveChoukaiPlayerPrefs,
   saveChoukaiTrSubsUpload,
   saveChoukaiVideoUpload,
   updateChoukaiVideoAspect,
+  type CachedChoukaiSubtitleRecord,
+  type CachedSubtitleSource,
 } from "../utils/choukaiMediaIdb";
 import { speakJapanese, stopJapaneseSpeech } from "../utils/speech";
 import {
@@ -80,8 +95,13 @@ interface YtPlayerLike {
   seekTo?: (seconds: number, allowSeekAhead?: boolean) => void;
   getCurrentTime?: () => number;
   getDuration?: () => number;
+  getPlayerState?: () => number;
   playVideo?: () => void;
   pauseVideo?: () => void;
+  setPlaybackRate?: (rate: number) => void;
+  mute?: () => void;
+  unMute?: () => void;
+  isMuted?: () => boolean;
   destroy?: () => void;
 }
 
@@ -383,11 +403,16 @@ export function ChoukaiStudio({
   const trInputRef = useRef<HTMLInputElement | null>(null);
   const mediaUrlRef = useRef<string | null>(null);
   const mediaBlobRef = useRef<Blob | null>(null);
+  const currentMediaCacheKeyRef = useRef<string | null>(null);
   const autoAbortRef = useRef<AbortController | null>(null);
   const hydratedRef = useRef(false);
   const pendingResumeTimeRef = useRef<number | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
 
+  const [savedSubLibrary, setSavedSubLibrary] = useState<CachedChoukaiSubtitleRecord[]>([]);
+  const [currentMediaCacheKey, setCurrentMediaCacheKey] = useState<string | null>(null);
+  const [renamingCacheKey, setRenamingCacheKey] = useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = useState("");
   const [autoJob, setAutoJob] = useState<{
     mode: "subtitles" | "translate";
     progress: number;
@@ -549,12 +574,106 @@ export function ChoukaiStudio({
     []
   );
 
-  // Hydrate persisted Video, Subtitles, Translation & Preferences from IndexedDB on mount
+  const refreshSavedSubLibrary = useCallback(async () => {
+    const list = await listCachedChoukaiSubtitles();
+    setSavedSubLibrary(list);
+    return list;
+  }, []);
+
+  const applyCachedSubtitleRecord = useCallback(
+    async (record: CachedChoukaiSubtitleRecord, persistActive = true) => {
+      const jpOnly = stripTranslationsFromCues(record.jpCues);
+      const trSrt = record.trSrt || null;
+      const { cues: merged } = computeMergedCues(jpOnly, trSrt);
+
+      setJpSubName(record.jpSubName);
+      setJpRawCues(jpOnly);
+      setTrSubName(trSrt ? record.trSubName || `${record.jpSubName}.tr.srt` : null);
+      setTrRawText(trSrt);
+      setCues(merged);
+      setVisibleLimit(MAX_VISIBLE_LINES);
+      setShowSubtitles(true);
+      if (trSrt || merged.some((c) => c.translation || c.translationUr || c.translationSd)) {
+        setShowTranslation(true);
+      }
+
+      const syncIdx =
+        currentTimeRef.current > 0
+          ? findCueIndexForTime(merged, currentTimeRef.current - offsetMsRef.current / 1000)
+          : 0;
+      activeCueIdxRef.current = Math.max(0, syncIdx);
+      setActiveCueIdx(Math.max(0, syncIdx));
+
+      if (!mediaBlobRef.current && !ytVideo && merged.length > 0) {
+        setDuration(record.durationSec || merged[merged.length - 1].end || 0);
+      }
+
+      if (persistActive) {
+        try {
+          await saveChoukaiJpSubsUpload({
+            name: record.jpSubName,
+            rawText: record.jpSrt || buildSrtFromCues(jpOnly),
+            cues: jpOnly,
+          });
+          if (trSrt) {
+            await saveChoukaiTrSubsUpload({
+              name: record.trSubName || `${record.jpSubName}.tr.srt`,
+              rawText: trSrt,
+            });
+          } else {
+            await removeChoukaiTrSubsUpload();
+          }
+        } catch {
+          // Non-fatal active-slot sync error
+        }
+      }
+      return merged;
+    },
+    [computeMergedCues, ytVideo]
+  );
+
+  const persistSubtitleToCache = useCallback(
+    async (params: {
+      cacheKey: string;
+      kind: "local" | "youtube";
+      label: string;
+      videoId?: string;
+      fileName?: string;
+      fileSize?: number;
+      jpSubName: string;
+      jpSrt: string;
+      jpCues: ParsedSubtitleCue[];
+      trSubName: string | null;
+      trSrt: string | null;
+      durationSec?: number;
+      trimmed?: boolean;
+      source: CachedSubtitleSource;
+    }) => {
+      if (!params.cacheKey || !params.jpCues.length) return;
+      try {
+        await saveCachedChoukaiSubtitles({
+          ...params,
+          jpCues: stripTranslationsFromCues(params.jpCues),
+        });
+        await refreshSavedSubLibrary();
+      } catch {
+        // Non-fatal cache write failure
+      }
+    },
+    [refreshSavedSubLibrary]
+  );
+
+  // Hydrate persisted Video, Subtitles, Translation, Preferences & Saved Subtitle Cache from IndexedDB on mount
   useEffect(() => {
     let cancelled = false;
-    void loadAllChoukaiUploads()
-      .then((saved) => {
+    void (async () => {
+      try {
+        const [saved, library] = await Promise.all([
+          loadAllChoukaiUploads(),
+          listCachedChoukaiSubtitles(),
+        ]);
         if (cancelled) return;
+        setSavedSubLibrary(library);
 
         if (saved.prefs) {
           if (
@@ -582,6 +701,7 @@ export function ChoukaiStudio({
           }
         }
 
+        let localKey: string | null = null;
         if (saved.video?.blob) {
           const url = URL.createObjectURL(saved.video.blob);
           mediaUrlRef.current = url;
@@ -591,19 +711,87 @@ export function ChoukaiStudio({
           setMediaName(saved.video.name);
           setMediaSize(saved.video.size || saved.video.blob.size);
           setVideoAspect(saved.video.aspect || null);
+          localKey = await computeChoukaiMediaCacheKey(
+            saved.video.blob,
+            saved.video.name
+          );
+          if (!cancelled) {
+            currentMediaCacheKeyRef.current = localKey;
+            setCurrentMediaCacheKey(localKey);
+          }
         }
 
-        const loadedJpCues = Array.isArray(saved.jpSubs?.cues)
+        let loadedJpName = saved.jpSubs?.name || null;
+        let loadedJpCues = Array.isArray(saved.jpSubs?.cues)
           ? saved.jpSubs!.cues
           : [];
-        const loadedTrText = saved.trSubs?.rawText || null;
+        let loadedJpRaw = saved.jpSubs?.rawText || "";
+        let loadedTrName = saved.trSubs?.name || null;
+        let loadedTrText = saved.trSubs?.rawText || null;
 
-        if (saved.jpSubs) {
-          setJpSubName(saved.jpSubs.name);
+        const savedYtId = (() => {
+          try {
+            const raw = window.localStorage.getItem(YT_STORAGE_KEY);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw) as Partial<SavedYouTubeVideo>;
+            return extractYouTubeVideoId(String(parsed?.videoId || parsed?.url || ""));
+          } catch {
+            return null;
+          }
+        })();
+
+        // If active subtitle slot is empty, auto-restore from per-video subtitle cache
+        if (loadedJpCues.length === 0) {
+          const lookupKey =
+            localKey || (savedYtId ? getYouTubeCacheKey(savedYtId) : null);
+          if (lookupKey) {
+            const cached = await getCachedChoukaiSubtitles(lookupKey);
+            if (!cancelled && cached && cached.jpCues.length > 0) {
+              loadedJpName = cached.jpSubName;
+              loadedJpCues = cached.jpCues;
+              loadedJpRaw = cached.jpSrt || buildSrtFromCues(cached.jpCues);
+              loadedTrName = cached.trSrt ? cached.trSubName : null;
+              loadedTrText = cached.trSrt || null;
+            }
+          }
+        } else {
+          // Backfill currently loaded subtitles into the per-video cache so they stay saved
+          const backfillKey =
+            savedYtId && !localKey
+              ? getYouTubeCacheKey(savedYtId)
+              : localKey;
+          if (backfillKey && !library.some((r) => r.cacheKey === backfillKey)) {
+            const isYt = Boolean(savedYtId && !localKey);
+            const cleanBackfill = stripTranslationsFromCues(loadedJpCues);
+            await saveCachedChoukaiSubtitles({
+              cacheKey: backfillKey,
+              kind: isYt ? "youtube" : "local",
+              label: isYt
+                ? loadedJpName?.replace(/\.yt\.ja\.srt$/i, "") || `YouTube (${savedYtId})`
+                : saved.video?.name || loadedJpName || "Video",
+              videoId: isYt ? savedYtId || undefined : undefined,
+              fileName: !isYt ? saved.video?.name : undefined,
+              fileSize: !isYt ? saved.video?.size || saved.video?.blob.size : undefined,
+              jpSubName: loadedJpName || "subtitles.srt",
+              jpSrt: loadedJpRaw || buildSrtFromCues(cleanBackfill),
+              jpCues: cleanBackfill,
+              trSubName: loadedTrText ? loadedTrName : null,
+              trSrt: loadedTrText,
+              source: isYt ? "youtube" : loadedJpName?.includes(".auto.") ? "auto-ai" : "upload",
+            }).catch(() => {});
+            const updatedList = await listCachedChoukaiSubtitles();
+            if (!cancelled) setSavedSubLibrary(updatedList);
+          }
+        }
+
+        if (cancelled) return;
+
+        if (loadedJpName && loadedJpCues.length > 0) {
+          setJpSubName(loadedJpName);
           setJpRawCues(loadedJpCues);
         }
-        if (saved.trSubs) {
-          setTrSubName(saved.trSubs.name);
+        if (loadedTrName && loadedTrText) {
+          setTrSubName(loadedTrName);
           setTrRawText(loadedTrText);
         }
 
@@ -621,18 +809,31 @@ export function ChoukaiStudio({
 
         hydratedRef.current = true;
         setHydrating(false);
-      })
-      .catch(() => {
+      } catch {
         if (!cancelled) {
           hydratedRef.current = true;
           setHydrating(false);
         }
-      });
+      }
+    })();
 
     return () => {
       cancelled = true;
     };
   }, [computeMergedCues]);
+
+  const ytLastTapRef = useRef<{ time: number; zone: "left" | "center" | "right" } | null>(null);
+  const lastMediaTickRef = useRef<number>(0);
+  const loopLineRef = useRef<boolean>(loopLine);
+  loopLineRef.current = loopLine;
+  const playbackRateRef = useRef<number>(playbackRate);
+  playbackRateRef.current = playbackRate;
+  const isMutedRef = useRef<boolean>(isMuted);
+  isMutedRef.current = isMuted;
+  const showSubtitlesRef = useRef<boolean>(showSubtitles);
+  showSubtitlesRef.current = showSubtitles;
+  const showTranslationRef = useRef<boolean>(showTranslation);
+  showTranslationRef.current = showTranslation;
 
   // Persist player preferences whenever they change (after hydration)
   useEffect(() => {
@@ -648,6 +849,40 @@ export function ChoukaiStudio({
     }, 300);
     return () => window.clearTimeout(timer);
   }, [offsetMs, playbackRate, showSubtitles, showTranslation, isPlaying]);
+
+  // Save resume position when leaving or hiding the page
+  useEffect(() => {
+    const flushTime = () => {
+      if (!hydratedRef.current) return;
+      void saveChoukaiPlayerPrefs({
+        offsetMs: offsetMsRef.current,
+        playbackRate,
+        showSubtitles,
+        showTranslation,
+        lastTime: currentTimeRef.current,
+      });
+    };
+    const onVisChange = () => {
+      if (document.visibilityState === "hidden") flushTime();
+    };
+    window.addEventListener("beforeunload", flushTime);
+    document.addEventListener("visibilitychange", onVisChange);
+    return () => {
+      window.removeEventListener("beforeunload", flushTime);
+      document.removeEventListener("visibilitychange", onVisChange);
+    };
+  }, [playbackRate, showSubtitles, showTranslation]);
+
+  // Recompute active subtitle cue immediately when sync offset changes (even while paused)
+  useEffect(() => {
+    const list = cuesRef.current;
+    if (!list.length) return;
+    const found = findCueIndexForTime(list, currentTimeRef.current - offsetMs / 1000);
+    if (found >= 0 && found !== activeCueIdxRef.current) {
+      activeCueIdxRef.current = found;
+      setActiveCueIdx(found);
+    }
+  }, [offsetMs]);
 
   // YouTube-style auto-hide controls when playing and idle
   const pokeControls = useCallback(() => {
@@ -699,25 +934,44 @@ export function ChoukaiStudio({
     []
   );
 
-  // Sync volume/mute/rate to active media element
+  // Sync volume/mute/rate to active media element or YouTube player
   useEffect(() => {
     const el = getActiveMediaEl();
-    if (!el) return;
-    el.volume = volume;
-    el.muted = isMuted;
-    el.playbackRate = playbackRate;
-  }, [getActiveMediaEl, volume, isMuted, playbackRate, mediaUrl]);
+    if (el) {
+      el.volume = volume;
+      el.muted = isMuted;
+      el.playbackRate = playbackRate;
+    }
+    const yt = ytPlayerRef.current;
+    if (yt && ytVideo) {
+      try {
+        yt.setPlaybackRate?.(playbackRate);
+        if (isMuted) {
+          yt.mute?.();
+        } else {
+          yt.unMute?.();
+        }
+      } catch {
+        // ignore YT API errors before player ready
+      }
+    }
+  }, [getActiveMediaEl, volume, isMuted, playbackRate, mediaUrl, ytVideo]);
 
-  // Track native fullscreen changes & keep CSS fallback body scroll clean
+  // Track native fullscreen changes (standard + WebKit) & keep CSS fallback body scroll clean
   useEffect(() => {
     const onFsChange = () => {
-      const nativeActive = Boolean(document.fullscreenElement);
+      const doc = document as Document & { webkitFullscreenElement?: Element | null };
+      const nativeActive = Boolean(document.fullscreenElement || doc.webkitFullscreenElement);
       isNativeFullscreenRef.current = nativeActive;
       setIsFullscreen(nativeActive);
       onFullscreenChange?.(nativeActive);
     };
     document.addEventListener("fullscreenchange", onFsChange);
-    return () => document.removeEventListener("fullscreenchange", onFsChange);
+    document.addEventListener("webkitfullscreenchange", onFsChange);
+    return () => {
+      document.removeEventListener("fullscreenchange", onFsChange);
+      document.removeEventListener("webkitfullscreenchange", onFsChange);
+    };
   }, [onFullscreenChange]);
 
   useEffect(() => {
@@ -729,26 +983,40 @@ export function ChoukaiStudio({
     };
   }, [isFullscreen]);
 
-  // Sync time & active subtitle cue while playing
+  // Sync time & active subtitle cue while playing local video/audio
   useEffect(() => {
-    if (mediaKind === "none" || !isPlaying) return undefined;
+    if (ytVideo || mediaKind === "none" || !isPlaying) return undefined;
     let rafId = 0;
     let lastShownSec = -1;
+    lastMediaTickRef.current =
+      (mediaKind === "video" ? videoRef.current : audioRef.current)?.currentTime || 0;
 
     const tick = () => {
       const el = mediaKind === "video" ? videoRef.current : audioRef.current;
       if (el) {
         const t = el.currentTime || 0;
+        const prevT = lastMediaTickRef.current;
+        const jumpDelta = t - prevT;
+        lastMediaTickRef.current = t;
         const list = cuesRef.current;
         const offSec = offsetMsRef.current / 1000;
 
         if (list.length > 0) {
           const curIdx = activeCueIdxRef.current;
-          if (loopLine && curIdx >= 0 && list[curIdx]) {
+          // Only loop when natural playback crosses cur.end (don't snap back on manual forward seek)
+          if (
+            loopLine &&
+            curIdx >= 0 &&
+            list[curIdx] &&
+            jumpDelta >= -0.25 &&
+            jumpDelta < 1.5
+          ) {
             const cur = list[curIdx];
-            if (t - offSec >= cur.end) {
+            if (prevT - offSec < cur.end + 0.1 && t - offSec >= cur.end) {
               const restart = Math.max(0, cur.start + offSec);
               el.currentTime = restart;
+              lastMediaTickRef.current = restart;
+              currentTimeRef.current = restart;
               setCurrentTime(restart);
               rafId = window.requestAnimationFrame(tick);
               return;
@@ -761,6 +1029,7 @@ export function ChoukaiStudio({
           }
         }
 
+        currentTimeRef.current = t;
         if (Math.abs(t - lastShownSec) >= 0.08) {
           lastShownSec = t;
           setCurrentTime(t);
@@ -771,9 +1040,22 @@ export function ChoukaiStudio({
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [mediaKind, isPlaying, loopLine]);
+  }, [ytVideo, mediaKind, isPlaying, loopLine]);
 
   const handleTogglePlay = useCallback(() => {
+    if (ytVideo && ytPlayerRef.current) {
+      try {
+        const state = ytPlayerRef.current.getPlayerState?.();
+        if (state === 1) {
+          ytPlayerRef.current.pauseVideo?.();
+        } else {
+          ytPlayerRef.current.playVideo?.();
+        }
+      } catch {
+        // ignore
+      }
+      return;
+    }
     const el = getActiveMediaEl();
     if (!el) return;
     if (el.paused) {
@@ -783,14 +1065,25 @@ export function ChoukaiStudio({
     } else {
       el.pause();
     }
-  }, [getActiveMediaEl, flashNotice]);
+  }, [ytVideo, getActiveMediaEl, flashNotice]);
 
   const handleSeek = useCallback(
     (nextTime: number) => {
-      const clamped = Math.max(0, Math.min(duration || 0, nextTime));
-      const el = getActiveMediaEl();
-      if (el) {
-        el.currentTime = clamped;
+      const safeMax = duration > 0 ? duration : Math.max(0, nextTime);
+      const clamped = Math.max(0, Math.min(safeMax, nextTime));
+      lastMediaTickRef.current = clamped;
+      currentTimeRef.current = clamped;
+      if (ytVideo && ytPlayerRef.current?.seekTo) {
+        try {
+          ytPlayerRef.current.seekTo(clamped, true);
+        } catch {
+          // ignore
+        }
+      } else {
+        const el = getActiveMediaEl();
+        if (el) {
+          el.currentTime = clamped;
+        }
       }
       setCurrentTime(clamped);
       const list = cuesRef.current;
@@ -802,33 +1095,53 @@ export function ChoukaiStudio({
         }
       }
     },
-    [duration, getActiveMediaEl]
+    [duration, ytVideo, getActiveMediaEl]
   );
 
-  // Release scrubber drag smoothly even if pointer leaves the bar
+  // Release scrubber drag smoothly even if pointer leaves the bar (mouse + touch)
   useEffect(() => {
     if (!isDraggingSeek) return undefined;
     const onPointerMove = (clientX: number) => {
       const bar = scrubberRef.current;
       if (!bar || !duration) return;
       const rect = bar.getBoundingClientRect();
+      if (rect.width <= 0) return;
       const pct = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
       setHoverSeek({ pct: pct * 100, time: pct * duration });
       handleSeek(pct * duration);
     };
     const onMouseMove = (e: MouseEvent) => onPointerMove(e.clientX);
-    const onEnd = () => setIsDraggingSeek(false);
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches[0]) {
+        onPointerMove(e.touches[0].clientX);
+      }
+    };
+    const onEnd = () => {
+      setIsDraggingSeek(false);
+      setHoverSeek(null);
+      if (hydratedRef.current) {
+        void saveChoukaiPlayerPrefs({
+          offsetMs: offsetMsRef.current,
+          playbackRate,
+          showSubtitles,
+          showTranslation,
+          lastTime: currentTimeRef.current,
+        });
+      }
+    };
     window.addEventListener("mousemove", onMouseMove);
     window.addEventListener("mouseup", onEnd);
+    window.addEventListener("touchmove", onTouchMove, { passive: true });
     window.addEventListener("touchend", onEnd);
     window.addEventListener("touchcancel", onEnd);
     return () => {
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("mouseup", onEnd);
+      window.removeEventListener("touchmove", onTouchMove);
       window.removeEventListener("touchend", onEnd);
       window.removeEventListener("touchcancel", onEnd);
     };
-  }, [isDraggingSeek, duration, handleSeek]);
+  }, [isDraggingSeek, duration, handleSeek, playbackRate, showSubtitles, showTranslation]);
 
   // Load official YouTube IFrame API & sync active subtitle cue while playing a YouTube URL
   useEffect(() => {
@@ -888,8 +1201,50 @@ export function ChoukaiStudio({
           events: {
             onReady: () => {
               if (cancelled) return;
-              const d = ytPlayerRef.current?.getDuration?.() || 0;
+              const p = ytPlayerRef.current;
+              const d = p?.getDuration?.() || 0;
               if (Number.isFinite(d) && d > 0) setDuration(d);
+              try {
+                p?.setPlaybackRate?.(playbackRateRef.current);
+                if (isMutedRef.current) p?.mute?.();
+                else p?.unMute?.();
+              } catch {
+                // ignore
+              }
+            },
+            onStateChange: (ev: { data?: number }) => {
+              if (cancelled) return;
+              const state = ev?.data;
+              if (state === 1) {
+                setIsPlaying(true);
+                const d = ytPlayerRef.current?.getDuration?.() || 0;
+                if (Number.isFinite(d) && d > 0) setDuration(d);
+              } else if (state === 2 || state === 0) {
+                setIsPlaying(false);
+                if (state === 0 && hydratedRef.current) {
+                  void saveChoukaiPlayerPrefs({
+                    offsetMs: offsetMsRef.current,
+                    playbackRate: playbackRateRef.current,
+                    showSubtitles: showSubtitlesRef.current,
+                    showTranslation: showTranslationRef.current,
+                    lastTime: 0,
+                  });
+                }
+              }
+            },
+            onError: (ev: { data?: number }) => {
+              if (cancelled) return;
+              const code = ev?.data;
+              if (code === 101 || code === 150) {
+                flashNotice(
+                  "This YouTube video does not allow playback inside another app.",
+                  "error"
+                );
+              } else if (code === 100) {
+                flashNotice("This YouTube video was removed or is private.", "error");
+              } else {
+                flashNotice("Could not play this YouTube video.", "error");
+              }
             },
           },
         });
@@ -897,29 +1252,57 @@ export function ChoukaiStudio({
         // Fallback if IFrame API blocked
       }
 
+      let lastShownYtSec = -1;
       pollId = window.setInterval(() => {
         if (cancelled) return;
         const p = ytPlayerRef.current;
         if (!p?.getCurrentTime) return;
         try {
+          const d = Number(p.getDuration?.() || 0);
+          if (Number.isFinite(d) && d > 0) {
+            setDuration((prev) => (Math.abs(prev - d) > 0.5 ? d : prev));
+          }
           const t = Number(p.getCurrentTime() || 0);
           if (!Number.isFinite(t) || t < 0) return;
+          const prevT = lastMediaTickRef.current;
+          const jumpDelta = t - prevT;
+          lastMediaTickRef.current = t;
           currentTimeRef.current = t;
           const list = cuesRef.current;
+          const offSec = offsetMsRef.current / 1000;
           if (list.length > 0) {
-            const found = findCueIndexForTime(
-              list,
-              t - offsetMsRef.current / 1000
-            );
-            if (found >= 0 && found !== activeCueIdxRef.current) {
+            const curIdx = activeCueIdxRef.current;
+            if (
+              loopLineRef.current &&
+              curIdx >= 0 &&
+              list[curIdx] &&
+              jumpDelta >= -0.25 &&
+              jumpDelta < 2.0
+            ) {
+              const cur = list[curIdx];
+              if (prevT - offSec < cur.end + 0.15 && t - offSec >= cur.end) {
+                const restart = Math.max(0, cur.start + offSec);
+                p.seekTo?.(restart, true);
+                lastMediaTickRef.current = restart;
+                currentTimeRef.current = restart;
+                setCurrentTime(restart);
+                return;
+              }
+            }
+            const found = findCueIndexForTime(list, t - offSec);
+            if (found >= 0 && found !== curIdx) {
               activeCueIdxRef.current = found;
               setActiveCueIdx(found);
             }
           }
+          if (Math.abs(t - lastShownYtSec) >= 0.2) {
+            lastShownYtSec = t;
+            setCurrentTime(t);
+          }
         } catch {
           // ignore poll errors
         }
-      }, 250);
+      }, 200);
     };
 
     if (ytGlobal.YT?.Player) {
@@ -955,11 +1338,11 @@ export function ChoukaiStudio({
         ytPlayerRef.current = null;
       }
     };
-  }, [ytVideo?.videoId]);
+  }, [ytVideo?.videoId, flashNotice]);
 
   const handleLoadYouTube = useCallback(
-    async (withSubtitles: boolean) => {
-      const videoId = extractYouTubeVideoId(ytInput);
+    async (withSubtitles: boolean, forceRefresh = false) => {
+      const videoId = extractYouTubeVideoId(ytInput || ytVideo?.url || "");
       if (!videoId) {
         flashNotice(
           "Please paste a valid YouTube video URL (youtube.com/watch?v=... or youtu.be/...).",
@@ -975,9 +1358,12 @@ export function ChoukaiStudio({
       stopJapaneseSpeech();
 
       const watchUrl = `https://www.youtube.com/watch?v=${videoId}`;
+      const ytKey = getYouTubeCacheKey(videoId);
+      const cached = await getCachedChoukaiSubtitles(ytKey);
+
       const initialSaved: SavedYouTubeVideo = {
         videoId,
-        title: `YouTube (${videoId})`,
+        title: cached?.label || `YouTube (${videoId})`,
         url: watchUrl,
       };
       setYtVideo(initialSaved);
@@ -986,6 +1372,21 @@ export function ChoukaiStudio({
         window.localStorage.setItem(YT_STORAGE_KEY, JSON.stringify(initialSaved));
       } catch {
         // ignore storage errors
+      }
+
+      // Always auto-restore cached subtitles for this YouTube video so they don't need to be fetched again
+      if (cached && cached.jpCues.length > 0 && !forceRefresh) {
+        await applyCachedSubtitleRecord(cached);
+        if (cached.durationSec) setDuration(cached.durationSec);
+        if (withSubtitles) {
+          flashNotice(
+            `Saved subtitles loaded (${cached.jpCues.length} lines) — no need to fetch again.`
+          );
+          return;
+        }
+        flashNotice(
+          `Playing YouTube with saved subtitles (${cached.jpCues.length} lines).`
+        );
       }
 
       setYtLoading(true);
@@ -1008,8 +1409,10 @@ export function ChoukaiStudio({
             } catch {
               // ignore
             }
-            flashNotice(`Playing YouTube: ${title}`);
-          } else {
+            if (!cached) {
+              flashNotice(`Playing YouTube: ${title}`);
+            }
+          } else if (!cached) {
             flashNotice("YouTube video loaded.");
           }
           return;
@@ -1073,7 +1476,8 @@ export function ChoukaiStudio({
           return;
         }
 
-        const baseTitle = (data.video?.title || `yt-${videoId}`)
+        const displayTitle = String(data.video?.title || `YouTube (${videoId})`).slice(0, 140);
+        const baseTitle = displayTitle
           .replace(/[\\/:*?"<>|]/g, "")
           .slice(0, 50);
         const jpName = `${baseTitle}.yt.ja.srt`;
@@ -1102,13 +1506,29 @@ export function ChoukaiStudio({
           });
           if (trSrt) {
             await saveChoukaiTrSubsUpload({ name: trName, rawText: trSrt });
+          } else {
+            await removeChoukaiTrSubsUpload();
           }
         } catch {
           // Non-fatal persistence failure
         }
 
+        await persistSubtitleToCache({
+          cacheKey: ytKey,
+          kind: "youtube",
+          label: displayTitle,
+          videoId,
+          jpSubName: jpName,
+          jpSrt,
+          jpCues: jpOnly,
+          trSubName: trSrt ? trName : null,
+          trSrt: trSrt || null,
+          durationSec: data.video?.durationSec,
+          source: "youtube",
+        });
+
         flashNotice(
-          `YouTube ready: ${loadedCues.length} subtitle lines + translations saved.`
+          `YouTube ready: ${loadedCues.length} subtitle lines + translations saved permanently.`
         );
       } catch (err) {
         flashNotice(
@@ -1121,18 +1541,40 @@ export function ChoukaiStudio({
         setYtLoading(false);
       }
     },
-    [ytInput, getActiveMediaEl, flashNotice]
+    [
+      ytInput,
+      ytVideo?.url,
+      getActiveMediaEl,
+      applyCachedSubtitleRecord,
+      persistSubtitleToCache,
+      flashNotice,
+    ]
   );
 
   const handleRemoveYouTube = useCallback(() => {
     setYtVideo(null);
+    setIsPlaying(false);
     try {
       window.localStorage.removeItem(YT_STORAGE_KEY);
     } catch {
       // ignore
     }
+    const localEl = getActiveMediaEl();
+    if (localEl) {
+      const t = localEl.currentTime || 0;
+      const d = Number.isFinite(localEl.duration) ? localEl.duration : 0;
+      currentTimeRef.current = t;
+      lastMediaTickRef.current = t;
+      setCurrentTime(t);
+      setDuration(d > 0 ? d : cuesRef.current[cuesRef.current.length - 1]?.end || 0);
+    } else {
+      currentTimeRef.current = 0;
+      lastMediaTickRef.current = 0;
+      setCurrentTime(0);
+      setDuration(cuesRef.current[cuesRef.current.length - 1]?.end || 0);
+    }
     flashNotice("YouTube video removed.");
-  }, [flashNotice]);
+  }, [getActiveMediaEl, flashNotice]);
 
   const handleJumpToCue = useCallback(
     (idx: number) => {
@@ -1141,15 +1583,17 @@ export function ChoukaiStudio({
       activeCueIdxRef.current = idx;
       setActiveCueIdx(idx);
       const targetTime = Math.max(0, cue.start + offsetMsRef.current / 1000);
-      if (ytVideo && ytPlayerRef.current?.seekTo) {
+      lastMediaTickRef.current = targetTime;
+      currentTimeRef.current = targetTime;
+      if (ytVideo) {
         try {
-          ytPlayerRef.current.seekTo(targetTime, true);
-          ytPlayerRef.current.playVideo?.();
-          setCurrentTime(targetTime);
-          return;
+          ytPlayerRef.current?.seekTo?.(targetTime, true);
+          ytPlayerRef.current?.playVideo?.();
         } catch {
-          // fall through
+          // ignore YT errors before ready
         }
+        setCurrentTime(targetTime);
+        return;
       }
       const el = getActiveMediaEl();
       if (el) {
@@ -1167,11 +1611,22 @@ export function ChoukaiStudio({
   );
 
   const handleToggleFullscreen = useCallback(async () => {
-    const node = stageRef.current;
+    const node = stageRef.current as
+      | (HTMLDivElement & { webkitRequestFullscreen?: () => Promise<void> | void })
+      | null;
     if (!node) return;
-    if (document.fullscreenElement) {
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    };
+    const nativeFsEl = document.fullscreenElement || doc.webkitFullscreenElement;
+    if (nativeFsEl) {
       try {
-        await document.exitFullscreen();
+        if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        } else if (doc.webkitExitFullscreen) {
+          await doc.webkitExitFullscreen();
+        }
       } catch {
         isNativeFullscreenRef.current = false;
         setIsFullscreen(false);
@@ -1184,16 +1639,19 @@ export function ChoukaiStudio({
       onFullscreenChange?.(false);
       return;
     }
-    if (node.requestFullscreen) {
-      try {
-        await node.requestFullscreen();
-        return;
-      } catch {
-        // Fallback to CSS fullscreen inside restricted iframes or mobile browsers
-      }
-    }
+    // Always activate CSS fullscreen immediately so iframes/mobile expand right away,
+    // then upgrade to native browser fullscreen when permitted.
     setIsFullscreen(true);
     onFullscreenChange?.(true);
+    try {
+      if (node.requestFullscreen) {
+        await node.requestFullscreen();
+      } else if (node.webkitRequestFullscreen) {
+        await node.webkitRequestFullscreen();
+      }
+    } catch {
+      // Keep CSS fullscreen fallback active when native fullscreen is blocked (e.g. iframe/mobile Safari)
+    }
   }, [isFullscreen, onFullscreenChange]);
 
   // Keyboard shortcuts (YouTube-style: Space, ←/→, M, C, T, R, F)
@@ -1209,21 +1667,23 @@ export function ChoukaiStudio({
       ) {
         return;
       }
-      if (e.code === "Space" && mediaKind !== "none") {
+      const hasAnyMedia = Boolean(ytVideo) || mediaKind !== "none";
+      const hasVideoLike = Boolean(ytVideo) || mediaKind === "video";
+      if (e.code === "Space" && hasAnyMedia) {
         e.preventDefault();
         handleTogglePlay();
         pokeControls();
-      } else if (e.key === "ArrowLeft" && mediaKind !== "none") {
+      } else if (e.key === "ArrowLeft" && hasAnyMedia) {
         e.preventDefault();
         handleSeek(currentTimeRef.current - 5);
         flashSeekBadge("back");
         pokeControls();
-      } else if (e.key === "ArrowRight" && mediaKind !== "none") {
+      } else if (e.key === "ArrowRight" && hasAnyMedia) {
         e.preventDefault();
         handleSeek(currentTimeRef.current + 5);
         flashSeekBadge("forward");
         pokeControls();
-      } else if ((e.key === "m" || e.key === "M") && mediaKind !== "none") {
+      } else if ((e.key === "m" || e.key === "M") && hasAnyMedia) {
         e.preventDefault();
         setIsMuted((m) => !m);
         pokeControls();
@@ -1238,7 +1698,7 @@ export function ChoukaiStudio({
       } else if ((e.key === "r" || e.key === "R") && cuesRef.current.length > 0) {
         e.preventDefault();
         handleJumpToCue(activeCueIdxRef.current);
-      } else if ((e.key === "f" || e.key === "F") && mediaKind === "video") {
+      } else if ((e.key === "f" || e.key === "F") && hasVideoLike) {
         e.preventDefault();
         void handleToggleFullscreen();
       } else if (e.key === "Escape") {
@@ -1253,6 +1713,7 @@ export function ChoukaiStudio({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [
+    ytVideo,
     mediaKind,
     settingsOpen,
     isFullscreen,
@@ -1272,6 +1733,16 @@ export function ChoukaiStudio({
       setIsPlaying(false);
       const kind: "video" | "audio" = isAudioFile(file) ? "audio" : "video";
 
+      // Clear active YouTube player so newly uploaded local video/audio plays immediately
+      if (ytVideo) {
+        setYtVideo(null);
+        try {
+          window.localStorage.removeItem(YT_STORAGE_KEY);
+        } catch {
+          // ignore
+        }
+      }
+
       if (mediaUrlRef.current) {
         try {
           URL.revokeObjectURL(mediaUrlRef.current);
@@ -1283,6 +1754,8 @@ export function ChoukaiStudio({
       mediaUrlRef.current = url;
       mediaBlobRef.current = file;
       pendingResumeTimeRef.current = 0;
+      currentTimeRef.current = 0;
+      lastMediaTickRef.current = 0;
 
       setMediaUrl(url);
       setMediaKind(kind);
@@ -1292,6 +1765,12 @@ export function ChoukaiStudio({
       setCurrentTime(0);
       setDuration(0);
 
+      const cacheKey = await computeChoukaiMediaCacheKey(file, file.name);
+      currentMediaCacheKeyRef.current = cacheKey;
+      setCurrentMediaCacheKey(cacheKey);
+      const cached = await getCachedChoukaiSubtitles(cacheKey);
+
+      let storageFailed = false;
       try {
         await saveChoukaiVideoUpload(file, {
           name: file.name,
@@ -1299,15 +1778,25 @@ export function ChoukaiStudio({
           kind,
           aspect: null,
         });
-        flashNotice(`${kind === "audio" ? "Audio" : "Video"} saved — stays until removed.`);
       } catch {
+        storageFailed = true;
+      }
+
+      if (cached && cached.jpCues.length > 0) {
+        await applyCachedSubtitleRecord(cached);
+        flashNotice(
+          `${kind === "audio" ? "Audio" : "Video"} loaded with saved subtitles (${cached.jpCues.length} lines) — no need to generate again.`
+        );
+      } else if (storageFailed) {
         flashNotice(
           `${kind === "audio" ? "Audio" : "Video"} loaded, but browser storage is full so it may not persist after reload.`,
           "error"
         );
+      } else {
+        flashNotice(`${kind === "audio" ? "Audio" : "Video"} saved — stays until removed.`);
       }
     },
-    [flashNotice]
+    [ytVideo, applyCachedSubtitleRecord, flashNotice]
   );
 
   const loadTranslationText = useCallback(
@@ -1334,6 +1823,26 @@ export function ChoukaiStudio({
         } else {
           flashNotice(`Translation saved (${matchedCount}/${base.length} lines matched).`);
         }
+        const activeCacheKey = ytVideo
+          ? getYouTubeCacheKey(ytVideo.videoId)
+          : currentMediaCacheKeyRef.current;
+        if (activeCacheKey) {
+          await persistSubtitleToCache({
+            cacheKey: activeCacheKey,
+            kind: ytVideo ? "youtube" : "local",
+            label: ytVideo?.title || mediaName || jpSubName || "Video",
+            videoId: ytVideo?.videoId,
+            fileName: !ytVideo ? mediaName || undefined : undefined,
+            fileSize: !ytVideo ? mediaSize || undefined : undefined,
+            jpSubName: jpSubName || "subtitles.srt",
+            jpSrt: buildSrtFromCues(base),
+            jpCues: base,
+            trSubName: fileName,
+            trSrt: rawText,
+            durationSec: duration || undefined,
+            source: ytVideo ? "youtube" : jpSubName?.includes(".auto.") ? "auto-ai" : "upload",
+          });
+        }
       } else {
         flashNotice(`Translation saved (${fileName}) — upload Japanese subtitles to pair.`);
       }
@@ -1344,7 +1853,17 @@ export function ChoukaiStudio({
         flashNotice("Could not save translation to browser storage.", "error");
       }
     },
-    [jpRawCues, computeMergedCues, flashNotice]
+    [
+      jpRawCues,
+      jpSubName,
+      ytVideo,
+      mediaName,
+      mediaSize,
+      duration,
+      computeMergedCues,
+      persistSubtitleToCache,
+      flashNotice,
+    ]
   );
 
   const loadJapaneseSubFile = useCallback(
@@ -1398,6 +1917,32 @@ export function ChoukaiStudio({
           rawText,
           cues: parsed,
         });
+        const activeCacheKey = ytVideo
+          ? getYouTubeCacheKey(ytVideo.videoId)
+          : currentMediaCacheKeyRef.current;
+        if (activeCacheKey) {
+          const embeddedTr =
+            trMatched > 0
+              ? trRawText
+              : embeddedMeaningsCount > 0
+              ? buildTranslationSrtFromCues(parsed)
+              : null;
+          await persistSubtitleToCache({
+            cacheKey: activeCacheKey,
+            kind: ytVideo ? "youtube" : "local",
+            label: ytVideo?.title || mediaName || file.name,
+            videoId: ytVideo?.videoId,
+            fileName: !ytVideo ? mediaName || undefined : undefined,
+            fileSize: !ytVideo ? mediaSize || undefined : undefined,
+            jpSubName: file.name,
+            jpSrt: rawText,
+            jpCues: cleanBase,
+            trSubName: embeddedTr ? trSubName || `${file.name}.tr.srt` : null,
+            trSrt: embeddedTr || null,
+            durationSec: duration || finalCues[finalCues.length - 1]?.end || undefined,
+            source: "upload",
+          });
+        }
         if (trMatched > 0) {
           flashNotice(`Subtitles saved (${parsed.length} lines + ${trMatched} translations).`);
         } else {
@@ -1410,7 +1955,20 @@ export function ChoukaiStudio({
         );
       }
     },
-    [jpRawCues, trRawText, mediaKind, computeMergedCues, loadTranslationText, flashNotice]
+    [
+      jpRawCues,
+      trRawText,
+      trSubName,
+      mediaKind,
+      mediaName,
+      mediaSize,
+      ytVideo,
+      duration,
+      computeMergedCues,
+      loadTranslationText,
+      persistSubtitleToCache,
+      flashNotice,
+    ]
   );
 
   const handleRemoveVideo = useCallback(async () => {
@@ -1427,6 +1985,8 @@ export function ChoukaiStudio({
       mediaUrlRef.current = null;
     }
     mediaBlobRef.current = null;
+    currentMediaCacheKeyRef.current = null;
+    setCurrentMediaCacheKey(null);
     if (autoAbortRef.current) {
       autoAbortRef.current.abort();
       autoAbortRef.current = null;
@@ -1452,7 +2012,7 @@ export function ChoukaiStudio({
     } catch {
       // ignore
     }
-    flashNotice("Video removed.");
+    flashNotice("Video removed (saved subtitles remain available).");
   }, [getActiveMediaEl, offsetMs, playbackRate, showSubtitles, showTranslation, flashNotice]);
 
   const handleRemoveJpSubs = useCallback(async () => {
@@ -1494,25 +2054,45 @@ export function ChoukaiStudio({
     flashNotice("Auto-subtitle generation cancelled.");
   }, [flashNotice]);
 
-  const handleAutoGenerateSubtitles = useCallback(async () => {
-    if (autoJob) return;
-    let blob: Blob | null = mediaBlobRef.current;
-    if (!blob) {
-      const saved = await loadAllChoukaiUploads();
-      blob = saved.video?.blob || null;
-      if (blob) mediaBlobRef.current = blob;
-    }
-    if (!blob) {
-      flashNotice("Upload a video or audio file first.", "error");
-      return;
-    }
-    if (blob.size > 150 * 1024 * 1024) {
-      flashNotice(
-        "File is larger than 150 MB. Please trim or compress it first for auto-subtitles.",
-        "error"
-      );
-      return;
-    }
+  const handleAutoGenerateSubtitles = useCallback(
+    async (forceRegenerate = false) => {
+      if (autoJob) return;
+      let blob: Blob | null = mediaBlobRef.current;
+      let blobName = mediaName;
+      if (!blob) {
+        const saved = await loadAllChoukaiUploads();
+        blob = saved.video?.blob || null;
+        if (!blobName) blobName = saved.video?.name || null;
+        if (blob) mediaBlobRef.current = blob;
+      }
+      if (!blob) {
+        flashNotice("Upload a video or audio file first.", "error");
+        return;
+      }
+      if (blob.size > 150 * 1024 * 1024) {
+        flashNotice(
+          "File is larger than 150 MB. Please trim or compress it first for auto-subtitles.",
+          "error"
+        );
+        return;
+      }
+
+      const cacheKey =
+        currentMediaCacheKeyRef.current ||
+        (await computeChoukaiMediaCacheKey(blob, blobName));
+      currentMediaCacheKeyRef.current = cacheKey;
+      setCurrentMediaCacheKey(cacheKey);
+
+      if (!forceRegenerate) {
+        const cached = await getCachedChoukaiSubtitles(cacheKey);
+        if (cached && cached.jpCues.length > 0) {
+          await applyCachedSubtitleRecord(cached);
+          flashNotice(
+            `Saved subtitles loaded (${cached.jpCues.length} lines) — no need to generate again.`
+          );
+          return;
+        }
+      }
 
     const controller = new AbortController();
     autoAbortRef.current = controller;
@@ -1632,7 +2212,7 @@ export function ChoukaiStudio({
       const reader = resp.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
-      let donePayload: {
+      type AutoSubDonePayload = {
         cues: Array<{
           id?: number;
           start: number;
@@ -1644,7 +2224,47 @@ export function ChoukaiStudio({
         }>;
         trimmed?: boolean;
         processedSec?: number;
-      } | null = null;
+      };
+      let donePayload: AutoSubDonePayload | null = null;
+
+      const processNdjsonLine = (rawLine: string): AutoSubDonePayload | null => {
+        const line = rawLine.trim();
+        if (!line) return null;
+        let ev: {
+          type?: string;
+          progress?: number;
+          message?: string;
+          trimmed?: boolean;
+          processedSec?: number;
+          cues?: AutoSubDonePayload["cues"];
+        };
+        try {
+          ev = JSON.parse(line) as typeof ev;
+        } catch {
+          return null;
+        }
+        if (ev.type === "status") {
+          setAutoJob({
+            mode: "subtitles",
+            progress:
+              typeof ev.progress === "number"
+                ? Math.max(5, Math.min(99, ev.progress))
+                : 50,
+            message: ev.message || "Generating subtitles & translations...",
+          });
+        } else if (ev.type === "error") {
+          throw new Error(
+            ev.message || "Could not generate subtitles for this file."
+          );
+        } else if (ev.type === "done" && Array.isArray(ev.cues)) {
+          return {
+            cues: ev.cues,
+            trimmed: ev.trimmed,
+            processedSec: ev.processedSec,
+          };
+        }
+        return null;
+      };
 
       while (true) {
         const { done, value } = await reader.read();
@@ -1653,50 +2273,13 @@ export function ChoukaiStudio({
         const lines = buffer.split("\n");
         buffer = lines.pop() ?? "";
         for (const rawLine of lines) {
-          const line = rawLine.trim();
-          if (!line) continue;
-          let ev: {
-            type?: string;
-            progress?: number;
-            message?: string;
-            trimmed?: boolean;
-            processedSec?: number;
-            cues?: Array<{
-              id?: number;
-              start: number;
-              end: number;
-              text: string;
-              translation?: string;
-              translationUr?: string;
-              translationSd?: string;
-            }>;
-          };
-          try {
-            ev = JSON.parse(line) as typeof ev;
-          } catch {
-            continue;
-          }
-          if (ev.type === "status") {
-            setAutoJob({
-              mode: "subtitles",
-              progress:
-                typeof ev.progress === "number"
-                  ? Math.max(5, Math.min(99, ev.progress))
-                  : 50,
-              message: ev.message || "Generating subtitles & translations...",
-            });
-          } else if (ev.type === "error") {
-            throw new Error(
-              ev.message || "Could not generate subtitles for this file."
-            );
-          } else if (ev.type === "done" && Array.isArray(ev.cues)) {
-            donePayload = {
-              cues: ev.cues,
-              trimmed: ev.trimmed,
-              processedSec: ev.processedSec,
-            };
-          }
+          const parsedDone = processNdjsonLine(rawLine);
+          if (parsedDone) donePayload = parsedDone;
         }
+      }
+      if (buffer.trim()) {
+        const parsedDone = processNdjsonLine(buffer);
+        if (parsedDone) donePayload = parsedDone;
       }
 
       if (!donePayload || !donePayload.cues.length) {
@@ -1742,30 +2325,53 @@ export function ChoukaiStudio({
       activeCueIdxRef.current = Math.max(0, syncIdx);
       setActiveCueIdx(Math.max(0, syncIdx));
 
+      const jpOnly = stripTranslationsFromCues(generatedCues);
       try {
         await saveChoukaiJpSubsUpload({
           name: jpName,
           rawText: jpSrt,
-          cues: stripTranslationsFromCues(generatedCues),
+          cues: jpOnly,
         });
         if (trSrt) {
           await saveChoukaiTrSubsUpload({
             name: trName,
             rawText: trSrt,
           });
+        } else {
+          await removeChoukaiTrSubsUpload();
         }
       } catch {
         // Non-fatal persistence failure
       }
 
+      await persistSubtitleToCache({
+        cacheKey,
+        kind: "local",
+        label: blobName || mediaName || baseLabel,
+        fileName: blobName || mediaName || undefined,
+        fileSize: blob.size,
+        jpSubName: jpName,
+        jpSrt,
+        jpCues: jpOnly,
+        trSubName: trSrt ? trName : null,
+        trSrt: trSrt || null,
+        durationSec: donePayload.processedSec || duration || undefined,
+        trimmed: donePayload.trimmed,
+        source: "auto-ai",
+      });
+
       const translatedCount = generatedCues.filter((c) =>
         Boolean(c.translation || c.translationUr || c.translationSd)
       ).length;
+      const processedMins = Math.max(
+        1,
+        Math.round((donePayload.processedSec || 1800) / 60)
+      );
       const trimNote = donePayload.trimmed
-        ? " (first 16 min processed)"
+        ? ` (first ${processedMins} min processed)`
         : "";
       flashNotice(
-        `Auto subtitles ready: ${generatedCues.length} lines + ${translatedCount} translations saved${trimNote}.`
+        `Auto subtitles ready: ${generatedCues.length} lines + ${translatedCount} translations saved permanently${trimNote}.`
       );
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
@@ -1789,7 +2395,14 @@ export function ChoukaiStudio({
       }
       setAutoJob(null);
     }
-  }, [autoJob, mediaName, flashNotice]);
+  }, [
+    autoJob,
+    mediaName,
+    duration,
+    applyCachedSubtitleRecord,
+    persistSubtitleToCache,
+    flashNotice,
+  ]);
 
   const handleAutoTranslateCurrentSubs = useCallback(async () => {
     if (autoJob) return;
@@ -1871,11 +2484,32 @@ export function ChoukaiStudio({
         // Ignore persistence errors
       }
 
+      const activeCacheKey = ytVideo
+        ? getYouTubeCacheKey(ytVideo.videoId)
+        : currentMediaCacheKeyRef.current;
+      if (activeCacheKey && trSrt) {
+        await persistSubtitleToCache({
+          cacheKey: activeCacheKey,
+          kind: ytVideo ? "youtube" : "local",
+          label: ytVideo?.title || mediaName || jpSubName || "Video",
+          videoId: ytVideo?.videoId,
+          fileName: !ytVideo ? mediaName || undefined : undefined,
+          fileSize: !ytVideo ? mediaSize || undefined : undefined,
+          jpSubName: jpSubName || `${baseLabel}.ja.srt`,
+          jpSrt: buildSrtFromCues(baseCues),
+          jpCues: baseCues,
+          trSubName: trName,
+          trSrt,
+          durationSec: duration || undefined,
+          source: ytVideo ? "youtube" : jpSubName?.includes(".auto.") ? "auto-ai" : "upload",
+        });
+      }
+
       const translatedCount = merged.filter((c) =>
         Boolean(c.translation || c.translationUr || c.translationSd)
       ).length;
       flashNotice(
-        `Translated ${translatedCount}/${merged.length} lines & saved.`
+        `Translated ${translatedCount}/${merged.length} lines & saved permanently.`
       );
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
@@ -1891,7 +2525,18 @@ export function ChoukaiStudio({
       }
       setAutoJob(null);
     }
-  }, [autoJob, jpRawCues, cues, jpSubName, mediaName, flashNotice]);
+  }, [
+    autoJob,
+    jpRawCues,
+    cues,
+    jpSubName,
+    mediaName,
+    mediaSize,
+    ytVideo,
+    duration,
+    persistSubtitleToCache,
+    flashNotice,
+  ]);
 
   const handleVideoInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -1952,8 +2597,19 @@ export function ChoukaiStudio({
       el.duration > 0 &&
       pendingResumeTimeRef.current < el.duration - 0.5
     ) {
-      el.currentTime = pendingResumeTimeRef.current;
-      setCurrentTime(pendingResumeTimeRef.current);
+      const resumeAt = pendingResumeTimeRef.current;
+      el.currentTime = resumeAt;
+      currentTimeRef.current = resumeAt;
+      lastMediaTickRef.current = resumeAt;
+      setCurrentTime(resumeAt);
+      const list = cuesRef.current;
+      if (list.length > 0) {
+        const idx = findCueIndexForTime(list, resumeAt - offsetMsRef.current / 1000);
+        if (idx >= 0) {
+          activeCueIdxRef.current = idx;
+          setActiveCueIdx(idx);
+        }
+      }
     }
     pendingResumeTimeRef.current = null;
   }, [getActiveMediaEl, volume, isMuted, playbackRate]);
@@ -1978,7 +2634,15 @@ export function ChoukaiStudio({
     []
   );
 
-  const activeCue = cues[activeCueIdx] || null;
+  const safeActiveCueIdx =
+    cues.length > 0 ? Math.max(0, Math.min(cues.length - 1, activeCueIdx)) : -1;
+  const activeCue = safeActiveCueIdx >= 0 ? cues[safeActiveCueIdx] : null;
+  const subClockSec = currentTime - offsetMs / 1000;
+  const isActiveCueVisibleOnScreen = Boolean(
+    activeCue &&
+      subClockSec >= activeCue.start - 0.3 &&
+      subClockSec <= activeCue.end + 0.6
+  );
   const activeTokens = useMemo(() => {
     if (!activeCue) return [];
     try {
@@ -1998,6 +2662,166 @@ export function ChoukaiStudio({
   const visibleCues = useMemo(
     () => cues.slice(0, visibleLimit),
     [cues, visibleLimit]
+  );
+
+  const currentMediaCachedRecord = useMemo(() => {
+    if (!currentMediaCacheKey) return null;
+    return (
+      savedSubLibrary.find((r) => r.cacheKey === currentMediaCacheKey) || null
+    );
+  }, [currentMediaCacheKey, savedSubLibrary]);
+
+  const handleLoadSavedSubRecord = useCallback(
+    async (record: CachedChoukaiSubtitleRecord) => {
+      await applyCachedSubtitleRecord(record);
+      if (record.kind === "youtube" && record.videoId) {
+        const localEl = getActiveMediaEl();
+        if (localEl && !localEl.paused) localEl.pause();
+        setIsPlaying(false);
+        const saved: SavedYouTubeVideo = {
+          videoId: record.videoId,
+          title: record.label,
+          url: `https://www.youtube.com/watch?v=${record.videoId}`,
+        };
+        setYtVideo(saved);
+        try {
+          window.localStorage.setItem(YT_STORAGE_KEY, JSON.stringify(saved));
+        } catch {
+          // ignore
+        }
+      } else if (
+        record.kind === "local" &&
+        currentMediaCacheKeyRef.current === record.cacheKey &&
+        ytVideo
+      ) {
+        setYtVideo(null);
+        try {
+          window.localStorage.removeItem(YT_STORAGE_KEY);
+        } catch {
+          // ignore
+        }
+      }
+      flashNotice(
+        `Loaded saved subtitles: ${record.label} (${record.jpCues.length} lines).`
+      );
+    },
+    [ytVideo, getActiveMediaEl, applyCachedSubtitleRecord, flashNotice]
+  );
+
+  const handleDeleteSavedSubRecord = useCallback(
+    async (record: CachedChoukaiSubtitleRecord) => {
+      try {
+        await deleteCachedChoukaiSubtitles(record.cacheKey);
+        if (renamingCacheKey === record.cacheKey) {
+          setRenamingCacheKey(null);
+          setRenameDraft("");
+        }
+        await refreshSavedSubLibrary();
+        flashNotice(`Deleted saved subtitles for ${record.label}.`);
+      } catch {
+        flashNotice("Could not delete saved subtitles.", "error");
+      }
+    },
+    [renamingCacheKey, refreshSavedSubLibrary, flashNotice]
+  );
+
+  const handleStartRenameSavedSub = useCallback(
+    (record: CachedChoukaiSubtitleRecord) => {
+      setRenamingCacheKey(record.cacheKey);
+      setRenameDraft(record.label);
+    },
+    []
+  );
+
+  const handleCancelRenameSavedSub = useCallback(() => {
+    setRenamingCacheKey(null);
+    setRenameDraft("");
+  }, []);
+
+  const handleConfirmRenameSavedSub = useCallback(
+    async (record: CachedChoukaiSubtitleRecord) => {
+      const cleaned = renameDraft.trim().slice(0, 140);
+      if (!cleaned) {
+        flashNotice("Please enter a name for the saved subtitles.", "error");
+        return;
+      }
+      try {
+        const updated = await renameCachedChoukaiSubtitles(record.cacheKey, cleaned);
+        if (!updated) {
+          flashNotice("Could not rename saved subtitles.", "error");
+          return;
+        }
+        await refreshSavedSubLibrary();
+        if (record.kind === "youtube" && record.videoId && ytVideo?.videoId === record.videoId) {
+          const nextYt: SavedYouTubeVideo = {
+            ...ytVideo,
+            title: cleaned,
+          };
+          setYtVideo(nextYt);
+          try {
+            window.localStorage.setItem(YT_STORAGE_KEY, JSON.stringify(nextYt));
+          } catch {
+            // ignore
+          }
+        }
+        setRenamingCacheKey(null);
+        setRenameDraft("");
+        flashNotice(`Renamed to "${cleaned}".`);
+      } catch {
+        flashNotice("Could not rename saved subtitles.", "error");
+      }
+    },
+    [renameDraft, refreshSavedSubLibrary, ytVideo, flashNotice]
+  );
+
+  const handleDownloadSavedSubRecord = useCallback(
+    (record: CachedChoukaiSubtitleRecord) => {
+      try {
+        const { cues: merged } = computeMergedCues(record.jpCues, record.trSrt || null);
+        const hasTranslations = merged.some((c) =>
+          Boolean(c.translation || c.translationUr || c.translationSd)
+        );
+        const srtContent = hasTranslations
+          ? merged
+              .map((cue, idx) => {
+                const start = formatSrtTimestamp(cue.start);
+                const end = formatSrtTimestamp(Math.max(cue.start + 0.4, cue.end));
+                const lines = [cue.text];
+                if (cue.translation?.trim()) lines.push(cue.translation.trim());
+                if (cue.translationUr?.trim()) lines.push(cue.translationUr.trim());
+                if (cue.translationSd?.trim()) lines.push(cue.translationSd.trim());
+                return `${idx + 1}\n${start} --> ${end}\n${lines.join("\n")}`;
+              })
+              .join("\n\n")
+          : record.jpSrt || buildSrtFromCues(record.jpCues);
+
+        const safeBase =
+          record.label
+            .replace(/[\\/:*?"<>|]+/g, "_")
+            .replace(/\s+/g, " ")
+            .trim()
+            .slice(0, 80) || "subtitles";
+        const fileName = safeBase.toLowerCase().endsWith(".srt")
+          ? safeBase
+          : `${safeBase}.srt`;
+
+        const blob = new Blob(["\uFEFF", srtContent], {
+          type: "application/x-subrip;charset=utf-8",
+        });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = fileName;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        flashNotice(`Downloaded ${fileName}`);
+      } catch {
+        flashNotice("Could not download subtitle file.", "error");
+      }
+    },
+    [computeMergedCues, flashNotice]
   );
 
   const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
@@ -2049,12 +2873,12 @@ export function ChoukaiStudio({
         }}
         onDragLeave={() => setDragOver(false)}
         onDrop={handleDrop}
-        className={`relative overflow-hidden ${
+        className={`overflow-hidden ${
           isFullscreen
-            ? "fixed inset-0 z-[95] flex h-[100dvh] w-screen flex-col rounded-none border-0"
+            ? "fixed inset-0 z-[100] flex h-[100dvh] w-full flex-col rounded-none border-0"
             : ytVideo || (mediaKind === "video" && mediaUrl)
-            ? "-mx-5 rounded-none border-x-0 border-b sm:mx-0 sm:rounded-2xl sm:border"
-            : "mt-3 rounded-2xl border sm:mt-0"
+            ? "relative -mx-5 rounded-none border-x-0 border-b sm:mx-0 sm:rounded-2xl sm:border"
+            : "relative mt-3 rounded-2xl border sm:mt-0"
         } ${dragOver ? "ring-2 ring-[var(--lj-accent)]" : ""}`}
         style={{
           borderColor: isFullscreen ? undefined : "var(--lj-border)",
@@ -2068,15 +2892,190 @@ export function ChoukaiStudio({
         }}
       >
         {ytVideo ? (
-          <div className="relative flex w-full shrink-0 flex-col bg-black">
+          <div
+            className={`relative flex w-full flex-col ${
+              isFullscreen ? "min-h-0 flex-1" : "shrink-0"
+            }`}
+            style={{
+              background: cues.length > 0 && !isFullscreen ? "var(--lj-bg)" : "#000000",
+            }}
+          >
             <div
               ref={ytContainerRef}
-              className="w-full bg-black"
-              style={{
-                aspectRatio: "16 / 9",
-                maxHeight: hasFsSubPanel ? "62dvh" : "72vh",
-              }}
+              className={`w-full bg-black ${
+                isFullscreen && !hasFsSubPanel ? "min-h-0 flex-1" : "shrink-0"
+              }`}
+              style={
+                isFullscreen && !hasFsSubPanel
+                  ? undefined
+                  : {
+                      aspectRatio: "16 / 9",
+                      maxHeight: hasFsSubPanel ? "62dvh" : "72vh",
+                    }
+              }
             />
+
+            {/* Synced live subtitle bar directly below YouTube (keeps YouTube native controls completely unobstructed) */}
+            {cues.length > 0 && (
+              <div
+                className={`flex flex-col gap-2 border-t px-4 py-3 text-center sm:px-6 ${
+                  isFullscreen ? "min-h-0 flex-1 justify-center overflow-y-auto" : ""
+                }`}
+                style={{
+                  borderColor: "var(--lj-border)",
+                  background: "var(--lj-bg)",
+                  color: "var(--lj-text)",
+                }}
+              >
+                {activeCue &&
+                  isActiveCueVisibleOnScreen &&
+                  (showSubtitles ||
+                    (showTranslation &&
+                      Boolean(activeTr?.en || activeTr?.ur || activeTr?.sd))) && (
+                    <div className="space-y-1">
+                      {showSubtitles && (
+                        <div className="flex flex-wrap items-baseline justify-center gap-x-0.5 font-[var(--font-jp)] text-base font-medium leading-[1.75] sm:text-lg">
+                          {activeTokens.length > 0
+                            ? activeTokens.map((tok, idx) =>
+                                tok.isPunctuation ? (
+                                  <span key={idx} className="mx-0.5">
+                                    {tok.surface}
+                                  </span>
+                                ) : (
+                                  <button
+                                    key={idx}
+                                    type="button"
+                                    onClick={(e) =>
+                                      handleWordTap(
+                                        tok,
+                                        e.currentTarget,
+                                        safeActiveCueIdx
+                                      )
+                                    }
+                                    className="cursor-pointer rounded px-0.5 hover:bg-black/10 dark:hover:bg-white/10"
+                                  >
+                                    {showFurigana &&
+                                    tok.reading &&
+                                    tok.reading !== tok.surface ? (
+                                      <ruby>
+                                        {tok.surface}
+                                        <rp>(</rp>
+                                        <rt
+                                          className="text-[10px]"
+                                          style={{ color: "var(--lj-accent)" }}
+                                        >
+                                          {tok.reading}
+                                        </rt>
+                                        <rp>)</rp>
+                                      </ruby>
+                                    ) : (
+                                      tok.surface
+                                    )}
+                                  </button>
+                                )
+                              )
+                            : activeCue.text}
+                        </div>
+                      )}
+                      {showTranslation &&
+                        activeTr &&
+                        (activeTr.en || activeTr.ur || activeTr.sd) && (
+                          <div className="space-y-0.5 text-xs sm:text-sm">
+                            {activeTr.en && (
+                              <div style={{ color: "var(--lj-text)" }}>
+                                {activeTr.en}
+                              </div>
+                            )}
+                            {activeTr.ur && (
+                              <div
+                                dir="rtl"
+                                lang="ur"
+                                className="font-[var(--font-ur)]"
+                                style={{ color: "var(--lj-muted)" }}
+                              >
+                                {activeTr.ur}
+                              </div>
+                            )}
+                            {activeTr.sd && (
+                              <div
+                                dir="rtl"
+                                lang="sd"
+                                className="font-[var(--font-ur)]"
+                                style={{ color: "var(--lj-muted)" }}
+                              >
+                                {activeTr.sd}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                    </div>
+                  )}
+
+                <div className="flex flex-wrap items-center justify-center gap-1.5 text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => setOffsetMs((v) => Math.max(-60000, v - 250))}
+                    className="lj-tab-btn px-2 py-1"
+                    title="Subtitles earlier 0.25s"
+                  >
+                    −0.25s
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOffsetMs(0)}
+                    className="lj-tab-btn px-2 py-1 font-[var(--font-mono)] tabular-nums"
+                    title="Reset sync offset"
+                  >
+                    Sync{" "}
+                    {offsetMs === 0
+                      ? "0s"
+                      : `${offsetMs > 0 ? "+" : ""}${(offsetMs / 1000).toFixed(2)}s`}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOffsetMs((v) => Math.min(60000, v + 250))}
+                    className="lj-tab-btn px-2 py-1"
+                    title="Subtitles later 0.25s"
+                  >
+                    +0.25s
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLoopLine((v) => !v)}
+                    className={`lj-tab-btn px-2 py-1 ${
+                      loopLine ? "lj-tab-btn--active" : ""
+                    }`}
+                  >
+                    <Repeat className="h-3 w-3" />
+                    <span>{loopLine ? "Loop ON" : "Loop"}</span>
+                  </button>
+                  {activeCue && (
+                    <button
+                      type="button"
+                      onClick={() => speakJapanese(activeCue.text, playbackRate)}
+                      className="lj-tab-btn p-1.5"
+                      title="Speak current line"
+                      aria-label="Speak current line"
+                    >
+                      <SpeakerGlyph className="h-3 w-3" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => void handleToggleFullscreen()}
+                    className="lj-tab-btn p-1.5"
+                    title={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+                    aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+                  >
+                    {isFullscreen ? (
+                      <Minimize2 className="h-3 w-3" />
+                    ) : (
+                      <Maximize2 className="h-3 w-3" />
+                    )}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         ) : mediaKind === "video" && mediaUrl ? (
           <>
@@ -2111,19 +3110,49 @@ export function ChoukaiStudio({
                 setIsPlaying(true);
                 pokeControls();
               }}
-              onPause={() => {
+              onPause={(e) => {
                 setIsPlaying(false);
                 setControlsVisible(true);
+                currentTimeRef.current = e.currentTarget.currentTime;
+                setCurrentTime(e.currentTarget.currentTime);
               }}
               onEnded={() => {
                 setIsPlaying(false);
                 setControlsVisible(true);
+                currentTimeRef.current = 0;
+                if (hydratedRef.current) {
+                  void saveChoukaiPlayerPrefs({
+                    offsetMs: offsetMsRef.current,
+                    playbackRate,
+                    showSubtitles,
+                    showTranslation,
+                    lastTime: 0,
+                  });
+                }
               }}
-              onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+              onError={() => {
+                setIsPlaying(false);
+                setControlsVisible(true);
+                flashNotice(
+                  "This video format could not be played in your browser. Try MP4 (H.264) or WebM.",
+                  "error"
+                );
+              }}
+              onVolumeChange={(e) => {
+                const el = e.currentTarget;
+                setIsMuted(el.muted);
+                if (!el.muted && el.volume > 0) setVolume(el.volume);
+              }}
+              onTimeUpdate={(e) => {
+                if (!isPlaying) {
+                  currentTimeRef.current = e.currentTarget.currentTime;
+                  setCurrentTime(e.currentTarget.currentTime);
+                }
+              }}
               className="h-full w-full object-contain"
             />
 
-            {/* Click / Double-Click Surface (Play/Pause & ±5s seek like YouTube) */}
+            {/* Click / Double-Tap Surface (desktop + mobile: Play/Pause, ±5s seek, center double-tap fullscreen) */}
             <div
               role="presentation"
               onClick={(e) => {
@@ -2132,23 +3161,34 @@ export function ChoukaiStudio({
                   return;
                 }
                 const rect = e.currentTarget.getBoundingClientRect();
-                const isLeft = e.clientX - rect.left < rect.width * 0.4;
-                const isRight = e.clientX - rect.left > rect.width * 0.6;
-                if (e.detail === 2 && (isLeft || isRight)) {
+                const ratioX = (e.clientX - rect.left) / Math.max(1, rect.width);
+                const zone: "left" | "center" | "right" =
+                  ratioX < 0.35 ? "left" : ratioX > 0.65 ? "right" : "center";
+                const now = Date.now();
+                const prev = ytLastTapRef.current;
+                const isDoubleTap =
+                  Boolean(prev) && now - (prev?.time || 0) < 280 && prev?.zone === zone;
+
+                if (isDoubleTap) {
+                  ytLastTapRef.current = null;
                   if (singleClickTimerRef.current !== null) {
                     window.clearTimeout(singleClickTimerRef.current);
                     singleClickTimerRef.current = null;
                   }
-                  if (isLeft) {
+                  if (zone === "left") {
                     handleSeek(currentTimeRef.current - 5);
                     flashSeekBadge("back");
-                  } else {
+                  } else if (zone === "right") {
                     handleSeek(currentTimeRef.current + 5);
                     flashSeekBadge("forward");
+                  } else {
+                    void handleToggleFullscreen();
                   }
                   pokeControls();
                   return;
                 }
+
+                ytLastTapRef.current = { time: now, zone };
                 if (singleClickTimerRef.current !== null) {
                   window.clearTimeout(singleClickTimerRef.current);
                 }
@@ -2158,7 +3198,7 @@ export function ChoukaiStudio({
                   handleTogglePlay();
                   flashSeekBadge(wasPaused ? "play" : "pause");
                   pokeControls();
-                }, 190);
+                }, 220);
               }}
               className={`absolute inset-0 z-[2] ${
                 controlsVisible || !isPlaying ? "cursor-pointer" : "cursor-none"
@@ -2197,6 +3237,7 @@ export function ChoukaiStudio({
             {/* In-Video Live Subtitles & Translation Overlay (normal mode only; fullscreen uses dedicated panel below) */}
             {!isFullscreen &&
               activeCue &&
+              isActiveCueVisibleOnScreen &&
               (showSubtitles ||
                 (showTranslation &&
                   Boolean(activeTr?.en || activeTr?.ur || activeTr?.sd))) && (
@@ -2420,50 +3461,47 @@ export function ChoukaiStudio({
                 aria-valuemin={0}
                 aria-valuemax={Math.round(duration || 0)}
                 aria-valuenow={Math.round(currentTime)}
+                onKeyDown={(e) => {
+                  if (!duration) return;
+                  if (e.key === "ArrowLeft") {
+                    e.preventDefault();
+                    handleSeek(currentTimeRef.current - 5);
+                  } else if (e.key === "ArrowRight") {
+                    e.preventDefault();
+                    handleSeek(currentTimeRef.current + 5);
+                  }
+                }}
                 onMouseMove={(e) => {
                   if (!duration) return;
                   const rect = e.currentTarget.getBoundingClientRect();
+                  if (rect.width <= 0) return;
                   const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
                   setHoverSeek({ pct: pct * 100, time: pct * duration });
-                  if (isDraggingSeek) {
-                    handleSeek(pct * duration);
-                  }
                 }}
                 onMouseLeave={() => {
-                  setHoverSeek(null);
-                  setIsDraggingSeek(false);
+                  if (!isDraggingSeek) setHoverSeek(null);
                 }}
                 onMouseDown={(e) => {
-                  if (!duration) return;
+                  if (!duration || e.button !== 0) return;
+                  e.preventDefault();
                   setIsDraggingSeek(true);
                   const rect = e.currentTarget.getBoundingClientRect();
+                  if (rect.width <= 0) return;
                   const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-                  handleSeek(pct * duration);
-                }}
-                onMouseUp={() => setIsDraggingSeek(false)}
-                onClick={(e) => {
-                  if (!duration) return;
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                  setHoverSeek({ pct: pct * 100, time: pct * duration });
                   handleSeek(pct * duration);
                 }}
                 onTouchStart={(e) => {
-                  if (!duration) return;
+                  if (!duration || !e.touches[0]) return;
                   setIsDraggingSeek(true);
                   const touch = e.touches[0];
                   const rect = e.currentTarget.getBoundingClientRect();
+                  if (rect.width <= 0) return;
                   const pct = Math.max(0, Math.min(1, (touch.clientX - rect.left) / rect.width));
+                  setHoverSeek({ pct: pct * 100, time: pct * duration });
                   handleSeek(pct * duration);
                 }}
-                onTouchMove={(e) => {
-                  if (!duration) return;
-                  const touch = e.touches[0];
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  const pct = Math.max(0, Math.min(1, (touch.clientX - rect.left) / rect.width));
-                  handleSeek(pct * duration);
-                }}
-                onTouchEnd={() => setIsDraggingSeek(false)}
-                className="group relative mb-1.5 flex h-4 cursor-pointer items-center touch-none"
+                className="group relative mb-1.5 flex h-5 cursor-pointer items-center touch-none outline-none"
               >
                 {hoverSeek && (
                   <div
@@ -2645,7 +3683,10 @@ export function ChoukaiStudio({
           {/* Dedicated Classic Fullscreen Subtitle Interface filling all space below the video (follows app light/dark theme) */}
           {hasFsSubPanel && (
               <div
-                onClick={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (settingsOpen) setSettingsOpen(false);
+                }}
                 className="flex min-h-0 flex-1 flex-col overflow-hidden border-t px-4 py-3 sm:px-6 sm:py-4"
                 style={{
                   borderColor: "var(--lj-border)",
@@ -2660,9 +3701,11 @@ export function ChoukaiStudio({
                         className="font-semibold"
                         style={{ color: "var(--lj-accent)" }}
                       >
-                        {activeCue ? `${activeCueIdx + 1} / ${cues.length}` : "Subtitles"}
+                        {isActiveCueVisibleOnScreen && activeCue
+                          ? `${activeCueIdx + 1} / ${cues.length}`
+                          : "Subtitles"}
                       </span>
-                      {activeCue && (
+                      {isActiveCueVisibleOnScreen && activeCue && (
                         <span
                           className="font-[var(--font-mono)] tabular-nums"
                           style={{ color: "var(--lj-muted)" }}
@@ -2673,7 +3716,7 @@ export function ChoukaiStudio({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5">
-                      {activeCue && (
+                      {isActiveCueVisibleOnScreen && activeCue && (
                         <button
                           type="button"
                           onClick={() => speakJapanese(activeCue.text, playbackRate)}
@@ -2709,7 +3752,7 @@ export function ChoukaiStudio({
                     </div>
                   </div>
 
-                  {activeCue && (
+                  {isActiveCueVisibleOnScreen && activeCue ? (
                     <div
                       className="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-xl border px-4 py-4 text-center"
                       style={{
@@ -2811,6 +3854,18 @@ export function ChoukaiStudio({
                         )}
                       </div>
                     </div>
+                  ) : (
+                    <div
+                      className="flex min-h-0 flex-1 items-center justify-center rounded-xl border px-4 py-4 text-center text-sm"
+                      style={{
+                        borderColor: "var(--lj-border)",
+                        background: "var(--neu-surface-grad)",
+                        boxShadow: "var(--neu-raised-sm)",
+                        color: "var(--lj-muted)",
+                      }}
+                    >
+                      —
+                    </div>
                   )}
                 </div>
               </div>
@@ -2823,9 +3878,42 @@ export function ChoukaiStudio({
               src={mediaUrl}
               onLoadedMetadata={handleLoadedMetadata}
               onPlay={() => setIsPlaying(true)}
-              onPause={() => setIsPlaying(false)}
-              onEnded={() => setIsPlaying(false)}
-              onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+              onPause={(e) => {
+                setIsPlaying(false);
+                currentTimeRef.current = e.currentTarget.currentTime;
+                setCurrentTime(e.currentTarget.currentTime);
+              }}
+              onEnded={() => {
+                setIsPlaying(false);
+                currentTimeRef.current = 0;
+                if (hydratedRef.current) {
+                  void saveChoukaiPlayerPrefs({
+                    offsetMs: offsetMsRef.current,
+                    playbackRate,
+                    showSubtitles,
+                    showTranslation,
+                    lastTime: 0,
+                  });
+                }
+              }}
+              onError={() => {
+                setIsPlaying(false);
+                flashNotice(
+                  "This audio file could not be played in your browser. Try MP3, M4A, WAV, or OGG.",
+                  "error"
+                );
+              }}
+              onVolumeChange={(e) => {
+                const el = e.currentTarget;
+                setIsMuted(el.muted);
+                if (!el.muted && el.volume > 0) setVolume(el.volume);
+              }}
+              onTimeUpdate={(e) => {
+                if (!isPlaying) {
+                  currentTimeRef.current = e.currentTarget.currentTime;
+                  setCurrentTime(e.currentTarget.currentTime);
+                }
+              }}
             />
             <div className="flex flex-col items-center gap-2 text-center">
               <Film className="h-8 w-8" style={{ color: "var(--lj-accent)" }} />
@@ -2837,7 +3925,10 @@ export function ChoukaiStudio({
               </div>
             </div>
 
-            {activeCue && (showSubtitles || (showTranslation && Boolean(activeTr?.en || activeTr?.ur || activeTr?.sd))) && (
+            {activeCue &&
+              isActiveCueVisibleOnScreen &&
+              (showSubtitles ||
+                (showTranslation && Boolean(activeTr?.en || activeTr?.ur || activeTr?.sd))) && (
               <div
                 className="mx-auto max-w-2xl rounded-xl border px-4 py-3 text-center"
                 style={{
@@ -2861,7 +3952,7 @@ export function ChoukaiStudio({
                               key={idx}
                               type="button"
                               onClick={(e) =>
-                                handleWordTap(tok, e.currentTarget, activeCueIdx)
+                                handleWordTap(tok, e.currentTarget, safeActiveCueIdx)
                               }
                               className="cursor-pointer rounded px-0.5 hover:bg-black/10 dark:hover:bg-white/10"
                               style={{ color: "var(--lj-text)" }}
@@ -2912,7 +4003,7 @@ export function ChoukaiStudio({
               </div>
             )}
 
-            <div className="mx-auto max-w-xl space-y-2">
+            <div className="mx-auto max-w-xl space-y-2.5">
               <input
                 type="range"
                 min={0}
@@ -2933,11 +4024,70 @@ export function ChoukaiStudio({
                   >
                     {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSeek(currentTimeRef.current - 5)}
+                    className="lj-tab-btn p-1.5"
+                    aria-label="Back 5 seconds"
+                    title="Back 5s"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSeek(currentTimeRef.current + 5)}
+                    className="lj-tab-btn p-1.5"
+                    aria-label="Forward 5 seconds"
+                    title="Forward 5s"
+                  >
+                    <RotateCw className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsMuted((m) => !m)}
+                    className="lj-tab-btn p-1.5"
+                    aria-label={isMuted ? "Unmute" : "Mute"}
+                    title={isMuted ? "Unmute (M)" : "Mute (M)"}
+                  >
+                    {isMuted || volume === 0 ? (
+                      <VolumeX className="h-3.5 w-3.5" />
+                    ) : (
+                      <Volume2 className="h-3.5 w-3.5" />
+                    )}
+                  </button>
                   <span className="font-[var(--font-mono)] tabular-nums" style={{ color: "var(--lj-muted)" }}>
                     {formatClock(currentTime)} / {formatClock(duration)}
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <select
+                    value={playbackRate}
+                    onChange={(e) => setPlaybackRate(Number(e.target.value))}
+                    aria-label="Playback speed"
+                    className="cursor-pointer rounded-lg border px-2 py-1 font-[var(--font-mono)] text-xs outline-none"
+                    style={{
+                      borderColor: "var(--lj-border)",
+                      background: "var(--lj-inset)",
+                      color: "var(--lj-text)",
+                    }}
+                  >
+                    {SPEED_OPTIONS.map((rate) => (
+                      <option key={rate} value={rate}>
+                        {rate}×
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => setLoopLine((v) => !v)}
+                    className={`lj-tab-btn px-2 py-1 text-xs ${
+                      loopLine ? "lj-tab-btn--active" : ""
+                    }`}
+                    title="Loop current subtitle line"
+                  >
+                    <Repeat className="h-3.5 w-3.5" />
+                    <span>{loopLine ? "Loop ON" : "Loop"}</span>
+                  </button>
                   {cues.length > 0 && (
                     <button
                       type="button"
@@ -2964,6 +4114,34 @@ export function ChoukaiStudio({
                   )}
                 </div>
               </div>
+              {cues.length > 0 && (
+                <div className="flex items-center justify-center gap-1.5 text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => setOffsetMs((v) => Math.max(-60000, v - 250))}
+                    className="lj-tab-btn px-2 py-1"
+                  >
+                    −0.25s
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOffsetMs(0)}
+                    className="lj-tab-btn px-2 py-1 font-[var(--font-mono)] tabular-nums"
+                  >
+                    Sync{" "}
+                    {offsetMs === 0
+                      ? "0s"
+                      : `${offsetMs > 0 ? "+" : ""}${(offsetMs / 1000).toFixed(2)}s`}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOffsetMs((v) => Math.min(60000, v + 250))}
+                    className="lj-tab-btn px-2 py-1"
+                  >
+                    +0.25s
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         ) : (
@@ -3081,23 +4259,49 @@ export function ChoukaiStudio({
           </button>
 
           {mediaUrl && (
-            <button
-              type="button"
-              disabled={Boolean(autoJob)}
-              onClick={() => void handleAutoGenerateSubtitles()}
-              className="lj-cta-btn px-3.5 py-2 text-xs whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {autoJob?.mode === "subtitles" ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Sparkles className="h-3.5 w-3.5" />
+            <>
+              <button
+                type="button"
+                disabled={Boolean(autoJob)}
+                onClick={() => void handleAutoGenerateSubtitles(false)}
+                className={`${
+                  currentMediaCachedRecord ? "lj-tab-btn" : "lj-cta-btn"
+                } px-3.5 py-2 text-xs whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60`}
+                title={
+                  currentMediaCachedRecord
+                    ? "Saved subtitles found — loads instantly without regenerating"
+                    : "Generate Japanese subtitles and translations"
+                }
+              >
+                {autoJob?.mode === "subtitles" ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : currentMediaCachedRecord ? (
+                  <BookmarkCheck className="h-3.5 w-3.5" />
+                ) : (
+                  <Sparkles className="h-3.5 w-3.5" />
+                )}
+                <span>
+                  {autoJob?.mode === "subtitles"
+                    ? "Generating..."
+                    : currentMediaCachedRecord
+                    ? "Load Saved Subtitles"
+                    : "Auto Subtitles + Translation"}
+                </span>
+              </button>
+
+              {currentMediaCachedRecord && (
+                <button
+                  type="button"
+                  disabled={Boolean(autoJob)}
+                  onClick={() => void handleAutoGenerateSubtitles(true)}
+                  className="lj-tab-btn px-3 py-2 text-xs whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60"
+                  title="Regenerate subtitles again and overwrite the saved copy"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  <span>Regenerate</span>
+                </button>
               )}
-              <span>
-                {autoJob?.mode === "subtitles"
-                  ? "Generating..."
-                  : "Auto Subtitles + Translation"}
-              </span>
-            </button>
+            </>
           )}
 
           <button
@@ -3344,6 +4548,174 @@ export function ChoukaiStudio({
                 </button>
               </div>
             )}
+          </div>
+        )}
+
+        {savedSubLibrary.length > 0 && (
+          <div
+            className="space-y-2 border-t pt-3"
+            style={{ borderColor: "var(--lj-border)" }}
+          >
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span
+                className="inline-flex items-center gap-1.5 font-semibold"
+                style={{ color: "var(--lj-text)" }}
+              >
+                <BookmarkCheck
+                  className="h-3.5 w-3.5"
+                  style={{ color: "var(--lj-accent)" }}
+                />
+                Saved Subtitles
+              </span>
+              <span
+                className="font-[var(--font-mono)] text-[11px] tabular-nums"
+                style={{ color: "var(--lj-muted)" }}
+              >
+                {savedSubLibrary.length} saved
+              </span>
+            </div>
+
+            <div className="flex max-h-48 flex-col gap-1.5 overflow-y-auto pr-0.5">
+              {savedSubLibrary.map((rec) => {
+                const isActiveRec =
+                  (ytVideo &&
+                    rec.kind === "youtube" &&
+                    rec.videoId === ytVideo.videoId) ||
+                  (!ytVideo &&
+                    currentMediaCacheKey &&
+                    rec.cacheKey === currentMediaCacheKey);
+                const isRenaming = renamingCacheKey === rec.cacheKey;
+                const sourceLabel =
+                  rec.source === "auto-ai"
+                    ? "AI"
+                    : rec.source === "youtube"
+                    ? "YouTube"
+                    : "File";
+                return (
+                  <div
+                    key={rec.cacheKey}
+                    className="flex items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-xs"
+                    style={{
+                      borderColor: isActiveRec
+                        ? "var(--lj-accent)"
+                        : "var(--lj-border)",
+                      background: "var(--lj-inset)",
+                      color: "var(--lj-text)",
+                    }}
+                  >
+                    {isRenaming ? (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          void handleConfirmRenameSavedSub(rec);
+                        }}
+                        className="flex min-w-0 flex-1 items-center gap-1.5"
+                      >
+                        <input
+                          type="text"
+                          autoFocus
+                          value={renameDraft}
+                          onChange={(e) => setRenameDraft(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Escape") {
+                              e.preventDefault();
+                              handleCancelRenameSavedSub();
+                            }
+                          }}
+                          placeholder="Subtitle name"
+                          aria-label="Rename saved subtitles"
+                          className="min-w-0 flex-1 rounded-lg border px-2 py-1 text-xs outline-none"
+                          style={{
+                            borderColor: "var(--lj-accent)",
+                            background: "var(--lj-bg)",
+                            color: "var(--lj-text)",
+                          }}
+                        />
+                        <button
+                          type="submit"
+                          aria-label="Save name"
+                          title="Save name"
+                          className="shrink-0 cursor-pointer rounded p-1 hover:bg-black/10 dark:hover:bg-white/10"
+                          style={{ color: "var(--lj-accent)" }}
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleCancelRenameSavedSub}
+                          aria-label="Cancel rename"
+                          title="Cancel"
+                          className="shrink-0 cursor-pointer rounded p-1 hover:bg-black/10 dark:hover:bg-white/10"
+                          style={{ color: "var(--lj-muted)" }}
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </form>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => void handleLoadSavedSubRecord(rec)}
+                          className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left hover:opacity-80"
+                          title="Load these saved subtitles"
+                        >
+                          {rec.kind === "youtube" ? (
+                            <Link2
+                              className="h-3.5 w-3.5 shrink-0"
+                              style={{ color: "var(--lj-accent)" }}
+                            />
+                          ) : (
+                            <Film
+                              className="h-3.5 w-3.5 shrink-0"
+                              style={{ color: "var(--lj-accent)" }}
+                            />
+                          )}
+                          <span className="truncate font-medium">{rec.label}</span>
+                          <span
+                            className="shrink-0 font-[var(--font-mono)] text-[10px] tabular-nums"
+                            style={{ color: "var(--lj-muted)" }}
+                          >
+                            {rec.jpCues.length} lines · {sourceLabel}
+                          </span>
+                        </button>
+                        <div className="flex shrink-0 items-center gap-0.5">
+                          <button
+                            type="button"
+                            onClick={() => handleStartRenameSavedSub(rec)}
+                            aria-label={`Rename saved subtitles for ${rec.label}`}
+                            title="Rename"
+                            className="cursor-pointer rounded p-1 hover:bg-black/10 dark:hover:bg-white/10"
+                            style={{ color: "var(--lj-muted)" }}
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDownloadSavedSubRecord(rec)}
+                            aria-label={`Download subtitles for ${rec.label}`}
+                            title="Download .srt to device"
+                            className="cursor-pointer rounded p-1 hover:bg-black/10 dark:hover:bg-white/10"
+                            style={{ color: "var(--lj-muted)" }}
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteSavedSubRecord(rec)}
+                            aria-label={`Delete saved subtitles for ${rec.label}`}
+                            title="Delete saved subtitles"
+                            className="cursor-pointer rounded p-1 hover:bg-black/10 dark:hover:bg-white/10"
+                            style={{ color: "var(--lj-muted)" }}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
 

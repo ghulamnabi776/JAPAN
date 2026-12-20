@@ -21,8 +21,28 @@ const AUDIO_TRANSCRIBE_MODEL = "gemini-3.5-transcribe";
 const MAX_AUTO_SUB_UPLOAD_BYTES = 150 * 1024 * 1024;
 const MAX_AUTO_SUB_CHUNK_BYTES = 5 * 1024 * 1024;
 const AUTO_SUB_CHUNK_SEC = 180;
-const AUTO_SUB_MAX_CHUNKS = 6; // up to 18 minutes per run
+const AUTO_SUB_MAX_CHUNKS = 10; // up to 30 minutes per run (far fewer API calls on Free Tier)
 const AUTO_SUB_CONCURRENCY = 3;
+const GEMINI_AUDIO_FALLBACK_MODELS = ["gemini-3.5-flash-lite", AI_SUBTITLE_MODEL];
+const geminiModelCooldownUntil = new Map<string, number>();
+
+function isDailyQuotaError(err: unknown): boolean {
+  const msg = getErrorMessage(err);
+  return /per day|daily|requests per day|retry in \d+h|limit:\s*0\b/i.test(msg);
+}
+
+function getModelCooldownMs(err: unknown): number {
+  const msg = getErrorMessage(err);
+  const hourMatch = msg.match(/retry in\s+(\d+)\s*h/i);
+  if (hourMatch) {
+    return Math.min(24 * 60 * 60 * 1000, Math.max(1, Number(hourMatch[1])) * 60 * 60 * 1000);
+  }
+  const minMatch = msg.match(/retry in\s+(\d+)\s*m/i);
+  if (minMatch) {
+    return Math.min(60 * 60 * 1000, Math.max(1, Number(minMatch[1])) * 60 * 1000);
+  }
+  return isDailyQuotaError(err) ? 60 * 60 * 1000 : 0;
+}
 const UPLOAD_JOB_ID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 let autoSubtitleInFlight = 0;
@@ -75,20 +95,90 @@ class MissingApiKeyError extends Error {
 
 type SubtitleProvider = "gemini" | "groq" | "openai" | "openrouter";
 
+const API_KEY_PATTERN_RE =
+  /\b(?:sk-or-v1-[A-Za-z0-9_-]+|sk-(?:proj-)?[A-Za-z0-9_-]{16,}|gsk_[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,})\b/g;
+const MODEL_NAME_VALID_RE = /^[A-Za-z0-9][A-Za-z0-9._/:@-]{0,120}$/;
+const warnedInvalidModelVars = new Set<string>();
+
+function redactSecrets(text: string): string {
+  return String(text || "").replace(API_KEY_PATTERN_RE, "[REDACTED_KEY]");
+}
+
+function cleanEnvSecret(raw: string | undefined): string {
+  return String(raw || "")
+    .trim()
+    .replace(/^['"]+|['"]+$/g, "")
+    .replace(/^Bearer\s+/i, "")
+    .trim();
+}
+
+function looksLikeApiKey(value: string): boolean {
+  return /^(?:sk-or-|sk-|gsk_|AIza|xai-|Bearer\s+)/i.test(value);
+}
+
+const OPENROUTER_FALLBACK_MODELS = [
+  "google/gemini-3.8-flash",
+  "google/gemini-3.5-flash-lite",
+  "google/gemini-2.5-flash-lite",
+  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+];
+const RETIRED_OPENROUTER_MODELS = new Set(["google/gemini-2.5-flash"]);
+
+function getOpenRouterCandidateModels(): string[] {
+  const configured = resolveModelName(
+    process.env.OPENROUTER_MODEL,
+    OPENROUTER_FALLBACK_MODELS[0],
+    "OPENROUTER_MODEL"
+  );
+  const candidates: string[] = [];
+  if (configured && !RETIRED_OPENROUTER_MODELS.has(configured.toLowerCase())) {
+    candidates.push(configured);
+  }
+  for (const m of OPENROUTER_FALLBACK_MODELS) {
+    if (!candidates.includes(m)) candidates.push(m);
+  }
+  return candidates;
+}
+
+function resolveModelName(
+  raw: string | undefined,
+  fallback: string,
+  envVarName: string
+): string {
+  const cleaned = cleanEnvSecret(raw);
+  if (!cleaned) return fallback;
+  if (looksLikeApiKey(cleaned) || !MODEL_NAME_VALID_RE.test(cleaned)) {
+    if (!warnedInvalidModelVars.has(envVarName)) {
+      warnedInvalidModelVars.add(envVarName);
+      console.warn(
+        `[config] ${envVarName} contains an invalid model ID (looks like an API key or malformed string); falling back to "${fallback}". Please update ${envVarName} in Settings > Secrets.`
+      );
+    }
+    return fallback;
+  }
+  if (
+    envVarName === "OPENROUTER_MODEL" &&
+    RETIRED_OPENROUTER_MODELS.has(cleaned.toLowerCase())
+  ) {
+    return fallback;
+  }
+  return cleaned;
+}
+
 function getConfiguredApiKey(): string {
-  return String(process.env.GEMINI_API_KEY || process.env.API_KEY || "").trim();
+  return cleanEnvSecret(process.env.GEMINI_API_KEY || process.env.API_KEY);
 }
 
 function getGroqApiKey(): string {
-  return String(process.env.GROQ_API_KEY || "").trim();
+  return cleanEnvSecret(process.env.GROQ_API_KEY);
 }
 
 function getOpenAiApiKey(): string {
-  return String(process.env.OPENAI_API_KEY || "").trim();
+  return cleanEnvSecret(process.env.OPENAI_API_KEY);
 }
 
 function getOpenRouterApiKey(): string {
-  return String(process.env.OPENROUTER_API_KEY || "").trim();
+  return cleanEnvSecret(process.env.OPENROUTER_API_KEY);
 }
 
 function getConfiguredSubtitleProviders(): SubtitleProvider[] {
@@ -129,9 +219,13 @@ function getErrorStatus(err: unknown): number {
 }
 
 function getErrorMessage(err: unknown): string {
-  if (err instanceof Error) return err.message;
-  if (typeof err === "string") return err;
-  return "Unknown server error";
+  const msg =
+    err instanceof Error
+      ? err.message
+      : typeof err === "string"
+      ? err
+      : "Unknown server error";
+  return redactSecrets(msg);
 }
 
 export interface OnlineVideoResult {
@@ -896,7 +990,7 @@ async function extractCleanSpeechMp3(
     outputPath,
   ];
   await execFileAsync("ffmpeg", args, {
-    timeout: 90000,
+    timeout: 150000,
     maxBuffer: 2 * 1024 * 1024,
   });
 }
@@ -907,23 +1001,34 @@ async function sliceMp3Chunk(
   startSec: number,
   durationSec: number
 ): Promise<void> {
+  // Re-encode each short mono 32k chunk so frame boundaries start cleanly at 0.00s
+  // without MP3 stream-copy timestamp drift or truncated tail audio.
   const args = [
     "-y",
     "-hide_banner",
     "-loglevel",
     "error",
     "-ss",
-    startSec.toFixed(2),
+    Math.max(0, startSec).toFixed(2),
     "-i",
     audioPath,
     "-t",
-    durationSec.toFixed(2),
+    Math.max(0.5, durationSec).toFixed(2),
+    "-vn",
+    "-ac",
+    "1",
+    "-ar",
+    "16000",
     "-c:a",
-    "copy",
+    "libmp3lame",
+    "-b:a",
+    "32k",
+    "-avoid_negative_ts",
+    "make_zero",
     outPath,
   ];
   await execFileAsync("ffmpeg", args, {
-    timeout: 20000,
+    timeout: 30000,
     maxBuffer: 1024 * 1024,
   });
 }
@@ -958,11 +1063,20 @@ function getFriendlyGeminiErrorMessage(err: unknown): {
         "Configured AI API key is invalid or unauthorized. Please check your key(s) in Settings > Secrets.",
     };
   }
+  if (status === 402 || /insufficient credits|more credits|balance for audio|upgrade to a paid account/i.test(rawMsg)) {
+    return {
+      status: 402,
+      message:
+        "OpenRouter requires at least $0.50 in account credits for audio auto-subtitles (even on free models). Add credits on OpenRouter, or add a valid GEMINI_API_KEY or GROQ_API_KEY in Settings > Secrets.",
+    };
+  }
   if (status === 429 || /RESOURCE_EXHAUSTED|quota|rate limit/i.test(rawMsg)) {
+    const dailyHint = isDailyQuotaError(err)
+      ? "Gemini Free Tier daily request limit was reached. Please wait for the quota reset, upgrade your Gemini tier, or configure a valid backup key (GROQ_API_KEY / OPENAI_API_KEY) in Settings > Secrets."
+      : "All configured AI provider quota limits were reached right now. Please wait a moment or add a backup provider key in Settings > Secrets.";
     return {
       status: 429,
-      message:
-        "All configured AI provider quota limits were reached right now. Please wait a moment or add a backup provider key in Settings > Secrets.",
+      message: dailyHint,
     };
   }
   return {
@@ -982,6 +1096,10 @@ async function callWithTransientRetry<T>(
     } catch (err) {
       lastErr = err;
       const status = getErrorStatus(err);
+      // Do not waste quota/time retrying daily quota exhaustion.
+      if (isDailyQuotaError(err)) {
+        throw err;
+      }
       const retryable =
         status === 429 || status === 500 || status === 502 || status === 503 || status === 504;
       if (!retryable || i === attempts - 1) {
@@ -1056,40 +1174,180 @@ function buildHttpError(status: number, message: string): Error & { status: numb
   return err;
 }
 
+const MAX_SINGLE_CUE_DURATION_SEC = 12;
+
+function parseTimestampSec(value: unknown): number {
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : Number.NaN;
+  }
+  const raw = String(value ?? "").trim();
+  if (!raw) return Number.NaN;
+  const numeric = Number(raw);
+  if (Number.isFinite(numeric)) return numeric;
+  const match = raw.match(/^(?:(\d+):)?(\d{1,2}):(\d{1,2}(?:[.,]\d+)?)$/);
+  if (!match) return Number.NaN;
+  const hours = match[1] ? Number(match[1]) : 0;
+  const minutes = Number(match[2]);
+  const seconds = Number(match[3].replace(",", "."));
+  const total = hours * 3600 + minutes * 60 + seconds;
+  return Number.isFinite(total) ? total : Number.NaN;
+}
+
+type RawCueJsonItem = {
+  startSec?: unknown;
+  endSec?: unknown;
+  ja?: unknown;
+  en?: unknown;
+  ur?: unknown;
+  sd?: unknown;
+};
+
+function salvageCueObjectsFromJson(rawText: string): RawCueJsonItem[] {
+  const cleaned = stripJsonCodeFences(rawText || "");
+  if (!cleaned) return [];
+  const items: RawCueJsonItem[] = [];
+  let inString = false;
+  let escaped = false;
+  let depth = 0;
+  let objStart = -1;
+  let arrayStarted = false;
+
+  const cuesIdx = cleaned.indexOf('"cues"');
+  const startScan = cuesIdx >= 0 ? Math.max(0, cleaned.indexOf("[", cuesIdx)) : 0;
+
+  for (let i = startScan; i < cleaned.length; i += 1) {
+    const ch = cleaned[i];
+    if (escaped) {
+      escaped = false;
+      continue;
+    }
+    if (ch === "\\" && inString) {
+      escaped = true;
+      continue;
+    }
+    if (ch === '"') {
+      inString = !inString;
+      continue;
+    }
+    if (inString) continue;
+    if (ch === "[" && !arrayStarted) {
+      arrayStarted = true;
+      continue;
+    }
+    if (ch === "{") {
+      if (depth === 0) objStart = i;
+      depth += 1;
+    } else if (ch === "}") {
+      if (depth > 0) depth -= 1;
+      if (depth === 0 && objStart >= 0) {
+        const snippet = cleaned.slice(objStart, i + 1);
+        objStart = -1;
+        try {
+          const parsedObj = JSON.parse(snippet) as RawCueJsonItem;
+          if (parsedObj && typeof parsedObj === "object" && parsedObj.ja != null) {
+            items.push(parsedObj);
+          }
+        } catch {
+          // Skip malformed partial object
+        }
+      }
+    } else if (ch === "]" && arrayStarted && depth === 0) {
+      break;
+    }
+  }
+  return items;
+}
+
+function splitTextIntoTimedCues(
+  fullText: string,
+  chunkOffsetSec: number,
+  chunkDurationSec: number
+): RawTimedCue[] {
+  const cleaned = fullText.replace(/\s+/g, " ").trim();
+  if (!cleaned) return [];
+  const parts = cleaned
+    .split(/(?<=[。！？.!?])\s*|(?<=、)\s*(?=.{14,})/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const segments: string[] = [];
+  for (const part of parts) {
+    if (part.length <= 48) {
+      segments.push(part);
+    } else {
+      for (let i = 0; i < part.length; i += 40) {
+        const piece = part.slice(i, i + 40).trim();
+        if (piece) segments.push(piece);
+      }
+    }
+  }
+  if (!segments.length) return [];
+
+  const totalChars = segments.reduce((sum, s) => sum + Math.max(1, s.length), 0);
+  const usableDuration = Math.max(1.2, chunkDurationSec);
+  const out: RawTimedCue[] = [];
+  let cursor = chunkOffsetSec;
+  for (let i = 0; i < segments.length; i += 1) {
+    const seg = segments[i];
+    const weight = Math.max(1, seg.length) / totalChars;
+    const dur = Math.min(
+      MAX_SINGLE_CUE_DURATION_SEC,
+      Math.max(0.8, usableDuration * weight)
+    );
+    const end =
+      i === segments.length - 1
+        ? Math.min(chunkOffsetSec + usableDuration, cursor + dur)
+        : Math.min(chunkOffsetSec + usableDuration, cursor + dur);
+    out.push({
+      start: Number(cursor.toFixed(2)),
+      end: Number(Math.max(cursor + 0.5, end).toFixed(2)),
+      text: seg,
+    });
+    cursor = Math.max(cursor + 0.5, end);
+    if (cursor >= chunkOffsetSec + usableDuration - 0.1) break;
+  }
+  return out;
+}
+
 function normalizeParsedChunkCues(
   rawJsonText: string,
   chunkOffsetSec: number,
   chunkDurationSec: number
 ): OnlineSubtitleCue[] {
-  let parsed: {
-    cues?: Array<{
-      startSec?: unknown;
-      endSec?: unknown;
-      ja?: unknown;
-      en?: unknown;
-      ur?: unknown;
-      sd?: unknown;
-    }>;
-  } = {};
+  let rawItems: RawCueJsonItem[] = [];
   try {
-    parsed = JSON.parse(stripJsonCodeFences(rawJsonText || "{}")) as typeof parsed;
+    const parsed = JSON.parse(stripJsonCodeFences(rawJsonText || "{}")) as {
+      cues?: RawCueJsonItem[];
+    };
+    rawItems = Array.isArray(parsed.cues) ? parsed.cues : [];
   } catch {
-    return [];
+    // Recover every complete cue object if the model response was truncated mid-JSON.
+    rawItems = salvageCueObjectsFromJson(rawJsonText);
+    if (rawItems.length) {
+      console.warn(
+        `[/api/choukai/auto-subtitles] recovered ${rawItems.length} cues from truncated JSON (offset ${chunkOffsetSec.toFixed(1)}s)`
+      );
+    }
   }
 
-  const rawItems = Array.isArray(parsed.cues) ? parsed.cues : [];
   const valid: OnlineSubtitleCue[] = [];
   for (const item of rawItems) {
     const ja = String(item?.ja || "").replace(/\s+/g, " ").trim();
     if (!ja) continue;
-    let relStart = Number(item?.startSec);
-    let relEnd = Number(item?.endSec);
-    if (!Number.isFinite(relStart) || relStart < 0) relStart = 0;
-    if (relStart > chunkDurationSec) relStart = Math.max(0, chunkDurationSec - 1);
-    if (!Number.isFinite(relEnd) || relEnd <= relStart) {
-      relEnd = Math.min(chunkDurationSec, relStart + 2.2);
+    let relStart = parseTimestampSec(item?.startSec);
+    let relEnd = parseTimestampSec(item?.endSec);
+    if (!Number.isFinite(relStart) || relStart < 0) {
+      const prevEnd = valid.length ? valid[valid.length - 1].end - chunkOffsetSec : 0;
+      relStart = Math.max(0, Math.min(chunkDurationSec - 0.5, prevEnd));
     }
-    relEnd = Math.min(chunkDurationSec + 0.5, relEnd);
+    if (relStart > chunkDurationSec + 0.5) continue;
+    if (!Number.isFinite(relEnd) || relEnd <= relStart) {
+      relEnd = Math.min(chunkDurationSec, relStart + Math.min(6, Math.max(1.8, ja.length * 0.22)));
+    }
+    // Cap abnormally long single cues so a bad timestamp never sticks on screen.
+    if (relEnd - relStart > MAX_SINGLE_CUE_DURATION_SEC) {
+      relEnd = relStart + Math.min(MAX_SINGLE_CUE_DURATION_SEC, Math.max(2.5, ja.length * 0.25));
+    }
+    relEnd = Math.min(chunkDurationSec + 0.4, relEnd);
     const absStart = Number((chunkOffsetSec + relStart).toFixed(2));
     const absEnd = Number(Math.max(absStart + 0.5, chunkOffsetSec + relEnd).toFixed(2));
     valid.push({
@@ -1105,22 +1363,30 @@ function normalizeParsedChunkCues(
   return valid;
 }
 
-function buildAudioSubtitlePrompt(chunkDurationSec: number): string {
+function buildAudioSubtitlePrompt(
+  chunkDurationSec: number,
+  includeTranslations = true
+): string {
+  const trRules = includeTranslations
+    ? `- en: Natural English translation.\n- ur: Natural Urdu translation in Urdu script (اردو).\n- sd: Natural Sindhi translation in Sindhi script (سنڌي).\n- Never skip a spoken line and never leave en, ur, or sd empty.`
+    : `- Output ONLY startSec, endSec, and ja (keep output compact so every single spoken line through ${chunkDurationSec.toFixed(
+        1
+      )}s fits completely without stopping early).`;
   return `This audio clip is ${chunkDurationSec.toFixed(
     1
-  )} seconds long (0.0 to ${chunkDurationSec.toFixed(1)}s).
-Transcribe ALL spoken speech accurately and translate EVERY line into English, Urdu, and Sindhi.
+  )} seconds long (from 0.0s to ${chunkDurationSec.toFixed(1)}s).
+Transcribe ALL spoken speech from 0.0s ALL THE WAY to ${chunkDurationSec.toFixed(
+    1
+  )}s accurately${includeTranslations ? " and translate EVERY line into English, Urdu, and Sindhi" : ""}.
 
-Rules:
-- Split into natural, readable subtitle lines (1 short sentence or pause-delimited clause, ~1.0–6.0s each).
-- startSec and endSec MUST be relative to THIS clip (0.0 <= startSec < endSec <= ${chunkDurationSec.toFixed(1)}).
-- Sync startSec and endSec closely to voice onset and end.
+Strict rules:
+- Cover the ENTIRE clip from start (0.0s) to end (${chunkDurationSec.toFixed(1)}s). NEVER stop early or skip the second half.
+- Split into natural, short subtitle lines (1 short sentence or pause-delimited clause, ~1.0–6.0s each, max 10s).
+- startSec and endSec MUST be numeric seconds relative to THIS clip (0.0 <= startSec < endSec <= ${chunkDurationSec.toFixed(1)}).
+- Sync startSec and endSec tightly to actual voice onset and end (do NOT stretch a cue across silence).
 - ja: Accurate Japanese kanji/kana and punctuation (if another language is spoken, give natural Japanese).
-- en: Natural English translation.
-- ur: Natural Urdu translation in Urdu script (اردو).
-- sd: Natural Sindhi translation in Sindhi script (سنڌي).
-- Skip pure silence/music. If no speech exists, return {"cues": []}.
-- Never skip a spoken line and never leave en, ur, or sd empty.`;
+${trRules}
+- Skip pure silence/music. If no speech exists, return {"cues": []}.`;
 }
 
 async function translateBatchWithOpenAiCompat(
@@ -1142,14 +1408,24 @@ async function translateBatchWithOpenAiCompat(
       ? getOpenAiApiKey()
       : getOpenRouterApiKey();
 
-  const model =
+  const candidateModels =
     provider === "groq"
-      ? String(process.env.GROQ_TRANSLATE_MODEL || "").trim() ||
-        "llama-3.3-70b-versatile"
+      ? [
+          resolveModelName(
+            process.env.GROQ_TRANSLATE_MODEL,
+            "llama-3.3-70b-versatile",
+            "GROQ_TRANSLATE_MODEL"
+          ),
+        ]
       : provider === "openai"
-      ? String(process.env.OPENAI_TRANSLATE_MODEL || "").trim() || "gpt-4o-mini"
-      : String(process.env.OPENROUTER_MODEL || "").trim() ||
-        "google/gemini-2.5-flash";
+      ? [
+          resolveModelName(
+            process.env.OPENAI_TRANSLATE_MODEL,
+            "gpt-4o-mini",
+            "OPENAI_TRANSLATE_MODEL"
+          ),
+        ]
+      : getOpenRouterCandidateModels();
 
   const prompt = sourceIsJapanese
     ? `Translate EVERY numbered Japanese subtitle line accurately and naturally into JSON with top-level key "items" (an array of objects with id, ja, en, ur, sd):
@@ -1173,14 +1449,11 @@ Return ONLY valid JSON: {"items":[{"id":0,"ja":"...","en":"...","ur":"...","sd":
     headers["X-Title"] = "Nihongo Choukai";
   }
 
-  const resp = await fetch(endpoint, {
-    method: "POST",
-    headers,
-    signal: AbortSignal.timeout(45_000),
-    body: JSON.stringify({
+  let lastErr: unknown = null;
+  for (const model of candidateModels) {
+    const bodyPayload: Record<string, unknown> = {
       model,
       temperature: 0.2,
-      response_format: { type: "json_object" },
       messages: [
         {
           role: "system",
@@ -1192,25 +1465,44 @@ Return ONLY valid JSON: {"items":[{"id":0,"ja":"...","en":"...","ur":"...","sd":
           content: `${prompt}\n\nLines JSON:\n${JSON.stringify(batch)}`,
         },
       ],
-    }),
-  });
+    };
+    if (!model.endsWith(":free")) {
+      bodyPayload.response_format = { type: "json_object" };
+    }
 
-  if (!resp.ok) {
-    const errText = await resp.text().catch(() => "");
-    throw buildHttpError(
-      resp.status,
-      `${provider} translation HTTP ${resp.status}: ${errText.slice(0, 200)}`
-    );
+    const resp = await fetch(endpoint, {
+      method: "POST",
+      headers,
+      signal: AbortSignal.timeout(45_000),
+      body: JSON.stringify(bodyPayload),
+    });
+
+    if (!resp.ok) {
+      const errText = await resp.text().catch(() => "");
+      lastErr = buildHttpError(
+        resp.status,
+        `${provider} translation (${model}) HTTP ${resp.status}: ${redactSecrets(errText).slice(0, 200)}`
+      );
+      if (
+        provider === "openrouter" &&
+        (resp.status === 404 || resp.status === 402 || resp.status === 429 || resp.status === 400)
+      ) {
+        continue;
+      }
+      throw lastErr;
+    }
+
+    const data = (await resp.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    const content = String(data?.choices?.[0]?.message?.content || "{}");
+    const parsed = JSON.parse(stripJsonCodeFences(content)) as {
+      items?: Array<{ id: number; ja: string; en: string; ur: string; sd: string }>;
+    };
+    return Array.isArray(parsed.items) ? parsed.items : [];
   }
 
-  const data = (await resp.json()) as {
-    choices?: Array<{ message?: { content?: string } }>;
-  };
-  const content = String(data?.choices?.[0]?.message?.content || "{}");
-  const parsed = JSON.parse(stripJsonCodeFences(content)) as {
-    items?: Array<{ id: number; ja: string; en: string; ur: string; sd: string }>;
-  };
-  return Array.isArray(parsed.items) ? parsed.items : [];
+  throw lastErr || buildHttpError(502, `${provider} translation failed for all candidate models.`);
 }
 
 async function translateTimedCuesWithProviderFallback(
@@ -1290,79 +1582,96 @@ async function transcribeChunkWithGemini(
   chunkDurationSec: number
 ): Promise<OnlineSubtitleCue[]> {
   const mainClient = getAiClient();
-  const promptText = buildAudioSubtitlePrompt(chunkDurationSec);
+  // Request compact JA-only timed cues so a full 3-minute chunk fits easily with zero truncation;
+  // EN/UR/SD translations are filled in batches afterward without burning extra Gemini quota.
+  const promptText = buildAudioSubtitlePrompt(chunkDurationSec, false);
+  const now = Date.now();
+  const candidates = GEMINI_AUDIO_FALLBACK_MODELS.filter(
+    (m) => (geminiModelCooldownUntil.get(m) || 0) <= now
+  );
+  const modelsToTry = candidates.length ? candidates : GEMINI_AUDIO_FALLBACK_MODELS;
 
-  const alignInteraction = await callWithTransientRetry(() =>
-    mainClient.interactions.create({
-      model: AI_SUBTITLE_MODEL,
-      system_instruction:
-        "You are an expert, fast Japanese subtitler and translator (English, Urdu, Sindhi). Produce accurately timed, faithful Japanese subtitles with natural EN/UR/SD translations on every line.",
-      input: [
-        {
-          type: "audio",
-          data: base64Audio,
-          mime_type: "audio/mp3",
-        },
-        {
-          type: "text",
-          text: promptText,
-        },
-      ],
-      generation_config: {
-        thinking_level: "low",
-      },
-      response_format: {
-        type: "text",
-        mime_type: "application/json",
-        schema: {
-          type: "object",
-          properties: {
-            cues: {
-              type: "array",
-              items: {
-                type: "object",
-                properties: {
-                  startSec: {
-                    type: "number",
-                    description: "Start time in seconds relative to this audio clip.",
-                  },
-                  endSec: {
-                    type: "number",
-                    description: "End time in seconds relative to this audio clip.",
-                  },
-                  ja: {
-                    type: "string",
-                    description: "Accurate Japanese subtitle line.",
-                  },
-                  en: {
-                    type: "string",
-                    description: "Natural English translation of this line.",
-                  },
-                  ur: {
-                    type: "string",
-                    description: "Natural Urdu translation in Urdu script (اردو).",
-                  },
-                  sd: {
-                    type: "string",
-                    description: "Natural Sindhi translation in Sindhi script (سنڌي).",
+  let lastErr: unknown = null;
+  for (const model of modelsToTry) {
+    try {
+      const alignInteraction = await callWithTransientRetry(() =>
+        mainClient.interactions.create({
+          model,
+          system_instruction:
+            "You are an expert, fast Japanese subtitler. Produce accurately timed, faithful Japanese subtitles covering the entire audio clip from start to finish.",
+          input: [
+            {
+              type: "audio",
+              data: base64Audio,
+              mime_type: "audio/mp3",
+            },
+            {
+              type: "text",
+              text: promptText,
+            },
+          ],
+          generation_config: {
+            thinking_level: "low",
+            max_output_tokens: 16384,
+          },
+          response_format: {
+            type: "text",
+            mime_type: "application/json",
+            schema: {
+              type: "object",
+              properties: {
+                cues: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      startSec: {
+                        type: "number",
+                        description: "Start time in seconds relative to this audio clip.",
+                      },
+                      endSec: {
+                        type: "number",
+                        description: "End time in seconds relative to this audio clip.",
+                      },
+                      ja: {
+                        type: "string",
+                        description: "Accurate Japanese subtitle line.",
+                      },
+                    },
+                    required: ["startSec", "endSec", "ja"],
                   },
                 },
-                required: ["startSec", "endSec", "ja", "en", "ur", "sd"],
               },
+              required: ["cues"],
             },
           },
-          required: ["cues"],
-        },
-      },
-      store: false,
-    })
-  );
+          store: false,
+        })
+      );
 
-  return normalizeParsedChunkCues(
-    alignInteraction.output_text || "{}",
-    chunkOffsetSec,
-    chunkDurationSec
-  );
+      return normalizeParsedChunkCues(
+        alignInteraction.output_text || "{}",
+        chunkOffsetSec,
+        chunkDurationSec
+      );
+    } catch (err) {
+      lastErr = err;
+      const status = getErrorStatus(err);
+      const cooldownMs = getModelCooldownMs(err);
+      if (cooldownMs > 0) {
+        geminiModelCooldownUntil.set(model, Date.now() + cooldownMs);
+      }
+      if (status === 429 || status === 404 || status === 503) {
+        console.warn(
+          `[/api/choukai/auto-subtitles] gemini model ${model} failed (HTTP ${status}), trying next model...`
+        );
+        continue;
+      }
+      throw err;
+    }
+  }
+
+  throw lastErr || buildHttpError(429, "All Gemini audio models are currently rate-limited.");
 }
 
 async function transcribeChunkWithWhisperProvider(
@@ -1431,11 +1740,9 @@ async function transcribeChunkWithWhisperProvider(
   if (!rawCues.length) {
     const fullText = String(data?.text || "").replace(/\s+/g, " ").trim();
     if (!fullText) return [];
-    rawCues.push({
-      start: Number(chunkOffsetSec.toFixed(2)),
-      end: Number((chunkOffsetSec + Math.max(2, chunkDurationSec)).toFixed(2)),
-      text: fullText,
-    });
+    rawCues.push(
+      ...splitTextIntoTimedCues(fullText, chunkOffsetSec, chunkDurationSec)
+    );
   }
 
   const sourceIsJapanese = rawCues.some((c) => JP_CHAR_RE.test(c.text));
@@ -1456,26 +1763,18 @@ async function transcribeChunkWithOpenRouter(
   chunkDurationSec: number
 ): Promise<OnlineSubtitleCue[]> {
   const apiKey = getOpenRouterApiKey();
-  const model =
-    String(process.env.OPENROUTER_MODEL || "").trim() ||
-    "google/gemini-2.5-flash";
+  const candidateModels = getOpenRouterCandidateModels();
   const promptText = `${buildAudioSubtitlePrompt(
     chunkDurationSec
   )}\n\nReturn ONLY valid JSON with shape: {"cues":[{"startSec":0.0,"endSec":2.5,"ja":"...","en":"...","ur":"...","sd":"..."}]}`;
 
-  const resp = await callWithTransientRetry(async () => {
-    const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-        "X-Title": "Nihongo Choukai",
-      },
-      signal: AbortSignal.timeout(90_000),
-      body: JSON.stringify({
+  let lastErr: unknown = null;
+  for (const model of candidateModels) {
+    try {
+      const bodyPayload: Record<string, unknown> = {
         model,
         temperature: 0.2,
-        response_format: { type: "json_object" },
+        max_tokens: 8192,
         messages: [
           {
             role: "system",
@@ -1493,23 +1792,58 @@ async function transcribeChunkWithOpenRouter(
             ],
           },
         ],
-      }),
-    });
-    if (!r.ok) {
-      const errText = await r.text().catch(() => "");
-      throw buildHttpError(
-        r.status,
-        `openrouter audio HTTP ${r.status}: ${errText.slice(0, 200)}`
+      };
+      if (!model.endsWith(":free")) {
+        bodyPayload.response_format = { type: "json_object" };
+      }
+
+      const resp = await callWithTransientRetry(async () => {
+        const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
+            "X-Title": "Nihongo Choukai",
+          },
+          signal: AbortSignal.timeout(90_000),
+          body: JSON.stringify(bodyPayload),
+        });
+        if (!r.ok) {
+          const errText = await r.text().catch(() => "");
+          throw buildHttpError(
+            r.status,
+            `openrouter audio (${model}) HTTP ${r.status}: ${redactSecrets(errText).slice(0, 200)}`
+          );
+        }
+        return r;
+      }, 1);
+
+      const data = (await resp.json()) as {
+        choices?: Array<{ message?: { content?: string } }>;
+      };
+      const content = String(data?.choices?.[0]?.message?.content || "{}");
+      return normalizeParsedChunkCues(content, chunkOffsetSec, chunkDurationSec);
+    } catch (err) {
+      lastErr = err;
+      const status = getErrorStatus(err);
+      const errMsg = getErrorMessage(err);
+      if (
+        status === 401 ||
+        status === 403 ||
+        (status === 402 &&
+          /balance for audio|upgrade to a paid account|requires at least/i.test(
+            errMsg
+          ))
+      ) {
+        throw err;
+      }
+      console.warn(
+        `[/api/choukai/auto-subtitles] openrouter model ${model} failed (HTTP ${status}), trying next model...`
       );
     }
-    return r;
-  }, 2);
+  }
 
-  const data = (await resp.json()) as {
-    choices?: Array<{ message?: { content?: string } }>;
-  };
-  const content = String(data?.choices?.[0]?.message?.content || "{}");
-  return normalizeParsedChunkCues(content, chunkOffsetSec, chunkDurationSec);
+  throw lastErr || buildHttpError(502, "No OpenRouter audio model is currently available.");
 }
 
 async function transcribeAndTranslateChunk(
@@ -1527,6 +1861,7 @@ async function transcribeAndTranslateChunk(
   const base64Audio = mp3Buf.toString("base64");
 
   let lastErr: unknown = null;
+  let primaryQuotaErr: unknown = null;
   for (const provider of providers) {
     try {
       if (provider === "gemini") {
@@ -1553,6 +1888,9 @@ async function transcribeAndTranslateChunk(
       }
     } catch (err) {
       lastErr = err;
+      if (provider === "gemini" && getErrorStatus(err) === 429) {
+        primaryQuotaErr = err;
+      }
       console.warn(
         `[/api/choukai/auto-subtitles] ${provider} failed, trying next provider:`,
         getErrorMessage(err)
@@ -1560,7 +1898,64 @@ async function transcribeAndTranslateChunk(
     }
   }
 
-  throw lastErr || new MissingApiKeyError();
+  // Prefer surfacing Gemini's daily quota error when backup providers failed only due to invalid/unfunded keys.
+  throw primaryQuotaErr || lastErr || new MissingApiKeyError();
+}
+
+async function transcribeChunkWithCoverageRetry(
+  chunkMp3Path: string,
+  chunkOffsetSec: number,
+  chunkDurationSec: number,
+  tempDir: string,
+  chunkIdx: number
+): Promise<OnlineSubtitleCue[]> {
+  let collected = await transcribeAndTranslateChunk(
+    chunkMp3Path,
+    chunkOffsetSec,
+    chunkDurationSec
+  );
+
+  // Tail-coverage guard (max 1 pass to protect free-tier daily quota):
+  // if the model stopped well before the end of the chunk, transcribe only the remaining tail.
+  if (collected.length && chunkDurationSec >= 35) {
+    const maxEndAbs = collected.reduce((m, c) => Math.max(m, c.end), chunkOffsetSec);
+    const coveredRel = maxEndAbs - chunkOffsetSec;
+    const remaining = chunkDurationSec - coveredRel;
+    if (remaining >= 22) {
+      const tailRelStart = Math.max(0, coveredRel - 0.8);
+      const tailLen = chunkDurationSec - tailRelStart;
+      if (tailLen >= 18) {
+        const tailPath = path.join(
+          tempDir,
+          `chunk-${String(chunkIdx).padStart(3, "0")}-tail.mp3`
+        );
+        try {
+          await sliceMp3Chunk(chunkMp3Path, tailPath, tailRelStart, tailLen);
+          const tailCues = await transcribeAndTranslateChunk(
+            tailPath,
+            chunkOffsetSec + tailRelStart,
+            tailLen
+          );
+          const freshCues = tailCues.filter((c) => c.end > maxEndAbs + 0.4);
+          if (freshCues.length) {
+            collected = [...collected, ...freshCues];
+            console.info(
+              `[/api/choukai/auto-subtitles] recovered ${freshCues.length} tail cues for chunk ${chunkIdx} (from +${tailRelStart.toFixed(1)}s)`
+            );
+          }
+        } catch (err) {
+          console.warn(
+            `[/api/choukai/auto-subtitles] tail retry skipped for chunk ${chunkIdx}:`,
+            getErrorMessage(err)
+          );
+        } finally {
+          await fs.promises.unlink(tailPath).catch(() => {});
+        }
+      }
+    }
+  }
+
+  return collected;
 }
 
 function finalizeOrderedSubtitleCues(cues: OnlineSubtitleCue[]): OnlineSubtitleCue[] {
@@ -1570,21 +1965,30 @@ function finalizeOrderedSubtitleCues(cues: OnlineSubtitleCue[]): OnlineSubtitleC
   for (const cue of sorted) {
     const text = cue.text.replace(/\s+/g, " ").trim();
     if (!text) continue;
+    const start = Math.max(0, cue.start);
+    let end = Math.max(start + 0.5, cue.end);
+    // Guard against any provider returning a stretched cue that sticks on screen for minutes.
+    if (end - start > MAX_SINGLE_CUE_DURATION_SEC) {
+      end = start + Math.min(MAX_SINGLE_CUE_DURATION_SEC, Math.max(2.5, text.length * 0.25));
+    }
     const prev = cleaned[cleaned.length - 1];
-    if (prev && prev.text === text && Math.abs(cue.start - prev.start) < 0.8) {
-      prev.end = Math.max(prev.end, cue.end);
+    if (prev && prev.text === text && Math.abs(start - prev.start) < 1.2) {
+      prev.end = Math.min(
+        prev.start + MAX_SINGLE_CUE_DURATION_SEC,
+        Math.max(prev.end, end)
+      );
       if (!prev.translation && cue.translation) prev.translation = cue.translation;
       if (!prev.translationUr && cue.translationUr) prev.translationUr = cue.translationUr;
       if (!prev.translationSd && cue.translationSd) prev.translationSd = cue.translationSd;
       continue;
     }
-    if (prev && prev.end > cue.start) {
-      prev.end = Number(Math.max(prev.start + 0.35, cue.start - 0.03).toFixed(2));
+    if (prev && prev.end > start) {
+      prev.end = Number(Math.max(prev.start + 0.35, start - 0.03).toFixed(2));
     }
     cleaned.push({
       id: cleaned.length,
-      start: Number(Math.max(0, cue.start).toFixed(2)),
-      end: Number(Math.max(cue.start + 0.5, cue.end).toFixed(2)),
+      start: Number(start.toFixed(2)),
+      end: Number(Math.max(start + 0.5, end).toFixed(2)),
       text,
       translation: cue.translation.trim(),
       translationUr: cue.translationUr.trim(),
@@ -2079,10 +2483,12 @@ Include the exact full youtube.com/watch?v=... URL for each result.`,
           if (i >= totalChunks) break;
           const spec = chunkSpecs[i];
           try {
-            const cuesForChunk = await transcribeAndTranslateChunk(
+            const cuesForChunk = await transcribeChunkWithCoverageRetry(
               spec.path,
               spec.offset,
-              spec.len
+              spec.len,
+              tempDir,
+              spec.idx
             );
             chunkResults[i] = cuesForChunk;
             completedChunks += 1;
