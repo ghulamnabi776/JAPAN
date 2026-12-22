@@ -30,7 +30,8 @@ const UR_PREFIX_RE = /^(?:UR|URDU|اردو)\s*[:：]\s*(.+)$/i;
 const SD_PREFIX_RE = /^(?:SD|SINDHI|سنڌي)\s*[:：]\s*(.+)$/i;
 const TR_PREFIX_RE = /^(?:TR|TRANS|TRANSLATION|MEANING)\s*[:：]\s*(.+)$/i;
 
-const DELIMITER_SPLIT_RE = /\s*(?:\t+|\||｜|\/\/|::|=>|->)\s*/;
+const DELIMITER_SPLIT_RE = /\s*(?:\t+|\||｜|\/\/|::|=>|->|\s+[—–-]\s+|\s+\/\s+)\s*/;
+const PAREN_TRAILING_TR_RE = /^(.+?)\s*[（(]([^()（）]+)[)）]\s*$/;
 
 export function parseSubtitleTimestamp(ts: string): number {
   const parts = ts.trim().replace(",", ".").split(":");
@@ -65,47 +66,69 @@ interface CleanRawPair {
 function expandDelimitedLine(pair: CleanRawPair): CleanRawPair[] {
   const clean = pair.clean;
   if (!clean) return [];
-  if (!DELIMITER_SPLIT_RE.test(clean)) return [pair];
 
-  const cleanParts = clean
-    .split(DELIMITER_SPLIT_RE)
-    .map((p) => p.trim())
-    .filter(Boolean);
-  if (cleanParts.length <= 1) return [pair];
+  if (DELIMITER_SPLIT_RE.test(clean)) {
+    const cleanParts = clean
+      .split(DELIMITER_SPLIT_RE)
+      .map((p) => p.trim())
+      .filter(Boolean);
+    if (cleanParts.length > 1) {
+      const hasJpPart = cleanParts.some(
+        (p) => JP_CHAR_RE.test(p) || JP_PREFIX_RE.test(p)
+      );
+      const hasNonJpPart = cleanParts.some(
+        (p) =>
+          !JP_CHAR_RE.test(p) ||
+          EN_PREFIX_RE.test(p) ||
+          UR_PREFIX_RE.test(p) ||
+          SD_PREFIX_RE.test(p) ||
+          TR_PREFIX_RE.test(p)
+      );
+      const hasExplicitTag = cleanParts.some(
+        (p) =>
+          JP_PREFIX_RE.test(p) ||
+          EN_PREFIX_RE.test(p) ||
+          UR_PREFIX_RE.test(p) ||
+          SD_PREFIX_RE.test(p) ||
+          TR_PREFIX_RE.test(p)
+      );
 
-  const hasJpPart = cleanParts.some(
-    (p) => JP_CHAR_RE.test(p) || JP_PREFIX_RE.test(p)
-  );
-  const hasNonJpPart = cleanParts.some(
-    (p) =>
-      !JP_CHAR_RE.test(p) ||
-      EN_PREFIX_RE.test(p) ||
-      UR_PREFIX_RE.test(p) ||
-      SD_PREFIX_RE.test(p) ||
-      TR_PREFIX_RE.test(p)
-  );
-  const hasExplicitTag = cleanParts.some(
-    (p) =>
-      JP_PREFIX_RE.test(p) ||
-      EN_PREFIX_RE.test(p) ||
-      UR_PREFIX_RE.test(p) ||
-      SD_PREFIX_RE.test(p) ||
-      TR_PREFIX_RE.test(p)
-  );
+      // Only split lines on delimiters if it's genuinely bilingual or explicitly tagged
+      if ((hasJpPart && hasNonJpPart) || hasExplicitTag) {
+        const rawParts =
+          stripSubtitleTags(pair.raw) === pair.clean && pair.raw.includes("<")
+            ? pair.raw.split(DELIMITER_SPLIT_RE).map((p) => p.trim())
+            : cleanParts;
 
-  // Only split lines on delimiters if it's genuinely bilingual or explicitly tagged
-  if (!((hasJpPart && hasNonJpPart) || hasExplicitTag)) {
-    return [pair];
+        return cleanParts.map((partClean, idx) => ({
+          raw: rawParts[idx] || partClean,
+          clean: partClean,
+        }));
+      }
+    }
   }
 
-  const rawParts = stripSubtitleTags(pair.raw) === pair.clean && pair.raw.includes("<")
-    ? pair.raw.split(DELIMITER_SPLIT_RE).map((p) => p.trim())
-    : cleanParts;
+  // Handle trailing parenthetical translation on a Japanese line: e.g. "こんにちは (Hello)" or "今日は暑い（آج گرمی ہے）"
+  const parenMatch = clean.match(PAREN_TRAILING_TR_RE);
+  if (parenMatch) {
+    const outside = parenMatch[1].trim();
+    const inside = parenMatch[2].trim();
+    if (
+      outside &&
+      inside &&
+      JP_CHAR_RE.test(outside) &&
+      !JP_CHAR_RE.test(inside) &&
+      /[A-Za-z\u0600-\u06FF]/.test(inside) &&
+      inside.length >= 2
+    ) {
+      return [
+        { raw: outside, clean: outside },
+        { raw: inside, clean: inside },
+      ];
+    }
+  }
 
-  return cleanParts.map((partClean, idx) => ({
-    raw: rawParts[idx] || partClean,
-    clean: partClean,
-  }));
+  return [pair];
 }
 
 function appendUniqueLines(parts: string[]): string | undefined {
@@ -407,7 +430,49 @@ export function parseSubtitleText(raw: string): ParsedSubtitleCue[] {
     return parsePlainBilingualText(normalized);
   }
 
-  return cues;
+  // Merge dual-subtitle cues that share the exact same timestamp (within 0.2s):
+  // e.g. cue #1 = "こんにちは" (00:01–00:03), cue #2 = "Hello" (00:01–00:03)
+  const mergedDual: ParsedSubtitleCue[] = [];
+  for (const cue of cues) {
+    const prev = mergedDual[mergedDual.length - 1];
+    if (prev && Math.abs(cue.start - prev.start) <= 0.2) {
+      const prevHasJp = JP_CHAR_RE.test(prev.text);
+      const curHasJp = JP_CHAR_RE.test(cue.text);
+      if (prevHasJp && !curHasJp) {
+        const extra = extractTranslationFieldsFromLines([cue.text]);
+        prev.translation = appendUniqueLines(
+          [prev.translation || "", extra.translation || ""].filter(Boolean)
+        );
+        prev.translationUr = appendUniqueLines(
+          [prev.translationUr || "", extra.translationUr || ""].filter(Boolean)
+        );
+        prev.translationSd = appendUniqueLines(
+          [prev.translationSd || "", extra.translationSd || ""].filter(Boolean)
+        );
+        prev.end = Math.max(prev.end, cue.end);
+        continue;
+      }
+      if (!prevHasJp && curHasJp) {
+        const extra = extractTranslationFieldsFromLines([prev.text]);
+        prev.text = cue.text;
+        prev.rawCueText = cue.rawCueText;
+        prev.translation = appendUniqueLines(
+          [cue.translation || "", extra.translation || ""].filter(Boolean)
+        );
+        prev.translationUr = appendUniqueLines(
+          [cue.translationUr || "", extra.translationUr || ""].filter(Boolean)
+        );
+        prev.translationSd = appendUniqueLines(
+          [cue.translationSd || "", extra.translationSd || ""].filter(Boolean)
+        );
+        prev.end = Math.max(prev.end, cue.end);
+        continue;
+      }
+    }
+    mergedDual.push({ ...cue, id: mergedDual.length });
+  }
+
+  return mergedDual;
 }
 
 function extractTranslationFieldsFromLines(rawLines: string[]): {

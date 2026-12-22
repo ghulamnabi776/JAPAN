@@ -23,7 +23,16 @@ const MAX_AUTO_SUB_CHUNK_BYTES = 5 * 1024 * 1024;
 const AUTO_SUB_CHUNK_SEC = 180;
 const AUTO_SUB_MAX_CHUNKS = 10; // up to 30 minutes per run (far fewer API calls on Free Tier)
 const AUTO_SUB_CONCURRENCY = 3;
-const GEMINI_AUDIO_FALLBACK_MODELS = ["gemini-3.5-flash-lite", AI_SUBTITLE_MODEL];
+const GEMINI_AUDIO_FALLBACK_MODELS = [
+  "gemini-3.5-flash-lite",
+  GEMINI_MODEL,
+  AI_SUBTITLE_MODEL,
+];
+const GEMINI_TRANSLATE_FALLBACK_MODELS = [
+  "gemini-3.5-flash-lite",
+  GEMINI_MODEL,
+  AI_SUBTITLE_MODEL,
+];
 const geminiModelCooldownUntil = new Map<string, number>();
 
 function isDailyQuotaError(err: unknown): boolean {
@@ -1087,7 +1096,7 @@ function getFriendlyGeminiErrorMessage(err: unknown): {
 
 async function callWithTransientRetry<T>(
   fn: () => Promise<T>,
-  attempts = 2
+  attempts = 3
 ): Promise<T> {
   let lastErr: unknown;
   for (let i = 0; i < attempts; i += 1) {
@@ -1105,7 +1114,8 @@ async function callWithTransientRetry<T>(
       if (!retryable || i === attempts - 1) {
         throw err;
       }
-      await new Promise((r) => setTimeout(r, 900 * (i + 1)));
+      const delayMs = status === 503 ? 1500 * (i + 1) : 1000 * (i + 1);
+      await new Promise((r) => setTimeout(r, delayMs));
     }
   }
   throw lastErr;
@@ -1511,15 +1521,6 @@ async function translateTimedCuesWithProviderFallback(
   preferredOrder?: SubtitleProvider[]
 ): Promise<OnlineSubtitleCue[]> {
   const providers = preferredOrder || getConfiguredSubtitleProviders();
-  const BATCH_SIZE = 40;
-  const batches: Array<Array<{ id: number; text: string }>> = [];
-  for (let offset = 0; offset < normalized.length; offset += BATCH_SIZE) {
-    batches.push(
-      normalized
-        .slice(offset, offset + BATCH_SIZE)
-        .map((c, j) => ({ id: offset + j, text: c.text }))
-    );
-  }
 
   for (const provider of providers) {
     if (provider === "gemini" && !getConfiguredApiKey()) continue;
@@ -1527,13 +1528,25 @@ async function translateTimedCuesWithProviderFallback(
     if (provider === "openai" && !getOpenAiApiKey()) continue;
     if (provider === "openrouter" && !getOpenRouterApiKey()) continue;
 
+    // Use larger batches & sequential calls on Gemini to avoid Free Tier RPM/503 spikes.
+    const batchSize = provider === "gemini" ? 70 : 40;
+    const batchConcurrency = provider === "gemini" ? 1 : AUTO_SUB_CONCURRENCY;
+    const batches: Array<Array<{ id: number; text: string }>> = [];
+    for (let offset = 0; offset < normalized.length; offset += batchSize) {
+      batches.push(
+        normalized
+          .slice(offset, offset + batchSize)
+          .map((c, j) => ({ id: offset + j, text: c.text }))
+      );
+    }
+
     try {
       const byId = new Map<
         number,
         { ja: string; en: string; ur: string; sd: string }
       >();
-      for (let i = 0; i < batches.length; i += AUTO_SUB_CONCURRENCY) {
-        const slice = batches.slice(i, i + AUTO_SUB_CONCURRENCY);
+      for (let i = 0; i < batches.length; i += batchConcurrency) {
+        const slice = batches.slice(i, i + batchConcurrency);
         const results = await Promise.all(
           slice.map((b) =>
             provider === "gemini"
@@ -1657,7 +1670,7 @@ async function transcribeChunkWithGemini(
     } catch (err) {
       lastErr = err;
       const status = getErrorStatus(err);
-      const cooldownMs = getModelCooldownMs(err);
+      const cooldownMs = getModelCooldownMs(err) || (status === 503 ? 30_000 : 0);
       if (cooldownMs > 0) {
         geminiModelCooldownUntil.set(model, Date.now() + cooldownMs);
       }
@@ -2004,60 +2017,89 @@ async function translateCuesBatchInteractions(
   sourceIsJapanese: boolean
 ): Promise<Array<{ id: number; ja: string; en: string; ur: string; sd: string }>> {
   const prompt = sourceIsJapanese
-    ? `Translate EVERY numbered Japanese subtitle line accurately and naturally into:
+    ? `Translate EVERY numbered Japanese subtitle line accurately and naturally into ALL 3 languages (never leave any field empty):
 - ja: clean original Japanese line
-- en: natural English translation
-- ur: natural Urdu translation in Urdu script (اردو)
-- sd: natural Sindhi translation in Sindhi script (سنڌي)
+- en: natural English translation (non-empty)
+- ur: natural Urdu translation in Urdu script (اردو, non-empty)
+- sd: natural Sindhi translation in Arabic-Sindhi script (سنڌي, non-empty — REQUIRED even if similar to Urdu)
 
-Return one object per input id with NO skipped lines and NO blank translations.`
-    : `Convert/translate EVERY numbered subtitle line into:
-- ja: natural spoken Japanese subtitle
-- en: natural English text
-- ur: natural Urdu translation in Urdu script (اردو)
-- sd: natural Sindhi translation in Sindhi script (سنڌي)
+Return one object per input id with NO skipped lines and NO blank strings.`
+    : `Convert/translate EVERY numbered subtitle line into ALL 4 fields (never leave any field empty):
+- ja: natural spoken Japanese subtitle (non-empty)
+- en: natural English text (non-empty)
+- ur: natural Urdu translation in Urdu script (اردو, non-empty)
+- sd: natural Sindhi translation in Arabic-Sindhi script (سنڌي, non-empty — REQUIRED even if similar to Urdu)
 
-Return one object per input id with NO skipped lines and NO blank translations.`;
+Return one object per input id with NO skipped lines and NO blank strings.`;
 
-  const interaction = await callWithTransientRetry(() =>
-    ai.interactions.create({
-      model: AI_SUBTITLE_MODEL,
-      system_instruction:
-        "You are an accurate Japanese translator producing natural English, Urdu (اردو), and Sindhi (سنڌي) translations for every single subtitle line.",
-      input: `${prompt}\n\nLines JSON:\n${JSON.stringify(batch)}`,
-      generation_config: { thinking_level: "low" },
-      response_format: {
-        type: "text",
-        mime_type: "application/json",
-        schema: {
-          type: "object",
-          properties: {
-            items: {
-              type: "array",
-              items: {
-                type: "object",
-                properties: {
-                  id: { type: "integer" },
-                  ja: { type: "string" },
-                  en: { type: "string" },
-                  ur: { type: "string" },
-                  sd: { type: "string" },
+  const now = Date.now();
+  const activeModels = GEMINI_TRANSLATE_FALLBACK_MODELS.filter(
+    (m) => (geminiModelCooldownUntil.get(m) || 0) <= now
+  );
+  const modelsToTry = activeModels.length
+    ? activeModels
+    : GEMINI_TRANSLATE_FALLBACK_MODELS;
+
+  let lastErr: unknown = null;
+  for (const model of modelsToTry) {
+    try {
+      const interaction = await callWithTransientRetry(() =>
+        ai.interactions.create({
+          model,
+          system_instruction:
+            "You are an accurate Japanese translator producing natural English, Urdu (اردو), and Sindhi (سنڌي) translations for every single subtitle line. You MUST fill en, ur, and sd for EVERY item — never return an empty string.",
+          input: `${prompt}\n\nLines JSON:\n${JSON.stringify(batch)}`,
+          generation_config: { thinking_level: "low" },
+          response_format: {
+            type: "text",
+            mime_type: "application/json",
+            schema: {
+              type: "object",
+              properties: {
+                items: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      id: { type: "integer" },
+                      ja: { type: "string", description: "Japanese subtitle line." },
+                      en: { type: "string", description: "English translation (required, non-empty)." },
+                      ur: { type: "string", description: "Urdu translation in Urdu script اردو (required, non-empty)." },
+                      sd: { type: "string", description: "Sindhi translation in Sindhi script سنڌي (required, non-empty)." },
+                    },
+                    required: ["id", "ja", "en", "ur", "sd"],
+                  },
                 },
-                required: ["id", "ja", "en", "ur", "sd"],
               },
+              required: ["items"],
             },
           },
-          required: ["items"],
-        },
-      },
-      store: false,
-    })
-  );
+          store: false,
+        })
+      );
 
-  const parsed = JSON.parse(stripJsonCodeFences(interaction.output_text || "{}")) as {
-    items?: Array<{ id: number; ja: string; en: string; ur: string; sd: string }>;
-  };
-  return Array.isArray(parsed.items) ? parsed.items : [];
+      const parsed = JSON.parse(stripJsonCodeFences(interaction.output_text || "{}")) as {
+        items?: Array<{ id: number; ja: string; en: string; ur: string; sd: string }>;
+      };
+      return Array.isArray(parsed.items) ? parsed.items : [];
+    } catch (err) {
+      lastErr = err;
+      const status = getErrorStatus(err);
+      const cooldownMs = getModelCooldownMs(err) || (status === 503 ? 30_000 : 0);
+      if (cooldownMs > 0) {
+        geminiModelCooldownUntil.set(model, Date.now() + cooldownMs);
+      }
+      if (status === 429 || status === 404 || status === 503) {
+        console.warn(
+          `[subtitle-translate] gemini model ${model} failed (HTTP ${status}), trying next model...`
+        );
+        continue;
+      }
+      throw err;
+    }
+  }
+
+  throw lastErr || buildHttpError(429, "All Gemini translation models are currently rate-limited.");
 }
 
 async function startServer() {
@@ -2333,7 +2375,7 @@ Include the exact full youtube.com/watch?v=... URL for each result.`,
         return;
       }
       const normalized: RawTimedCue[] = rawInput
-        .slice(0, 400)
+        .slice(0, 1200)
         .map((c: { start?: unknown; end?: unknown; text?: unknown }) => ({
           start: Number(c?.start || 0),
           end: Number(c?.end || 0),
@@ -2459,6 +2501,9 @@ Include the exact full youtube.com/watch?v=... URL for each result.`,
         chunkSpecs.push({ idx, offset: chunkOffset, len: chunkLen, path: chunkPath });
       }
 
+      const primaryProvider = getConfiguredSubtitleProviders()[0];
+      const useSequentialGemini = primaryProvider === "gemini";
+
       sendEvent({
         type: "status",
         stage: "transcribe",
@@ -2466,7 +2511,9 @@ Include the exact full youtube.com/watch?v=... URL for each result.`,
         totalChunks,
         message:
           totalChunks > 1
-            ? `Fast-transcribing ${totalChunks} parts in parallel...`
+            ? useSequentialGemini
+              ? `Transcribing ${totalChunks} parts steadily to avoid rate limits...`
+              : `Fast-transcribing ${totalChunks} parts in parallel...`
             : "Transcribing speech & translating every line...",
       });
 
@@ -2475,7 +2522,9 @@ Include the exact full youtube.com/watch?v=... URL for each result.`,
       let nextIdx = 0;
       let fatalErr: unknown = null;
 
-      const workerCount = Math.min(AUTO_SUB_CONCURRENCY, totalChunks);
+      const workerCount = useSequentialGemini
+        ? 1
+        : Math.min(AUTO_SUB_CONCURRENCY, totalChunks);
       const workers = Array.from({ length: workerCount }, async () => {
         while (!clientClosed && !fatalErr) {
           const i = nextIdx;
@@ -2483,6 +2532,9 @@ Include the exact full youtube.com/watch?v=... URL for each result.`,
           if (i >= totalChunks) break;
           const spec = chunkSpecs[i];
           try {
+            if (useSequentialGemini && i > 0) {
+              await new Promise((r) => setTimeout(r, 500));
+            }
             const cuesForChunk = await transcribeChunkWithCoverageRetry(
               spec.path,
               spec.offset,
@@ -2532,6 +2584,60 @@ Include the exact full youtube.com/watch?v=... URL for each result.`,
         return;
       }
 
+      // Fill EN / UR / SD translations via configured AI providers first (GTX often returns 429 on cloud IPs)
+      const missingIndices: number[] = [];
+      for (let i = 0; i < finalCues.length; i += 1) {
+        const c = finalCues[i];
+        if (
+          c.text.trim() &&
+          (!c.translation.trim() || !c.translationUr.trim() || !c.translationSd.trim())
+        ) {
+          missingIndices.push(i);
+        }
+      }
+
+      if (missingIndices.length > 0 && !clientClosed) {
+        sendEvent({
+          type: "status",
+          stage: "translate",
+          progress: 92,
+          message: `Translating ${missingIndices.length} lines into English, Urdu & Sindhi...`,
+        });
+        try {
+          const toTranslate: RawTimedCue[] = missingIndices.map((idx) => ({
+            start: finalCues[idx].start,
+            end: finalCues[idx].end,
+            text: finalCues[idx].text,
+          }));
+          const sourceIsJapanese = toTranslate.some((c) => JP_CHAR_RE.test(c.text));
+          const aiTranslated = await translateTimedCuesWithProviderFallback(
+            toTranslate,
+            sourceIsJapanese
+          );
+          const merged = finalCues.map((c) => ({ ...c }));
+          missingIndices.forEach((origIdx, k) => {
+            const tr = aiTranslated[k];
+            if (!tr) return;
+            if (!merged[origIdx].translation.trim() && tr.translation.trim()) {
+              merged[origIdx].translation = tr.translation.trim();
+            }
+            if (!merged[origIdx].translationUr.trim() && tr.translationUr.trim()) {
+              merged[origIdx].translationUr = tr.translationUr.trim();
+            }
+            if (!merged[origIdx].translationSd.trim() && tr.translationSd.trim()) {
+              merged[origIdx].translationSd = tr.translationSd.trim();
+            }
+          });
+          finalCues = merged;
+        } catch (trErr) {
+          console.warn(
+            "[/api/choukai/auto-subtitles] AI translation pass failed, trying fallback:",
+            getErrorMessage(trErr)
+          );
+        }
+      }
+
+      // Final safety net for any individual blank fields left over
       finalCues = await fillMissingCueTranslations(finalCues);
 
       sendEvent({
