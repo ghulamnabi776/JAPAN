@@ -783,17 +783,16 @@ function getSentenceCorpus(): CorpusSentenceItem[] {
   }
 
   for (const track of CHOUKAI_TRACKS) {
-    const rawParts = String(track.transcriptJp || "")
-      .split(/(?<=[。！？])/)
+    const rawParts = (String(track.transcriptJp || "").match(/[^。！？]+[。！？]?/g) || [])
       .map((p) => p.trim())
       .filter(Boolean);
     const jpParts = rawParts.map((p) => stripFurigana(p));
-    const romParts = (track.romaji || "")
-      .split(/(?<=[.!?])\s+/)
+    const romParts = (String(track.romaji || "").match(/[^.!?]+[.!?]?/g) || [])
       .map((p) => p.trim())
       .filter(Boolean);
-    const enParts = (track.en || "")
-      .split(/(?<=[.!?])\s+|(?:\s+—\s+)/)
+    const enParts = String(track.en || "")
+      .split(/\s+—\s+/)
+      .flatMap((chunk) => chunk.match(/[^.!?]+[.!?]?/g) || [])
       .map((p) => p.trim())
       .filter(Boolean);
 

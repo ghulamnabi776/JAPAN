@@ -57,6 +57,8 @@ export interface CachedChoukaiSubtitleRecord {
   trSubName: string | null;
   trSrt: string | null;
   durationSec?: number;
+  offsetMs?: number;
+  lastTime?: number;
   trimmed?: boolean;
   source: CachedSubtitleSource;
   updatedAt: number;
@@ -288,6 +290,46 @@ export async function renameCachedChoukaiSubtitles(
   };
   await idbSet(cacheKey, updated, SUBTITLE_CACHE_STORE);
   return updated;
+}
+
+export async function findCachedChoukaiSubtitlesByMeta(
+  fileName: string,
+  fileSize: number
+): Promise<CachedChoukaiSubtitleRecord | null> {
+  const cleanName = String(fileName || "").trim().toLowerCase();
+  if (!cleanName && !fileSize) return null;
+  try {
+    const all = await listCachedChoukaiSubtitles();
+    const match = all.find((r) => {
+      if (r.kind !== "local") return false;
+      const rName = String(r.fileName || r.label || "").trim().toLowerCase();
+      const sameSize = fileSize > 0 && Number(r.fileSize || 0) === fileSize;
+      const sameName = Boolean(cleanName && rName === cleanName);
+      return sameSize && sameName;
+    });
+    return match || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function updateCachedChoukaiSubtitleMeta(
+  cacheKey: string,
+  patch: Partial<Pick<CachedChoukaiSubtitleRecord, "offsetMs" | "lastTime" | "durationSec">>
+): Promise<CachedChoukaiSubtitleRecord | null> {
+  if (!cacheKey) return null;
+  try {
+    const existing = await idbGet<CachedChoukaiSubtitleRecord>(cacheKey, SUBTITLE_CACHE_STORE);
+    if (!existing) return null;
+    const updated: CachedChoukaiSubtitleRecord = {
+      ...existing,
+      ...patch,
+    };
+    await idbSet(cacheKey, updated, SUBTITLE_CACHE_STORE);
+    return updated;
+  } catch {
+    return null;
+  }
 }
 
 export async function loadAllChoukaiUploads(): Promise<HydratedChoukaiUploads> {

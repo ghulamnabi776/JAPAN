@@ -768,6 +768,49 @@ async function translateTimedCuesWithGemini(
   });
 }
 
+function extractClients5Item(item: unknown): string {
+  if (typeof item === "string") return item.trim();
+  if (Array.isArray(item) && typeof item[0] === "string") return item[0].trim();
+  return "";
+}
+
+async function translateLinesClients5MultiQ(
+  lines: string[],
+  sl: string,
+  tl: string
+): Promise<string[] | null> {
+  if (!lines.length) return [];
+  const params = new URLSearchParams();
+  for (const line of lines) {
+    params.append("q", line.replace(/\r?\n+/g, " ").trim() || " ");
+  }
+  try {
+    const url = `https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=${encodeURIComponent(
+      sl
+    )}&tl=${encodeURIComponent(tl)}`;
+    const resp = await fetch(url, {
+      method: "POST",
+      signal: AbortSignal.timeout(6000),
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+      },
+      body: params.toString(),
+    });
+    if (!resp.ok) return null;
+    const data = (await resp.json()) as unknown;
+    if (!Array.isArray(data) || data.length !== lines.length) {
+      return null;
+    }
+    return data.map((item, i) =>
+      lines[i].trim() ? extractClients5Item(item) : ""
+    );
+  } catch {
+    return null;
+  }
+}
+
 async function translateSingleTextGtx(
   text: string,
   sl: string,
@@ -775,27 +818,98 @@ async function translateSingleTextGtx(
 ): Promise<string> {
   const clean = text.trim();
   if (!clean) return "";
+  // Try fast clients5 POST first (avoids gtx GET 429 rate limits)
+  try {
+    const mirrorUrl = `https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=${encodeURIComponent(
+      sl
+    )}&tl=${encodeURIComponent(tl)}`;
+    const resp = await fetch(mirrorUrl, {
+      method: "POST",
+      signal: AbortSignal.timeout(3500),
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+      },
+      body: new URLSearchParams({ q: clean }).toString(),
+    });
+    if (resp.ok) {
+      const data = (await resp.json()) as unknown;
+      if (Array.isArray(data) && data.length > 0) {
+        const out = extractClients5Item(data[0]);
+        if (out) return out;
+      }
+    }
+  } catch {
+    // fall through to gtx GET
+  }
+
   try {
     const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(
       sl
     )}&tl=${encodeURIComponent(tl)}&dt=t&q=${encodeURIComponent(clean)}`;
     const resp = await fetch(url, {
-      signal: AbortSignal.timeout(7000),
+      signal: AbortSignal.timeout(3500),
       headers: {
         "User-Agent":
           "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
       },
     });
+    if (resp.ok) {
+      const data = (await resp.json()) as [Array<[string, ...unknown[]]>, ...unknown[]];
+      if (Array.isArray(data?.[0])) {
+        const out = data[0]
+          .map((seg) => (Array.isArray(seg) && typeof seg[0] === "string" ? seg[0] : ""))
+          .join("")
+          .trim();
+        if (out) return out;
+      }
+    }
+  } catch {
+    // ignore
+  }
+
+  return "";
+}
+
+async function translateSingleTextMyMemoryNoApi(
+  text: string,
+  sl: string,
+  tl: string
+): Promise<string> {
+  const clean = text.trim();
+  if (!clean || clean.length > 480) return "";
+  const sourceLang = sl === "auto" ? (JP_CHAR_RE.test(clean) ? "ja" : "en") : sl;
+  if (sourceLang === tl) return clean;
+  try {
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(
+      clean
+    )}&langpair=${encodeURIComponent(`${sourceLang}|${tl}`)}`;
+    const resp = await fetch(url, { signal: AbortSignal.timeout(3500) });
     if (!resp.ok) return "";
-    const data = (await resp.json()) as [Array<[string, ...unknown[]]>, ...unknown[]];
-    if (!Array.isArray(data?.[0])) return "";
-    return data[0]
-      .map((seg) => (Array.isArray(seg) && typeof seg[0] === "string" ? seg[0] : ""))
-      .join("")
-      .trim();
+    const data = (await resp.json()) as {
+      responseStatus?: number;
+      responseData?: { translatedText?: string };
+    };
+    if (data?.responseStatus && data.responseStatus !== 200) return "";
+    const tr = String(data?.responseData?.translatedText || "").trim();
+    if (!tr || /^MYMEMORY WARNING/i.test(tr)) return "";
+    return tr;
   } catch {
     return "";
   }
+}
+
+async function translateSingleTextFreeNoApi(
+  text: string,
+  sl: string,
+  tl: string
+): Promise<string> {
+  const clean = text.trim();
+  if (!clean) return "";
+  const fromGtx = await translateSingleTextGtx(clean, sl, tl);
+  if (fromGtx) return fromGtx;
+  return translateSingleTextMyMemoryNoApi(clean, sl, tl);
 }
 
 async function translateLinesGtxBatch(
@@ -804,28 +918,70 @@ async function translateLinesGtxBatch(
   tl: string
 ): Promise<string[]> {
   if (!lines.length) return [];
-  const sep = "\n";
-  const joined = lines.map((l) => l.replace(/\r?\n+/g, " ").trim()).join(sep);
-  if (joined.length <= 2400) {
-    const bulk = await translateSingleTextGtx(joined, sl, tl);
-    if (bulk) {
-      const split = bulk.split(/\r?\n/).map((s) => s.trim());
-      if (split.length === lines.length) {
-        return split;
-      }
+
+  // Primary: ultra-fast clients5 multi-q POST (exact 1:1 array, no newline merge issues)
+  const MAX_MULTI_Q_LINES = 50;
+  const MAX_MULTI_Q_CHARS = 3800;
+  const subChunks: Array<{ start: number; items: string[] }> = [];
+  let cur: string[] = [];
+  let curChars = 0;
+  let curStart = 0;
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const item = lines[i];
+    const len = item.length;
+    if (
+      cur.length > 0 &&
+      (cur.length >= MAX_MULTI_Q_LINES || curChars + len > MAX_MULTI_Q_CHARS)
+    ) {
+      subChunks.push({ start: curStart, items: cur });
+      cur = [];
+      curChars = 0;
+      curStart = i;
     }
+    cur.push(item);
+    curChars += len;
   }
+  if (cur.length > 0) subChunks.push({ start: curStart, items: cur });
+
   const results = new Array<string>(lines.length).fill("");
-  const CONCURRENCY = 5;
-  for (let i = 0; i < lines.length; i += CONCURRENCY) {
-    const slice = lines.slice(i, i + CONCURRENCY);
-    const translated = await Promise.all(
-      slice.map((line) => translateSingleTextGtx(line, sl, tl))
-    );
-    for (let j = 0; j < translated.length; j++) {
-      results[i + j] = translated[j];
+  const failedIndices: number[] = [];
+
+  await Promise.all(
+    subChunks.map(async (chunk) => {
+      const multi = await translateLinesClients5MultiQ(chunk.items, sl, tl);
+      if (multi) {
+        for (let j = 0; j < multi.length; j += 1) {
+          if (multi[j]) {
+            results[chunk.start + j] = multi[j];
+          } else if (chunk.items[j].trim()) {
+            failedIndices.push(chunk.start + j);
+          }
+        }
+      } else {
+        for (let j = 0; j < chunk.items.length; j += 1) {
+          if (chunk.items[j].trim()) {
+            failedIndices.push(chunk.start + j);
+          }
+        }
+      }
+    })
+  );
+
+  // Fast bounded fallback only for lines that clients5 missed (capped to avoid long stalls)
+  if (failedIndices.length > 0) {
+    const retryIndices = failedIndices.slice(0, 25);
+    const CONCURRENCY = 6;
+    for (let i = 0; i < retryIndices.length; i += CONCURRENCY) {
+      const slice = retryIndices.slice(i, i + CONCURRENCY);
+      await Promise.all(
+        slice.map(async (idx) => {
+          results[idx] = await translateSingleTextFreeNoApi(lines[idx], sl, tl);
+        })
+      );
     }
   }
+
   return results;
 }
 
@@ -833,34 +989,46 @@ async function translateTimedCuesWithFreeGtxFallback(
   rawCues: RawTimedCue[],
   sourceIsJapanese: boolean
 ): Promise<OnlineSubtitleCue[]> {
-  const BATCH_SIZE = 20;
-  const out: OnlineSubtitleCue[] = [];
+  if (!rawCues.length) return [];
+  const BATCH_SIZE = 50;
+  const BATCH_CONCURRENCY = 3;
   const sl = sourceIsJapanese ? "ja" : "auto";
+  const out = new Array<OnlineSubtitleCue>(rawCues.length);
 
+  const offsets: number[] = [];
   for (let offset = 0; offset < rawCues.length; offset += BATCH_SIZE) {
-    const chunk = rawCues.slice(offset, offset + BATCH_SIZE);
-    const texts = chunk.map((c) => c.text);
-    const [jaLines, enLines, urLines, sdLines] = await Promise.all([
-      sourceIsJapanese
-        ? Promise.resolve(texts)
-        : translateLinesGtxBatch(texts, sl, "ja"),
-      translateLinesGtxBatch(texts, sl, "en"),
-      translateLinesGtxBatch(texts, sl, "ur"),
-      translateLinesGtxBatch(texts, sl, "sd"),
-    ]);
+    offsets.push(offset);
+  }
 
-    for (let i = 0; i < chunk.length; i++) {
-      const cue = chunk[i];
-      out.push({
-        id: offset + i,
-        start: cue.start,
-        end: cue.end,
-        text: (sourceIsJapanese ? cue.text : jaLines[i]) || cue.text,
-        translation: enLines[i] || (!sourceIsJapanese ? cue.text : ""),
-        translationUr: urLines[i] || "",
-        translationSd: sdLines[i] || "",
-      });
-    }
+  for (let w = 0; w < offsets.length; w += BATCH_CONCURRENCY) {
+    const wave = offsets.slice(w, w + BATCH_CONCURRENCY);
+    await Promise.all(
+      wave.map(async (offset) => {
+        const chunk = rawCues.slice(offset, offset + BATCH_SIZE);
+        const texts = chunk.map((c) => c.text);
+        const [jaLines, enLines, urLines, sdLines] = await Promise.all([
+          sourceIsJapanese
+            ? Promise.resolve(texts)
+            : translateLinesGtxBatch(texts, sl, "ja"),
+          translateLinesGtxBatch(texts, sl, "en"),
+          translateLinesGtxBatch(texts, sl, "ur"),
+          translateLinesGtxBatch(texts, sl, "sd"),
+        ]);
+
+        for (let i = 0; i < chunk.length; i += 1) {
+          const cue = chunk[i];
+          out[offset + i] = {
+            id: offset + i,
+            start: cue.start,
+            end: cue.end,
+            text: (sourceIsJapanese ? cue.text : jaLines[i]) || cue.text,
+            translation: enLines[i] || (!sourceIsJapanese ? cue.text : ""),
+            translationUr: urLines[i] || "",
+            translationSd: sdLines[i] || "",
+          };
+        }
+      })
+    );
   }
   return out;
 }
@@ -1759,15 +1927,7 @@ async function transcribeChunkWithWhisperProvider(
   }
 
   const sourceIsJapanese = rawCues.some((c) => JP_CHAR_RE.test(c.text));
-  const preferredOrder: SubtitleProvider[] =
-    provider === "groq"
-      ? ["groq", "openai", "openrouter", "gemini"]
-      : ["openai", "groq", "openrouter", "gemini"];
-  return translateTimedCuesWithProviderFallback(
-    rawCues,
-    sourceIsJapanese,
-    preferredOrder
-  );
+  return translateTimedCuesWithFreeGtxFallback(rawCues, sourceIsJapanese);
 }
 
 async function transcribeChunkWithOpenRouter(
@@ -2257,29 +2417,10 @@ Include the exact full youtube.com/watch?v=... URL for each result.`,
 
       if (captionResult.cues.length > 0 && isJapaneseCaption) {
         sourceType = "youtube-ja-captions";
-        if (hasApiKey) {
-          try {
-            cues = await translateTimedCuesWithGemini(
-              getAiClient(),
-              captionResult.cues,
-              true
-            );
-          } catch (gemErr) {
-            console.warn(
-              "[/api/choukai/load-video] Gemini translation failed, using fallback:",
-              getErrorMessage(gemErr)
-            );
-            cues = await translateTimedCuesWithFreeGtxFallback(
-              captionResult.cues,
-              true
-            );
-          }
-        } else {
-          cues = await translateTimedCuesWithFreeGtxFallback(
-            captionResult.cues,
-            true
-          );
-        }
+        cues = await translateTimedCuesWithFreeGtxFallback(
+          captionResult.cues,
+          true
+        );
       } else {
         if (hasApiKey) {
           try {
@@ -2305,29 +2446,10 @@ Include the exact full youtube.com/watch?v=... URL for each result.`,
 
         if (cues.length === 0 && captionResult.cues.length > 0) {
           sourceType = "youtube-translated-captions";
-          if (hasApiKey) {
-            try {
-              cues = await translateTimedCuesWithGemini(
-                getAiClient(),
-                captionResult.cues,
-                false
-              );
-            } catch (gemErr) {
-              console.warn(
-                "[/api/choukai/load-video] Gemini caption translation failed, using fallback:",
-                getErrorMessage(gemErr)
-              );
-              cues = await translateTimedCuesWithFreeGtxFallback(
-                captionResult.cues,
-                false
-              );
-            }
-          } else {
-            cues = await translateTimedCuesWithFreeGtxFallback(
-              captionResult.cues,
-              false
-            );
-          }
+          cues = await translateTimedCuesWithFreeGtxFallback(
+            captionResult.cues,
+            false
+          );
         } else if (cues.length === 0 && !hasApiKey) {
           throw new MissingApiKeyError();
         }
@@ -2389,7 +2511,8 @@ Include the exact full youtube.com/watch?v=... URL for each result.`,
       }
 
       const sourceIsJapanese = normalized.some((c) => JP_CHAR_RE.test(c.text));
-      let translated = await translateTimedCuesWithProviderFallback(
+      // Always use free no-API translation (Google gtx + mirror + MyMemory fallback)
+      let translated = await translateTimedCuesWithFreeGtxFallback(
         normalized,
         sourceIsJapanese
       );
@@ -2610,13 +2733,13 @@ Include the exact full youtube.com/watch?v=... URL for each result.`,
             text: finalCues[idx].text,
           }));
           const sourceIsJapanese = toTranslate.some((c) => JP_CHAR_RE.test(c.text));
-          const aiTranslated = await translateTimedCuesWithProviderFallback(
+          const freeTranslated = await translateTimedCuesWithFreeGtxFallback(
             toTranslate,
             sourceIsJapanese
           );
           const merged = finalCues.map((c) => ({ ...c }));
           missingIndices.forEach((origIdx, k) => {
-            const tr = aiTranslated[k];
+            const tr = freeTranslated[k];
             if (!tr) return;
             if (!merged[origIdx].translation.trim() && tr.translation.trim()) {
               merged[origIdx].translation = tr.translation.trim();
@@ -2631,7 +2754,7 @@ Include the exact full youtube.com/watch?v=... URL for each result.`,
           finalCues = merged;
         } catch (trErr) {
           console.warn(
-            "[/api/choukai/auto-subtitles] AI translation pass failed, trying fallback:",
+            "[/api/choukai/auto-subtitles] Free translation pass failed, retrying missing fields:",
             getErrorMessage(trErr)
           );
         }

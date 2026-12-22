@@ -9,22 +9,36 @@ export interface AutoSyncResult {
   reason?: string;
 }
 
-interface CachedVad {
+export interface SpeechVadEnvelope {
   frameSec: number;
   durationSec: number;
-  vadCentered: Float32Array;
-  vadPrefix: Float64Array;
+  vadNorm: Float32Array;
   vadOnset: Float32Array;
+  vadWordSmooth?: Float32Array;
 }
 
-const FRAME_SEC = 0.05; // 50ms resolution (20 frames/sec)
-const MAX_BLOB_BYTES = 180 * 1024 * 1024; // 180 MB browser decode safety cap
+interface CachedVad extends SpeechVadEnvelope {
+  vadWordSmooth: Float32Array;
+  vadCentered: Float32Array;
+  vadPrefix: Float64Array;
+  vadOnsetCoarse: Float32Array;
+  vadOffset: Float32Array;
+  vadOffsetCoarse: Float32Array;
+}
+
+const FRAME_SEC = 0.02; // 20ms high-precision resolution (50 frames/sec)
+const MAX_BLOB_BYTES = 180 * 1024 * 1024; // 180 MB manual auto-sync cap
+export const MAX_AUTO_WARM_BYTES = 20 * 1024 * 1024; // 20 MB safe auto pre-warm cap (prevents mobile RAM spikes)
 const SEARCH_WINDOW_SEC = 90; // search +/- 90 seconds
-const COARSE_STEP_FRAMES = 4; // 200ms coarse step
-const REFINE_RADIUS_FRAMES = 9; // +/- 450ms fine search
+const COARSE_STEP_FRAMES = Math.round(0.14 / FRAME_SEC); // 140ms coarse step (matches dilated coarse halo)
+const MID_STEP_FRAMES = Math.round(0.06 / FRAME_SEC); // 60ms mid-refine step
+const MID_RADIUS_FRAMES = Math.round(0.36 / FRAME_SEC); // +/- 360ms mid search
+const FINE_RADIUS_FRAMES = Math.round(0.14 / FRAME_SEC); // +/- 140ms 20ms fine search
 const DRIFT_SCALES = [0.95904096, 0.96, 1.0, 1.04166667, 1.04270833] as const;
 
 const vadCache = new WeakMap<Blob, CachedVad>();
+const vadInFlight = new WeakMap<Blob, Promise<CachedVad>>();
+
 let lastClipAudioCache: { blob: Blob; buffer: AudioBuffer } | null = null;
 
 function percentile(sorted: Float32Array, p: number): number {
@@ -34,6 +48,25 @@ function percentile(sorted: Float32Array, p: number): number {
     Math.min(sorted.length - 1, Math.floor(p * (sorted.length - 1)))
   );
   return sorted[idx];
+}
+
+function dilateEnvelope(src: Float32Array, radiusFrames: number, minDecay = 0.25): Float32Array {
+  const n = src.length;
+  const out = new Float32Array(n);
+  for (let f = 0; f < n; f += 1) {
+    let m = src[f];
+    const lo = Math.max(0, f - radiusFrames);
+    const hi = Math.min(n - 1, f + radiusFrames);
+    for (let k = lo; k <= hi; k += 1) {
+      if (k === f) continue;
+      const dist = Math.abs(k - f) / radiusFrames;
+      const w = 1 - dist * (1 - minDecay);
+      const val = src[k] * w;
+      if (val > m) m = val;
+    }
+    out[f] = m;
+  }
+  return out;
 }
 
 function extractSpeechVad(audioBuffer: AudioBuffer): CachedVad {
@@ -48,28 +81,34 @@ function extractSpeechVad(audioBuffer: AudioBuffer): CachedVad {
     channels.push(audioBuffer.getChannelData(c));
   }
 
-  // Lightweight 1-pole speech-band filter (~280 Hz HPF + ~3400 Hz LPF)
+  // Lightweight 1-pole speech-band filter (~280 Hz HPF + ~3400 Hz LPF),
+  // consonant presence filter (~1800 Hz HPF) for crisp Japanese plosive/fricative onsets,
   // plus ~220 Hz bass-only LPF to suppress music booms & rumble.
   const dt = 1 / sampleRate;
   const rcHp = 1 / (2 * Math.PI * 280);
   const alphaHp = rcHp / (rcHp + dt);
   const rcLp = 1 / (2 * Math.PI * 3400);
   const alphaLp = dt / (rcLp + dt);
+  const rcCons = 1 / (2 * Math.PI * 1800);
+  const alphaCons = rcCons / (rcCons + dt);
   const rcBass = 1 / (2 * Math.PI * 220);
   const alphaBass = dt / (rcBass + dt);
 
   let prevX = 0;
   let hpY = 0;
   let lpY = 0;
+  let consY = 0;
   let bassY = 0;
 
   const speechEnergy = new Float32Array(numFrames);
+  const consEnergy = new Float32Array(numFrames);
   const bassEnergy = new Float32Array(numFrames);
 
   for (let f = 0; f < numFrames; f += 1) {
     const start = f * samplesPerFrame;
     const end = Math.min(totalSamples, start + samplesPerFrame);
     let sumSpeechSq = 0;
+    let sumConsSq = 0;
     let sumBassSq = 0;
     const count = Math.max(1, end - start);
 
@@ -80,16 +119,20 @@ function extractSpeechVad(audioBuffer: AudioBuffer): CachedVad {
       }
       x /= numChannels;
 
-      hpY = alphaHp * (hpY + x - prevX);
+      const dx = x - prevX;
+      hpY = alphaHp * (hpY + dx);
       prevX = x;
       lpY += alphaLp * (hpY - lpY);
+      consY = alphaCons * (consY + dx);
       bassY += alphaBass * (x - bassY);
 
       sumSpeechSq += lpY * lpY;
+      sumConsSq += consY * consY;
       sumBassSq += bassY * bassY;
     }
 
     speechEnergy[f] = Math.log(Math.sqrt(sumSpeechSq / count) + 1e-6);
+    consEnergy[f] = Math.log(Math.sqrt(sumConsSq / count) + 1e-6);
     bassEnergy[f] = Math.sqrt(sumBassSq / count);
   }
 
@@ -99,54 +142,88 @@ function extractSpeechVad(audioBuffer: AudioBuffer): CachedVad {
   const ceil = percentile(sorted, 0.88);
   const span = Math.max(0.35, ceil - floor);
 
+  const sortedCons = Float32Array.from(consEnergy).sort();
+  const consFloor = percentile(sortedCons, 0.25);
+  const consCeil = percentile(sortedCons, 0.9);
+  const consSpan = Math.max(0.35, consCeil - consFloor);
+
   const rawVad = new Float32Array(numFrames);
+  const rawCons = new Float32Array(numFrames);
   for (let f = 0; f < numFrames; f += 1) {
     const norm = (speechEnergy[f] - floor) / span;
-    let prob = Math.max(0, Math.min(1, norm));
+    const cNorm = Math.max(0, Math.min(1, (consEnergy[f] - consFloor) / consSpan));
+    let prob = Math.max(0, Math.min(1, norm * 0.84 + cNorm * 0.16));
     // Softly downweight frames dominated by sub-220Hz rumble/bass music
     const sRms = Math.exp(speechEnergy[f]);
     const bRms = bassEnergy[f];
     if (bRms > 0.01 && sRms / (bRms + 1e-5) < 0.35) {
-      prob *= 0.45;
+      prob *= 0.4;
     }
     rawVad[f] = prob;
+    rawCons[f] = cNorm;
   }
 
-  // Light temporal smoothing [0.25, 0.5, 0.25]
-  const vad = new Float32Array(numFrames);
+  // Light temporal smoothing [0.2, 0.6, 0.2] preserves crisp 20ms syllable edges for sync
+  const vadNorm = new Float32Array(numFrames);
   for (let f = 0; f < numFrames; f += 1) {
     const a = f > 0 ? rawVad[f - 1] : rawVad[f];
     const b = rawVad[f];
     const c = f + 1 < numFrames ? rawVad[f + 1] : rawVad[f];
-    vad[f] = a * 0.25 + b * 0.5 + c * 0.25;
+    vadNorm[f] = a * 0.2 + b * 0.6 + c * 0.2;
   }
 
-  // Rising-edge speech onset detector with +/-50ms tolerance window
+  // Dedicated 5-tap (~100ms) smoothed envelope for word alignment so Japanese plosives don't cause false dips
+  const vadWordSmooth = new Float32Array(numFrames);
+  for (let f = 0; f < numFrames; f += 1) {
+    const p2 = f > 1 ? vadNorm[f - 2] : vadNorm[0];
+    const p1 = f > 0 ? vadNorm[f - 1] : vadNorm[0];
+    const p0 = vadNorm[f];
+    const n1 = f + 1 < numFrames ? vadNorm[f + 1] : vadNorm[numFrames - 1];
+    const n2 = f + 2 < numFrames ? vadNorm[f + 2] : vadNorm[numFrames - 1];
+    vadWordSmooth[f] = p2 * 0.1 + p1 * 0.2 + p0 * 0.4 + n1 * 0.2 + n2 * 0.1;
+  }
+
+  // Rising-edge speech onset detector + falling-edge speech offset detector
   const rawOnset = new Float32Array(numFrames);
-  for (let f = 1; f < numFrames; f += 1) {
-    const diff = vad[f] - vad[f - 1];
-    if (diff > 0) {
-      rawOnset[f] = Math.min(1, diff * 2.5);
+  const rawOffset = new Float32Array(numFrames);
+  for (let f = 3; f < numFrames; f += 1) {
+    const before = (vadNorm[f - 3] + vadNorm[f - 2] + vadNorm[f - 1]) / 3;
+    const afterEnd = Math.min(numFrames - 1, f + 2);
+    let afterSum = 0;
+    let afterCnt = 0;
+    for (let k = f; k <= afterEnd; k += 1) {
+      afterSum += vadNorm[k];
+      afterCnt += 1;
+    }
+    const after = afterSum / Math.max(1, afterCnt);
+    const riseVad = after - before;
+    const riseCons = rawCons[f] - rawCons[f - 2];
+    if (riseVad > 0.04 || riseCons > 0.12) {
+      const combined = (riseVad > 0 ? riseVad * 2.5 : 0) + (riseCons > 0 ? riseCons * 0.45 : 0);
+      rawOnset[f] = Math.min(1, combined);
+    }
+    const fallVad = before - after;
+    if (fallVad > 0.04) {
+      rawOffset[f] = Math.min(1, fallVad * 2.4);
     }
   }
-  const vadOnset = new Float32Array(numFrames);
-  for (let f = 0; f < numFrames; f += 1) {
-    let m = rawOnset[f];
-    if (f > 0 && rawOnset[f - 1] * 0.7 > m) m = rawOnset[f - 1] * 0.7;
-    if (f + 1 < numFrames && rawOnset[f + 1] * 0.7 > m) m = rawOnset[f + 1] * 0.7;
-    vadOnset[f] = m;
-  }
+
+  // Fine halo (+/-40ms) for 20ms peak locking + wide halo (+/-160ms) so 140ms coarse search never misses an onset
+  const vadOnset = dilateEnvelope(rawOnset, 2, 0.52);
+  const vadOnsetCoarse = dilateEnvelope(rawOnset, 8, 0.22);
+  const vadOffset = dilateEnvelope(rawOffset, 2, 0.52);
+  const vadOffsetCoarse = dilateEnvelope(rawOffset, 8, 0.22);
 
   // Zero-mean center VAD so silent segments don't bias correlation
   let sum = 0;
   for (let f = 0; f < numFrames; f += 1) {
-    sum += vad[f];
+    sum += vadNorm[f];
   }
   const mean = sum / numFrames;
   const vadCentered = new Float32Array(numFrames);
   const vadPrefix = new Float64Array(numFrames + 1);
   for (let f = 0; f < numFrames; f += 1) {
-    const v = vad[f] - mean;
+    const v = vadNorm[f] - mean;
     vadCentered[f] = v;
     vadPrefix[f + 1] = vadPrefix[f] + v;
   }
@@ -154,43 +231,253 @@ function extractSpeechVad(audioBuffer: AudioBuffer): CachedVad {
   return {
     frameSec: FRAME_SEC,
     durationSec: audioBuffer.duration,
+    vadNorm,
+    vadWordSmooth,
     vadCentered,
     vadPrefix,
     vadOnset,
+    vadOnsetCoarse,
+    vadOffset,
+    vadOffsetCoarse,
   };
 }
 
 async function getOrComputeVad(blob: Blob): Promise<CachedVad> {
   const existing = vadCache.get(blob);
   if (existing) return existing;
+  const pending = vadInFlight.get(blob);
+  if (pending) return pending;
 
-  const arrayBuffer = await blob.arrayBuffer();
-  const AudioCtx =
-    window.AudioContext ||
-    (window as unknown as { webkitAudioContext: typeof AudioContext })
-      .webkitAudioContext;
+  const task = (async () => {
+    const arrayBuffer = await blob.arrayBuffer();
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext })
+        .webkitAudioContext;
 
-  if (!AudioCtx) {
-    throw new Error("Web Audio API is not supported in this browser.");
-  }
+    if (!AudioCtx) {
+      throw new Error("Web Audio API is not supported in this browser.");
+    }
 
-  let audioCtx: AudioContext;
+    let audioCtx: AudioContext;
+    try {
+      // 16kHz is universally supported across mobile WebViews, Chrome, Safari & Firefox
+      audioCtx = new AudioCtx({ sampleRate: 16000 });
+    } catch {
+      audioCtx = new AudioCtx();
+    }
+
+    try {
+      const decoded = await audioCtx.decodeAudioData(arrayBuffer);
+      const vad = extractSpeechVad(decoded);
+      vadCache.set(blob, vad);
+      return vad;
+    } finally {
+      void audioCtx.close().catch(() => {
+        // Ignore close errors
+      });
+    }
+  })();
+
+  vadInFlight.set(blob, task);
   try {
-    audioCtx = new AudioCtx({ sampleRate: 8000 });
-  } catch {
-    audioCtx = new AudioCtx();
-  }
-
-  try {
-    const decoded = await audioCtx.decodeAudioData(arrayBuffer);
-    const vad = extractSpeechVad(decoded);
-    vadCache.set(blob, vad);
-    return vad;
+    return await task;
   } finally {
-    void audioCtx.close().catch(() => {
-      // Ignore close errors
-    });
+    vadInFlight.delete(blob);
   }
+}
+
+export function getCachedSpeechVad(blob: Blob | null): SpeechVadEnvelope | null {
+  if (!blob) return null;
+  const vad = vadCache.get(blob);
+  if (!vad) return null;
+  return {
+    frameSec: vad.frameSec,
+    durationSec: vad.durationSec,
+    vadNorm: vad.vadNorm,
+    vadWordSmooth: vad.vadWordSmooth,
+    vadOnset: vad.vadOnset,
+  };
+}
+
+export async function prepareSpeechVad(blob: Blob): Promise<SpeechVadEnvelope | null> {
+  const cached = getCachedSpeechVad(blob);
+  if (cached) return cached;
+  if (!blob || blob.size > MAX_AUTO_WARM_BYTES) return null;
+  try {
+    const vad = await getOrComputeVad(blob);
+    return {
+      frameSec: vad.frameSec,
+      durationSec: vad.durationSec,
+      vadNorm: vad.vadNorm,
+      vadWordSmooth: vad.vadWordSmooth,
+      vadOnset: vad.vadOnset,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Audio-driven forced word alignment inside a single subtitle cue.
+ * Uses the smoothed speech energy envelope (~100ms) so Japanese consonants never cause false dips,
+ * trims genuine leading/trailing silence safely (bounded <= 28% per side), maps mora+pause targets
+ * across cumulative acoustic energy, and snaps internal word boundaries to nearby pauses (+/-70ms).
+ */
+export function alignWordTimingsToSpeechEnvelope(
+  vad: SpeechVadEnvelope | null,
+  cueStartSec: number,
+  cueEndSec: number,
+  wordSpeechWeights: number[],
+  pauseAfterWeights: number[]
+): Array<{ startSec: number; endSec: number }> {
+  const count = wordSpeechWeights.length;
+  if (count === 0) return [];
+  const safeStart = Math.max(0, Number.isFinite(cueStartSec) ? cueStartSec : 0);
+  const safeEnd = Math.max(safeStart + 0.12, Number.isFinite(cueEndSec) ? cueEndSec : safeStart + 1);
+  const cueDur = safeEnd - safeStart;
+
+  let totalWeight = 0;
+  for (let i = 0; i < count; i += 1) {
+    const sw = Number.isFinite(wordSpeechWeights[i]) ? Math.max(0.05, wordSpeechWeights[i]) : 1;
+    const pw = Number.isFinite(pauseAfterWeights[i]) ? Math.max(0, pauseAfterWeights[i]) : 0;
+    totalWeight += sw + pw;
+  }
+  if (totalWeight <= 0) totalWeight = count;
+
+  const linearFallback = (): Array<{ startSec: number; endSec: number }> => {
+    const out: Array<{ startSec: number; endSec: number }> = [];
+    let cursor = 0;
+    for (let i = 0; i < count; i += 1) {
+      const sw = Number.isFinite(wordSpeechWeights[i]) ? Math.max(0.05, wordSpeechWeights[i]) : 1;
+      const pw = Number.isFinite(pauseAfterWeights[i]) ? Math.max(0, pauseAfterWeights[i]) : 0;
+      const s = safeStart + (cursor / totalWeight) * cueDur;
+      const e = safeStart + ((cursor + sw) / totalWeight) * cueDur;
+      out.push({ startSec: s, endSec: Math.max(s + 0.03, e) });
+      cursor += sw + pw;
+    }
+    return out;
+  };
+
+  const env = vad?.vadWordSmooth && vad.vadWordSmooth.length ? vad.vadWordSmooth : vad?.vadNorm;
+  if (!vad || !env || !env.length || cueDur < 0.25) {
+    return linearFallback();
+  }
+
+  const n = env.length;
+  const invF = 1 / vad.frameSec;
+  const cueStartF = Math.max(0, Math.min(n - 1, Math.floor(safeStart * invF)));
+  const cueEndF = Math.max(cueStartF, Math.min(n - 1, Math.ceil(safeEnd * invF)));
+  if (cueEndF - cueStartF < 6) {
+    return linearFallback();
+  }
+
+  // Local cue energy stats so quiet dialogue aligns cleanly while music/silence falls back
+  let maxE = 0;
+  let sumE = 0;
+  const cueLenF = cueEndF - cueStartF + 1;
+  for (let f = cueStartF; f <= cueEndF; f += 1) {
+    const v = env[f];
+    sumE += v;
+    if (v > maxE) maxE = v;
+  }
+  const meanE = sumE / cueLenF;
+  if (maxE < 0.2 || meanE < 0.06) {
+    return linearFallback();
+  }
+
+  // Step 1: Trim genuine dead silence at cue edges (strictly capped to <= 28% or 0.65s per side)
+  const maxTrimFrames = Math.min(Math.round(0.65 * invF), Math.floor(cueLenF * 0.28));
+  const trimThresh = Math.max(0.11, Math.min(0.26, maxE * 0.25));
+  let sF = cueStartF;
+  const sLimit = Math.min(cueEndF - 4, cueStartF + maxTrimFrames);
+  while (sF < sLimit && env[sF] < trimThresh && vad.vadOnset[sF] < 0.35) {
+    sF += 1;
+  }
+  sF = Math.max(cueStartF, sF - 1);
+
+  let eF = cueEndF;
+  const eLimit = Math.max(sF + 4, cueEndF - maxTrimFrames);
+  while (eF > eLimit && env[eF] < trimThresh * 0.85) {
+    eF -= 1;
+  }
+  eF = Math.min(cueEndF, eF + 1);
+
+  const activeLen = eF - sF + 1;
+  if (activeLen < 4) return linearFallback();
+
+  // Step 2: Cumulative acoustic energy map (gentle floor keeps sweep responsive during soft syllables)
+  const cum = new Float64Array(activeLen + 1);
+  for (let i = 0; i < activeLen; i += 1) {
+    const v = env[sF + i];
+    const weighted = v * v * 0.55 + v * 0.45 + 0.09;
+    cum[i + 1] = cum[i] + weighted;
+  }
+  const totalEnergy = cum[activeLen];
+  if (totalEnergy <= 0) return linearFallback();
+
+  const mapEnergyFracToFrame = (frac: number): number => {
+    const target = Math.max(0, Math.min(1, frac)) * totalEnergy;
+    let lo = 0;
+    let hi = activeLen;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (cum[mid] < target) lo = mid + 1;
+      else hi = mid;
+    }
+    return sF + Math.max(0, Math.min(activeLen - 1, lo));
+  };
+
+  // Step 3: Map each word's speech span and snap internal boundaries to closest local pause (+/-70ms)
+  const out: Array<{ startSec: number; endSec: number }> = [];
+  let cursor = 0;
+  const minWordFrames = Math.max(2, Math.round(0.055 * invF)); // >= 55ms per word
+  const snapRadius = Math.max(1, Math.round(0.07 * invF)); // +/- 70ms gentle pause snap
+  let prevEndF = sF;
+
+  for (let i = 0; i < count; i += 1) {
+    const wSpeech = Number.isFinite(wordSpeechWeights[i]) ? Math.max(0.05, wordSpeechWeights[i]) : 1;
+    const wPause = Number.isFinite(pauseAfterWeights[i]) ? Math.max(0, pauseAfterWeights[i]) : 0;
+    const startFrac = cursor / totalWeight;
+    const endFrac = (cursor + wSpeech) / totalWeight;
+
+    let wsF = i === 0 ? sF : mapEnergyFracToFrame(startFrac);
+    let weF = i === count - 1 ? eF : mapEnergyFracToFrame(endFrac);
+
+    if (i > 0) {
+      const lo = Math.max(prevEndF, wsF - snapRadius);
+      const hi = Math.min(eF - minWordFrames, wsF + snapRadius);
+      if (hi > lo) {
+        let bestF = wsF;
+        let bestCost = Infinity;
+        for (let f = lo; f <= hi; f += 1) {
+          const distPenalty = (Math.abs(f - wsF) / snapRadius) * 0.36;
+          const cost = env[f] + distPenalty;
+          if (cost < bestCost) {
+            bestCost = cost;
+            bestF = f;
+          }
+        }
+        wsF = bestF;
+        if (out.length > 0 && wPause === 0 && (pauseAfterWeights[i - 1] || 0) === 0 && wsF > prevEndF) {
+          out[out.length - 1].endSec = wsF * vad.frameSec;
+        }
+      }
+    }
+
+    if (wsF < prevEndF) wsF = prevEndF;
+    if (weF <= wsF + minWordFrames) weF = Math.min(eF, wsF + minWordFrames);
+    if (weF <= wsF) weF = wsF + 1;
+
+    out.push({
+      startSec: wsF * vad.frameSec,
+      endSec: weF * vad.frameSec,
+    });
+    prevEndF = weF;
+    cursor += wSpeech + wPause;
+  }
+
+  return out;
 }
 
 interface CueFrameRange {
@@ -205,18 +492,24 @@ function scoreLag(
   cueRanges: CueFrameRange[],
   vad: CachedVad,
   lagFrames: number,
-  scaleFactor = 1.0
+  scaleFactor = 1.0,
+  coarse = false
 ): number {
   const n = vad.vadCentered.length;
   const prefix = vad.vadPrefix;
-  const onset = vad.vadOnset;
+  const onset = coarse ? vad.vadOnsetCoarse : vad.vadOnset;
+  const offset = coarse ? vad.vadOffsetCoarse : vad.vadOffset;
   let overlapSum = 0;
   let totalFrames = 0;
+  let totalCueFrames = 0;
+  let preGapSum = 0;
+  let preGapFrames = 0;
   let onsetSum = 0;
-  let onsetCount = 0;
+  let offsetSum = 0;
   const invFrame = 1 / vad.frameSec;
+  const cueCount = cueRanges.length;
 
-  for (let i = 0; i < cueRanges.length; i += 1) {
+  for (let i = 0; i < cueCount; i += 1) {
     const c = cueRanges[i];
     const sF =
       scaleFactor === 1.0
@@ -227,6 +520,7 @@ function scoreLag(
         ? c.endF + lagFrames
         : Math.round(c.endSec * scaleFactor * invFrame) + lagFrames;
 
+    totalCueFrames += Math.max(1, eF - sF);
     if (eF <= 0 || sF >= n) continue;
     const cs = sF < 0 ? 0 : sF;
     const ce = eF > n ? n : eF;
@@ -234,16 +528,32 @@ function scoreLag(
       overlapSum += prefix[ce] - prefix[cs];
       totalFrames += ce - cs;
     }
+    // Check brief silence contrast immediately before cue start (penalizes landing inside continuous speech)
+    if (sF >= 5 && sF < n) {
+      preGapSum += prefix[sF - 1] - prefix[sF - 5];
+      preGapFrames += 4;
+    }
     if (sF >= 0 && sF < n) {
       onsetSum += onset[sF];
-      onsetCount += 1;
+      offsetSum += eF >= 0 && eF < n ? offset[eF] : 0;
     }
   }
 
-  if (totalFrames < 10) return -1;
+  // Reject degenerate shifts that push more than 55% of subtitles outside the video
+  if (totalFrames < 12 || totalCueFrames <= 0) return -1;
+  const coverage = totalFrames / totalCueFrames;
+  if (coverage < 0.45) return -1;
+
+  // Normalize by total cue count/frames (zero free bonus for throwing cues out of bounds!)
   const normOverlap = overlapSum / totalFrames;
-  const normOnset = onsetCount > 0 ? onsetSum / onsetCount : 0;
-  return normOverlap * 0.68 + normOnset * 0.32;
+  const normPreGap = preGapFrames > 0 ? preGapSum / preGapFrames : 0;
+  const normOnset = cueCount > 0 ? onsetSum / cueCount : 0;
+  const normOffset = cueCount > 0 ? offsetSum / cueCount : 0;
+  const rawScore =
+    normOverlap * 0.48 - normPreGap * 0.14 + normOnset * 0.24 + normOffset * 0.14;
+
+  // Strong coverage weighting ensures aligning ALL lines beats shifted periodic matches
+  return rawScore > 0 ? rawScore * coverage * coverage : rawScore;
 }
 
 export async function autoSyncSubtitlesWithMedia(
@@ -304,7 +614,7 @@ export async function autoSyncSubtitlesWithMedia(
     if (!Number.isFinite(c.start) || !Number.isFinite(c.end) || c.end <= c.start) {
       continue;
     }
-    const clampedEnd = Math.min(c.end, c.start + 12); // avoid runaway blank gaps biasing VAD
+    const clampedEnd = Math.min(c.end, c.start + 12);
     const startF = Math.round(c.start * invFrame);
     const endF = Math.max(startF + 1, Math.round(clampedEnd * invFrame));
     cueRanges.push({
@@ -327,14 +637,19 @@ export async function autoSyncSubtitlesWithMedia(
     };
   }
 
-  // Coarse multi-peak search over +/- 45 seconds
-  const maxLagFrames = Math.round(SEARCH_WINDOW_SEC * invFrame);
+  // Bound search window sensibly for shorter videos so irrelevant out-of-bounds lags don't distort stats
+  const searchWindowSec = Math.min(
+    SEARCH_WINDOW_SEC,
+    Math.max(15, vad.durationSec * 0.65)
+  );
+  const maxLagFrames = Math.round(searchWindowSec * invFrame);
   const coarseScores: Array<{ lag: number; score: number }> = [];
   let sumScores = 0;
   let sumSqScores = 0;
 
   for (let lag = -maxLagFrames; lag <= maxLagFrames; lag += COARSE_STEP_FRAMES) {
-    const s = scoreLag(cueRanges, vad, lag, 1.0);
+    const s = scoreLag(cueRanges, vad, lag, 1.0, true);
+    if (s <= -0.99) continue;
     coarseScores.push({ lag, score: s });
     sumScores += s;
     sumSqScores += s * s;
@@ -355,27 +670,48 @@ export async function autoSyncSubtitlesWithMedia(
   const variance = Math.max(0, sumSqScores / coarseScores.length - meanScore * meanScore);
   const stdScore = Math.sqrt(variance);
 
-  // Pick top 10 well-separated candidate peaks (>= 1.0s apart)
+  // Pick top 12 well-separated candidate peaks (>= 0.8s apart)
   const sortedPeaks = [...coarseScores].sort((a, b) => b.score - a.score);
   const candidatePeaks: Array<{ lag: number; score: number }> = [];
-  const minSeparationFrames = Math.round(1.0 * invFrame);
+  const minSeparationFrames = Math.round(0.8 * invFrame);
   for (const p of sortedPeaks) {
     if (
       candidatePeaks.every((c) => Math.abs(c.lag - p.lag) >= minSeparationFrames)
     ) {
       candidatePeaks.push(p);
-      if (candidatePeaks.length >= 10) break;
+      if (candidatePeaks.length >= 12) break;
     }
   }
 
-  // Fine refine around each candidate peak at 50ms precision
+  // Stage 2: Mid refine at 60ms step around each candidate peak (+/- 360ms) using sharp onset+offset
   let bestLag = 0;
   let bestScore = -Infinity;
+  const refinedPeaks: number[] = [];
   for (const peak of candidatePeaks) {
-    const lo = Math.max(-maxLagFrames, peak.lag - REFINE_RADIUS_FRAMES);
-    const hi = Math.min(maxLagFrames, peak.lag + REFINE_RADIUS_FRAMES);
+    const lo = Math.max(-maxLagFrames, peak.lag - MID_RADIUS_FRAMES);
+    const hi = Math.min(maxLagFrames, peak.lag + MID_RADIUS_FRAMES);
+    let pBestLag = peak.lag;
+    let pBestScore = -Infinity;
+    for (let lag = lo; lag <= hi; lag += MID_STEP_FRAMES) {
+      const s = scoreLag(cueRanges, vad, lag, 1.0, false);
+      if (s > pBestScore) {
+        pBestScore = s;
+        pBestLag = lag;
+      }
+    }
+    refinedPeaks.push(pBestLag);
+    if (pBestScore > bestScore) {
+      bestScore = pBestScore;
+      bestLag = pBestLag;
+    }
+  }
+
+  // Stage 3: Full 20ms precision fine search (+/- 140ms) around top mid peaks
+  for (const peakLag of refinedPeaks.slice(0, 6)) {
+    const lo = Math.max(-maxLagFrames, peakLag - FINE_RADIUS_FRAMES);
+    const hi = Math.min(maxLagFrames, peakLag + FINE_RADIUS_FRAMES);
     for (let lag = lo; lag <= hi; lag += 1) {
-      const s = scoreLag(cueRanges, vad, lag, 1.0);
+      const s = scoreLag(cueRanges, vad, lag, 1.0, false);
       if (s > bestScore) {
         bestScore = s;
         bestLag = lag;
@@ -406,7 +742,6 @@ export async function autoSyncSubtitlesWithMedia(
     let driftBestLag = bestLag;
     for (const scale of DRIFT_SCALES) {
       if (scale === 1.0) continue;
-      // Search around bestLag +/- 15s for this scale factor
       const driftRange = Math.round(15 * invFrame);
       let scalePeakLag = bestLag;
       let scalePeakScore = -Infinity;
@@ -415,18 +750,29 @@ export async function autoSyncSubtitlesWithMedia(
         lag <= bestLag + driftRange;
         lag += COARSE_STEP_FRAMES
       ) {
-        const s = scoreLag(cueRanges, vad, lag, scale);
+        const s = scoreLag(cueRanges, vad, lag, scale, true);
         if (s > scalePeakScore) {
           scalePeakScore = s;
           scalePeakLag = lag;
         }
       }
       for (
-        let lag = scalePeakLag - REFINE_RADIUS_FRAMES;
-        lag <= scalePeakLag + REFINE_RADIUS_FRAMES;
+        let lag = scalePeakLag - MID_RADIUS_FRAMES;
+        lag <= scalePeakLag + MID_RADIUS_FRAMES;
+        lag += MID_STEP_FRAMES
+      ) {
+        const s = scoreLag(cueRanges, vad, lag, scale, false);
+        if (s > scalePeakScore) {
+          scalePeakScore = s;
+          scalePeakLag = lag;
+        }
+      }
+      for (
+        let lag = scalePeakLag - FINE_RADIUS_FRAMES;
+        lag <= scalePeakLag + FINE_RADIUS_FRAMES;
         lag += 1
       ) {
-        const s = scoreLag(cueRanges, vad, lag, scale);
+        const s = scoreLag(cueRanges, vad, lag, scale, false);
         if (s > driftBestScore) {
           driftBestScore = s;
           driftBestLag = lag;
@@ -446,15 +792,15 @@ export async function autoSyncSubtitlesWithMedia(
     }
   }
 
-  // Quadratic parabolic sub-frame interpolation around winning 50ms peak (~±15ms accuracy)
+  // Quadratic parabolic sub-frame interpolation around winning 20ms peak (~±5–10ms accuracy)
   let refinedLag = bestLag;
   if (bestLag > -maxLagFrames && bestLag < maxLagFrames) {
-    const sL = scoreLag(cueRanges, vad, bestLag - 1, bestScale);
+    const sL = scoreLag(cueRanges, vad, bestLag - 1, bestScale, false);
     const sC = bestScore;
-    const sR = scoreLag(cueRanges, vad, bestLag + 1, bestScale);
+    const sR = scoreLag(cueRanges, vad, bestLag + 1, bestScale, false);
     const denom = sL - 2 * sC + sR;
     if (Number.isFinite(denom) && Math.abs(denom) > 1e-6) {
-      const frac = 0.5 * (sL - sR) / denom;
+      const frac = (0.5 * (sL - sR)) / denom;
       if (Number.isFinite(frac) && Math.abs(frac) <= 0.75) {
         refinedLag = bestLag + frac;
       }
@@ -463,7 +809,7 @@ export async function autoSyncSubtitlesWithMedia(
 
   const rawOffsetMs = Math.round(refinedLag * vad.frameSec * 1000);
   const clampedOffsetMs = Math.max(-90000, Math.min(90000, rawOffsetMs));
-  const alreadySynced = bestScale === 1.0 && Math.abs(clampedOffsetMs) <= 80;
+  const alreadySynced = bestScale === 1.0 && Math.abs(clampedOffsetMs) <= 45;
 
   return {
     ok: true,

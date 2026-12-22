@@ -2298,7 +2298,8 @@ export async function syncPersonalDictionariesToPersistedAnki(): Promise<AnkiSto
     } catch {
       baseStore = loadAnkiStore(now);
     }
-    const { nextStore } = syncPersonalDictionariesIntoAnki(baseStore);
+    const { nextStore, changed } = syncPersonalDictionariesIntoAnki(baseStore);
+    if (!changed) return baseStore;
     saveAnkiStore(nextStore);
     await saveAnkiStoreToIdb(nextStore);
     if (typeof window !== "undefined") {

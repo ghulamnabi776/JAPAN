@@ -119,27 +119,37 @@ export function DokkaiWordPopover({
       includeUrdu: explanationLang === "all" || explanationLang === "ur",
       includeSindhi: explanationLang === "all" || explanationLang === "sd",
       fallbackReading: tokenReading || undefined,
-    }).then((res) => {
-      if (cancelled) return;
-      if (res) {
-        setOnlineLookup({
-          word: tokenWord,
-          loading: false,
-          failed: false,
-          result: res,
-        });
-        if (!res.fromCache) {
-          onOnlineWordResolvedRef.current?.();
+    })
+      .then((res) => {
+        if (cancelled) return;
+        if (res) {
+          setOnlineLookup({
+            word: tokenWord,
+            loading: false,
+            failed: false,
+            result: res,
+          });
+          if (!res.fromCache) {
+            onOnlineWordResolvedRef.current?.();
+          }
+        } else {
+          setOnlineLookup({
+            word: tokenWord,
+            loading: false,
+            failed: true,
+            result: null,
+          });
         }
-      } else {
+      })
+      .catch(() => {
+        if (cancelled) return;
         setOnlineLookup({
           word: tokenWord,
           loading: false,
           failed: true,
           result: null,
         });
-      }
-    });
+      });
 
     return () => {
       cancelled = true;
@@ -155,15 +165,20 @@ export function DokkaiWordPopover({
       includeSindhi: explanationLang === "all" || explanationLang === "sd",
       fallbackReading: tokenReading || undefined,
       forceRetry: true,
-    }).then((res) => {
-      if (activeTokenWordRef.current !== reqWord) return;
-      if (res) {
-        setOnlineLookup({ word: reqWord, loading: false, failed: false, result: res });
-        onOnlineWordResolvedRef.current?.();
-      } else {
+    })
+      .then((res) => {
+        if (activeTokenWordRef.current !== reqWord) return;
+        if (res) {
+          setOnlineLookup({ word: reqWord, loading: false, failed: false, result: res });
+          onOnlineWordResolvedRef.current?.();
+        } else {
+          setOnlineLookup({ word: reqWord, loading: false, failed: true, result: null });
+        }
+      })
+      .catch(() => {
+        if (activeTokenWordRef.current !== reqWord) return;
         setOnlineLookup({ word: reqWord, loading: false, failed: true, result: null });
-      }
-    });
+      });
   };
 
   if (!token || typeof document === "undefined") return null;

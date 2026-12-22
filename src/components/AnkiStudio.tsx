@@ -614,33 +614,39 @@ export function AnkiStudio({
       }
     })();
 
-    void loadAnkiStoreFromIdb().then((idbRaw) => {
-      if (cancelled || hydratedFromIdbRef.current) return;
-      hydratedFromIdbRef.current = true;
+    void loadAnkiStoreFromIdb()
+      .then((idbRaw) => {
+        if (cancelled || hydratedFromIdbRef.current) return;
+        hydratedFromIdbRef.current = true;
 
-      if (!idbRaw) {
-        if (!hadIdbOnlyFlag) {
-          saveAnkiStore(storeRef.current);
-          void saveAnkiStoreToIdb(storeRef.current);
+        if (!idbRaw) {
+          if (!hadIdbOnlyFlag) {
+            saveAnkiStore(storeRef.current);
+            void saveAnkiStoreToIdb(storeRef.current).catch(() => {});
+          }
+          return;
         }
-        return;
-      }
-      if (userTouchedBeforeHydrateRef.current) {
-        saveAnkiStore(storeRef.current);
-        void saveAnkiStoreToIdb(storeRef.current);
-        return;
-      }
-      const now = Date.now();
-      const normalized = normalizeAnkiStore(idbRaw, now);
-      const { nextStore } = syncPersonalDictionariesIntoAnki(normalized);
-      skipNextMutationFlagRef.current = true;
-      setStore(nextStore);
-      setClockTick(now);
-      setStudyDeckId(nextStore.activeDeckId);
-      setDetailsDeckId(nextStore.activeDeckId);
-      saveAnkiStore(nextStore);
-      void saveAnkiStoreToIdb(nextStore);
-    });
+        if (userTouchedBeforeHydrateRef.current) {
+          saveAnkiStore(storeRef.current);
+          void saveAnkiStoreToIdb(storeRef.current).catch(() => {});
+          return;
+        }
+        const now = Date.now();
+        const normalized = normalizeAnkiStore(idbRaw, now);
+        const { nextStore } = syncPersonalDictionariesIntoAnki(normalized);
+        skipNextMutationFlagRef.current = true;
+        setStore(nextStore);
+        setClockTick(now);
+        setStudyDeckId(nextStore.activeDeckId);
+        setDetailsDeckId(nextStore.activeDeckId);
+        saveAnkiStore(nextStore);
+        void saveAnkiStoreToIdb(nextStore).catch(() => {});
+      })
+      .catch(() => {
+        if (!cancelled) {
+          hydratedFromIdbRef.current = true;
+        }
+      });
     return () => {
       cancelled = true;
     };
@@ -671,7 +677,7 @@ export function AnkiStudio({
     }
 
     saveAnkiStore(store);
-    void saveAnkiStoreToIdb(store);
+    void saveAnkiStoreToIdb(store).catch(() => {});
   }, [store]);
 
   // Automatic daily SRS rollover + auto-sync Dokkai & Choukai dictionary words + backup restore listener
@@ -679,11 +685,12 @@ export function AnkiStudio({
     const syncAndCheckRollover = (includeDictSync: boolean) => {
       const now = Date.now();
       setClockTick(now);
+      let didRollover = false;
       setStore((prev) => {
         let next = prev;
         const todayKey = getTodayDateKey(now, prev.settings.dayStartHour ?? 4);
         if (prev.dailyStats?.dateKey !== todayKey) {
-          showToast("Daily SRS review queue refreshed");
+          didRollover = true;
           next = ensureTodayStats(prev, now);
         }
         if (includeDictSync) {
@@ -694,6 +701,9 @@ export function AnkiStudio({
           systemSyncMutationRef.current = true;
         }
         return next;
+      });
+      queueMicrotask(() => {
+        if (didRollover) showToast("Daily SRS review queue refreshed");
       });
     };
 
@@ -726,17 +736,21 @@ export function AnkiStudio({
       setStore(normalized);
     };
     const onWebProgressRestored = () => {
-      void loadAnkiStoreFromIdb().then((idbRaw) => {
-        const now = Date.now();
-        const base = idbRaw
-          ? normalizeAnkiStore(idbRaw, now)
-          : loadAnkiStore(now);
-        const { nextStore } = syncPersonalDictionariesIntoAnki(base);
-        skipNextMutationFlagRef.current = true;
-        setStore(nextStore);
-        setStudyDeckId(nextStore.activeDeckId);
-        setDetailsDeckId(nextStore.activeDeckId);
-      });
+      void loadAnkiStoreFromIdb()
+        .then((idbRaw) => {
+          const now = Date.now();
+          const base = idbRaw
+            ? normalizeAnkiStore(idbRaw, now)
+            : loadAnkiStore(now);
+          const { nextStore } = syncPersonalDictionariesIntoAnki(base);
+          skipNextMutationFlagRef.current = true;
+          setStore(nextStore);
+          setStudyDeckId(nextStore.activeDeckId);
+          setDetailsDeckId(nextStore.activeDeckId);
+        })
+        .catch(() => {
+          // Ignore IDB restore read failures
+        });
     };
 
     window.addEventListener("focus", onFocus);

@@ -81,7 +81,7 @@ const RULES: PatternRule[] = [
   },
   {
     id: "tte",
-    regex: /って言っ|ってば|って(?:$|[^ぁ-んァ-ン一-龯])|(?<=[^っ])って(?=[はがをにで、。！？]|$)/,
+    regex: /って言っ|ってば|って(?:$|[^ぁ-んァ-ン一-龯])|(?:^|[^っ])って(?=[はがをにで、。！？]|$)/,
     form: "〜って",
     standardForm: "〜という / 〜と / 〜は",
     category: "casual",
@@ -256,7 +256,7 @@ const RULES: PatternRule[] = [
   },
   {
     id: "kara_reason",
-    regex: /(?<=[ぁ-んァ-ン一-龯])から(?:$|。|！|？|ね|よ|、)/,
+    regex: /[ぁ-んァ-ン一-龯]から(?:$|。|！|？|ね|よ|、)/,
     form: "〜から",
     category: "grammar",
     meaningEn: "because / so (reason) or 'from'",
@@ -321,7 +321,7 @@ const RULES: PatternRule[] = [
   },
   {
     id: "yo_ne_end",
-    regex: /(?<=[ぁ-んァ-ン一-龯])(?:だよね|だね|だよ|ですね|ですよ)$/,
+    regex: /[ぁ-んァ-ン一-龯](?:だよね|だね|だよ|ですね|ですよ)$/,
     form: "〜ね / 〜よ",
     category: "grammar",
     meaningEn: "ね seeks agreement, よ adds emphasis/new info",

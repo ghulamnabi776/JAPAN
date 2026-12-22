@@ -4307,4 +4307,102 @@ html:not(.dark) {
   animation: nsEnterBtnAppear 750ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* GPU-composited zero-repaint liquid word-by-word highlight (safe at 60/120fps on mobile & desktop) */
+.choukai-word {
+  --word-fill-scale: 0;
+  position: relative;
+  isolation: isolate;
+  border-radius: 6px;
+  transition: opacity 110ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.choukai-word::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0;
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.choukai-word::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  bottom: 0;
+  height: 2.5px;
+  border-radius: 999px;
+  pointer-events: none;
+  opacity: 0;
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.choukai-word[data-word-state="upcoming"] {
+  opacity: 0.62;
+}
+
+.choukai-word[data-word-state="past"] {
+  opacity: 1;
+}
+
+.choukai-word[data-word-state="active"] {
+  opacity: 1;
+  background-color: color-mix(in srgb, var(--lj-accent, #8B5CF6) 10%, transparent);
+}
+
+.choukai-word[data-word-state="active"]::before {
+  opacity: 1;
+  background-color: color-mix(in srgb, var(--lj-accent, #8B5CF6) 24%, transparent);
+  transform: scaleX(var(--word-fill-scale, 0));
+  will-change: transform;
+}
+
+.choukai-word[data-word-state="active"]::after {
+  opacity: 1;
+  background: var(--lj-accent, #8B5CF6);
+  transform: scaleX(var(--word-fill-scale, 0));
+  will-change: transform;
+}
+
+.choukai-words--cinema .choukai-word[data-word-state="upcoming"] {
+  opacity: 0.52;
+}
+
+.choukai-words--cinema .choukai-word[data-word-state="active"] {
+  background-color: rgba(239, 68, 68, 0.12);
+}
+
+.choukai-words--cinema .choukai-word[data-word-state="active"]::before {
+  opacity: 1;
+  background-color: rgba(239, 68, 68, 0.3);
+  transform: scaleX(var(--word-fill-scale, 0));
+}
+
+.choukai-words--cinema .choukai-word[data-word-state="active"]::after {
+  background: #ef4444;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.65);
+}
+
+.choukai-words--overlay .choukai-word[data-word-state="upcoming"] {
+  opacity: 0.64;
+}
+
+.choukai-words--overlay .choukai-word[data-word-state="active"] {
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+.choukai-words--overlay .choukai-word[data-word-state="active"]::before {
+  opacity: 1;
+  background-color: rgba(239, 68, 68, 0.42);
+  transform: scaleX(var(--word-fill-scale, 0));
+}
+
+.choukai-words--overlay .choukai-word[data-word-state="active"]::after {
+  background: #f87171;
+}
 
