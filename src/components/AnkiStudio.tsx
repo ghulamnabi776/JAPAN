@@ -39,7 +39,7 @@ import type {
 import type { ExplanationLang } from "../types/grammar";
 import {
   clearAllIdbMedia,
-  playAnkiSoundFile,
+  playAnkiSoundFileAndWait,
   stopAnkiAudioPlayback,
 } from "../utils/ankiMediaIdb";
 import {
@@ -905,27 +905,76 @@ export function AnkiStudio({
     return counts;
   }, [store.customNotes, allCollectionCards]);
 
+  const audioSeqTokenRef = useRef(0);
+  const audioSeqTimerRef = useRef<number | null>(null);
+
+  const cancelScheduledCardAudio = useCallback(() => {
+    audioSeqTokenRef.current += 1;
+    if (audioSeqTimerRef.current !== null) {
+      window.clearTimeout(audioSeqTimerRef.current);
+      audioSeqTimerRef.current = null;
+    }
+    stopJapaneseSpeech();
+    stopAnkiAudioPlayback();
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      cancelScheduledCardAudio();
+    };
+  }, [cancelScheduledCardAudio]);
+
   const playCardAudio = useCallback(
     async (card: AnkiCard, preferBack = false) => {
-      stopAnkiAudioPlayback();
-      const fieldValues = Object.values(card.fields || {}).join(" ");
+      cancelScheduledCardAudio();
+      const token = audioSeqTokenRef.current;
+      const isCancelled = () => audioSeqTokenRef.current !== token;
+
+      const waitPause = (ms: number) =>
+        new Promise<void>((resolve) => {
+          audioSeqTimerRef.current = window.setTimeout(() => {
+            audioSeqTimerRef.current = null;
+            resolve();
+          }, ms);
+        });
+
+      const plainFront = stripHtmlToText(card.front).trim();
+      const showJp = isJapaneseCardText(plainFront);
+      const isDictDeck = card.deckId === DICTIONARY_DECK_ID;
+      const enriched = showJp ? enrichAnkiCardBack(card) : null;
+      const sentenceText = stripHtmlToText(
+        card.exampleJp || enriched?.exampleJp || ""
+      ).trim();
+      const hasDifferentSentence = Boolean(
+        sentenceText && sentenceText !== plainFront
+      );
+
       const skipQ = preferBack && studyPreset.skipQuestionWhenReplayingAnswer;
-      const frontSoundSet = new Set(extractSoundFilenames(card.front));
-      const orderedSources = preferBack
-        ? skipQ
-          ? [card.meaning, card.exampleJp || "", fieldValues]
-          : [card.meaning, card.exampleJp || "", fieldValues, card.front]
-        : [card.front, fieldValues, card.meaning, card.exampleJp || ""];
-      const soundNames: string[] = [];
-      for (const src of orderedSources) {
-        for (const name of extractSoundFilenames(src)) {
-          if (skipQ && frontSoundSet.has(name)) continue;
-          if (!soundNames.includes(name)) soundNames.push(name);
+      const wordFieldVal = card.fields?.["Vocabulary-Audio"] || "";
+      const sentenceFieldVal = card.fields?.["Sentence-Audio"] || "";
+      const fieldValues = Object.values(card.fields || {}).join(" ");
+
+      const addUnique = (target: string[], names: string[]) => {
+        for (const n of names) {
+          if (!target.includes(n)) target.push(n);
         }
-      }
-      if (skipQ && soundNames.length === 0) {
-        for (const name of frontSoundSet) {
-          if (!soundNames.includes(name)) soundNames.push(name);
+      };
+
+      const wordSounds: string[] = [];
+      addUnique(wordSounds, extractSoundFilenames(wordFieldVal));
+      addUnique(wordSounds, extractSoundFilenames(card.front));
+
+      const sentenceSounds: string[] = [];
+      addUnique(sentenceSounds, extractSoundFilenames(sentenceFieldVal));
+      addUnique(sentenceSounds, extractSoundFilenames(card.exampleJp || ""));
+
+      const knownWordSet = new Set(wordSounds);
+      const otherSounds: string[] = [];
+      for (const src of [card.meaning, fieldValues]) {
+        for (const name of extractSoundFilenames(src)) {
+          if (!knownWordSet.has(name) && !sentenceSounds.includes(name)) {
+            if (!otherSounds.includes(name)) otherSounds.push(name);
+          }
         }
       }
       if (card.mediaIds?.length) {
@@ -933,25 +982,101 @@ export function AnkiStudio({
           if (
             m.kind === "audio" &&
             card.mediaIds.includes(m.id) &&
-            !soundNames.includes(m.name)
+            !knownWordSet.has(m.name) &&
+            !sentenceSounds.includes(m.name) &&
+            !otherSounds.includes(m.name)
           ) {
-            soundNames.push(m.name);
+            otherSounds.push(m.name);
           }
         }
       }
-      for (const fname of soundNames) {
-        const played = await playAnkiSoundFile(fname, store.mediaLibrary);
-        if (played) return;
+
+      const playFirstAvailableFile = async (names: string[]) => {
+        for (const fname of names) {
+          if (isCancelled()) return false;
+          const played = await playAnkiSoundFileAndWait(
+            fname,
+            store.mediaLibrary
+          );
+          if (played) return true;
+        }
+        return false;
+      };
+
+      const speakAndWait = (text: string) =>
+        new Promise<void>((resolve) => {
+          if (isCancelled() || !text) {
+            resolve();
+            return;
+          }
+          speakJapanese(text, speechRate, () => resolve());
+        });
+
+      const hasAnySoundTag =
+        wordSounds.length > 0 ||
+        sentenceSounds.length > 0 ||
+        otherSounds.length > 0;
+
+      if (hasAnySoundTag) {
+        if (skipQ) {
+          const played = await playFirstAvailableFile([
+            ...sentenceSounds,
+            ...otherSounds,
+          ]);
+          if (played) return;
+        } else if (wordSounds.length === 0 && sentenceSounds.length > 0) {
+          // Dictionary cards with native video sentence clip:
+          // speak the headword first, pause briefly, then play the real video sentence audio!
+          if (plainFront) {
+            await speakAndWait(plainFront);
+            if (isCancelled()) return;
+            await waitPause(350);
+            if (isCancelled()) return;
+          }
+          const playedSent = await playFirstAvailableFile(sentenceSounds);
+          if (playedSent || plainFront) return;
+        } else {
+          const sequence: string[][] = [
+            wordSounds,
+            sentenceSounds.length > 0 ? sentenceSounds : otherSounds,
+          ];
+          let playedAny = false;
+          for (const group of sequence) {
+            if (group.length === 0 || isCancelled()) continue;
+            if (playedAny) {
+              await waitPause(320);
+              if (isCancelled()) return;
+            }
+            const ok = await playFirstAvailableFile(group);
+            if (ok) playedAny = true;
+          }
+          if (playedAny) return;
+        }
       }
-      const fallbackText =
-        preferBack && (card.exampleJp || skipQ)
-          ? stripHtmlToText(card.exampleJp || card.meaning || card.front)
-          : stripHtmlToText(card.front);
-      if (fallbackText) {
-        speakJapanese(fallbackText, speechRate);
+
+      // TTS Core 2000-style playback: Word sound first, then sentence sound
+      if (skipQ && hasDifferentSentence) {
+        await speakAndWait(sentenceText);
+        return;
+      }
+
+      if (plainFront) {
+        await speakAndWait(plainFront);
+        if (isCancelled()) return;
+      }
+
+      if ((isDictDeck || showJp) && hasDifferentSentence) {
+        await waitPause(420);
+        if (isCancelled()) return;
+        await speakAndWait(sentenceText);
       }
     },
-    [store.mediaLibrary, speechRate, studyPreset.skipQuestionWhenReplayingAnswer]
+    [
+      cancelScheduledCardAudio,
+      store.mediaLibrary,
+      speechRate,
+      studyPreset.skipQuestionWhenReplayingAnswer,
+    ]
   );
 
   // Clear whiteboard helper
@@ -962,6 +1087,41 @@ export function AnkiStudio({
     if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
   }, []);
 
+  const isAnswerRevealAudioCard = useCallback(
+    (card: AnkiCard | null | undefined) => {
+      if (!card) return false;
+      if (
+        card.deckId === "core-2000" ||
+        card.deckId === DICTIONARY_DECK_ID ||
+        card.id.startsWith("core2000-") ||
+        card.noteTypeId === "model-core2000"
+      ) {
+        return true;
+      }
+      const deck = decks.find((d) => d.id === card.deckId);
+      const dName = (deck?.name || "").toLowerCase();
+      return dName.includes("core 2000") || dName.includes("core2000");
+    },
+    [decks]
+  );
+
+  const revealAnswer = useCallback(() => {
+    setAnswerShown(true);
+    if (
+      currentCard &&
+      !studyPreset.dontPlayAudioAutomatically &&
+      isAnswerRevealAudioCard(currentCard)
+    ) {
+      // Play word sound first, then sentence sound (Core 2000 style) on Show Answer
+      void playCardAudio(currentCard, false);
+    }
+  }, [
+    currentCard,
+    studyPreset.dontPlayAudioAutomatically,
+    isAnswerRevealAudioCard,
+    playCardAudio,
+  ]);
+
   // Reset card reveal/timer when card changes
   useEffect(() => {
     setAnswerShown(false);
@@ -970,23 +1130,28 @@ export function AnkiStudio({
     setAnswerSecondsElapsed(0);
     cardShownAtRef.current = Date.now();
     clearWhiteboard();
-    stopJapaneseSpeech();
-    stopAnkiAudioPlayback();
-    if (
+    cancelScheduledCardAudio();
+    const shouldAutoPlayFront =
       view === "study" &&
-      currentCard &&
-      store.settings.autoPlayAudio &&
-      !studyPreset.dontPlayAudioAutomatically
-    ) {
+      Boolean(currentCard) &&
+      !studyPreset.dontPlayAudioAutomatically &&
+      !isAnswerRevealAudioCard(currentCard) &&
+      Boolean(store.settings.autoPlayAudio);
+    if (shouldAutoPlayFront && currentCard) {
       void playCardAudio(currentCard, false);
     }
+    return () => {
+      cancelScheduledCardAudio();
+    };
   }, [
     view,
     currentCard?.id,
     store.settings.autoPlayAudio,
     studyPreset.dontPlayAudioAutomatically,
     store.settings.showReadingHintOnFront,
+    isAnswerRevealAudioCard,
     clearWhiteboard,
+    cancelScheduledCardAudio,
     playCardAudio,
   ]);
 
@@ -1073,10 +1238,9 @@ export function AnkiStudio({
       setUndoStack((prev) => [...prev.slice(-24), undoEntry]);
       setRedoStack([]);
       setAnswerShown(false);
-      stopJapaneseSpeech();
-      stopAnkiAudioPlayback();
+      cancelScheduledCardAudio();
     },
-    [currentCard, store, studyDeck]
+    [currentCard, store, studyDeck, cancelScheduledCardAudio]
   );
 
   // Auto-advance timer when configured in Deck Options or Reviewing settings
@@ -1103,7 +1267,7 @@ export function AnkiStudio({
     }
     const timer = window.setTimeout(() => {
       if (!answerShown) {
-        setAnswerShown(true);
+        revealAnswer();
       } else {
         handleRateCard("good");
       }
@@ -1183,14 +1347,14 @@ export function AnkiStudio({
       ) {
         if (ev.key === "Enter" && !answerShown && currentCard?.typeInAnswerField) {
           ev.preventDefault();
-          setAnswerShown(true);
+          revealAnswer();
         }
         return;
       }
       if (!currentCard) return;
       if ((ev.key === " " || ev.key === "Enter") && !answerShown) {
         ev.preventDefault();
-        setAnswerShown(true);
+        revealAnswer();
         return;
       }
       if (answerShown) {
@@ -1213,6 +1377,7 @@ export function AnkiStudio({
     view,
     currentCard,
     answerShown,
+    revealAnswer,
     handleRateCard,
     handleUndoLast,
     undoStack.length,
@@ -2407,9 +2572,9 @@ export function AnkiStudio({
           VIEW 3: REVIEWER SCREEN (FULL ANKIDROID REVIEWER)
          ==================================================================== */}
       {view === "study" && (
-        <div className="flex-1 flex flex-col w-full bg-[#000000]">
+        <div className="fixed inset-0 z-30 flex flex-col w-full bg-[#000000] overflow-hidden">
           {/* AnkiDroid Reviewer Top App Bar — Exact match to Reviewer screenshot */}
-          <header className="flex h-14 w-full items-center justify-between px-1.5">
+          <header className="flex h-14 shrink-0 w-full items-center justify-between px-1.5">
             <div className="flex items-center">
               <button
                 type="button"
@@ -2707,6 +2872,7 @@ export function AnkiStudio({
                                   settings: {
                                     ...prev.settings,
                                     autoPlayAudio: nextVal,
+                                    autoPlayAudioUserSet: true,
                                   },
                                 }));
                                 if (nextVal) {
@@ -2863,8 +3029,12 @@ export function AnkiStudio({
             </div>
           )}
 
-          {/* Edge-to-Edge Pure Black Card Canvas */}
-          <main className="flex-1 flex w-full flex-col justify-between overflow-y-auto">
+          {/* Edge-to-Edge Pure Black Card Canvas with Frozen Bottom Rating Dock */}
+          <main
+            className={`flex min-h-0 flex-1 w-full flex-col ${
+              currentCard ? "overflow-hidden" : "overflow-y-auto"
+            }`}
+          >
             {currentCard ? (
               <>
                 {(() => {
@@ -2936,6 +3106,9 @@ export function AnkiStudio({
                         targetReading: resolvedReading,
                       })
                     : [];
+                  const backSentenceAudioClip = extractSoundFilenames(
+                    currentCard.fields?.["Sentence-Audio"] || ""
+                  )[0];
 
                   let renderedQuestionHtml = "";
                   let renderedAnswerHtml = "";
@@ -3012,7 +3185,7 @@ export function AnkiStudio({
                         const dx = endX - swipeStartXRef.current;
                         swipeStartXRef.current = null;
                         if (Math.abs(dx) > 70) {
-                          if (!answerShown) setAnswerShown(true);
+                          if (!answerShown) revealAnswer();
                           else if (dx > 0) handleRateCard("good");
                           else handleRateCard("again");
                         }
@@ -3023,13 +3196,13 @@ export function AnkiStudio({
                           !answerShown &&
                           store.settings.tapCardToReveal
                         ) {
-                          setAnswerShown(true);
+                          revealAnswer();
                         }
                       }}
                       style={{
                         fontSize: `${Math.round((store.settings.fontSizeScale || 1) * 100)}%`,
                       }}
-                      className={`anki-live-card nightMode relative flex-1 flex flex-col items-center px-5 sm:px-8 text-center ${
+                      className={`anki-live-card nightMode relative min-h-0 flex-1 w-full overflow-y-auto flex flex-col items-center px-5 sm:px-8 text-center ${
                         answerShown
                           ? "justify-start pt-3 pb-6"
                           : "justify-center py-8"
@@ -3070,7 +3243,10 @@ export function AnkiStudio({
                             >
                               <button
                                 type="button"
-                                onClick={() => speakJapanese(plainWord, speechRate)}
+                                onClick={() => {
+                                  cancelScheduledCardAudio();
+                                  speakJapanese(plainWord, speechRate);
+                                }}
                                 aria-label="Play word audio"
                                 title="Play word audio"
                                 className="flex h-11 w-11 items-center justify-center rounded-full bg-[#D1D5DB] text-[#111827] hover:bg-white active:scale-95 transition-all cursor-pointer shadow-sm"
@@ -3087,12 +3263,23 @@ export function AnkiStudio({
 
                               <button
                                 type="button"
-                                onClick={() =>
-                                  speakJapanese(
-                                    backExampleJp || plainWord,
-                                    speechRate
-                                  )
-                                }
+                                onClick={() => {
+                                  cancelScheduledCardAudio();
+                                  void (async () => {
+                                    if (backSentenceAudioClip) {
+                                      const played =
+                                        await playAnkiSoundFileAndWait(
+                                          backSentenceAudioClip,
+                                          store.mediaLibrary
+                                        );
+                                      if (played) return;
+                                    }
+                                    speakJapanese(
+                                      backExampleJp || plainWord,
+                                      speechRate
+                                    );
+                                  })();
+                                }}
                                 aria-label="Play sentence audio"
                                 title="Play sentence audio"
                                 className="flex h-11 w-11 items-center justify-center rounded-full bg-[#D1D5DB] text-[#111827] hover:bg-white active:scale-95 transition-all cursor-pointer shadow-sm"
@@ -3355,10 +3542,21 @@ export function AnkiStudio({
                                     type="button"
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      speakJapanese(
-                                        backExampleJp || "",
-                                        speechRate
-                                      );
+                                      cancelScheduledCardAudio();
+                                      void (async () => {
+                                        if (backSentenceAudioClip) {
+                                          const played =
+                                            await playAnkiSoundFileAndWait(
+                                              backSentenceAudioClip,
+                                              store.mediaLibrary
+                                            );
+                                          if (played) return;
+                                        }
+                                        speakJapanese(
+                                          backExampleJp || "",
+                                          speechRate
+                                        );
+                                      })();
                                     }}
                                     title="Tap to listen to sentence"
                                     className="[font-family:'Noto_Serif_JP','Hiragino_Mincho_ProN','Yu_Mincho','MS_PMincho',Georgia,serif] text-[28px] sm:text-[34px] font-normal text-white leading-[1.9] hover:text-[#E5E7EB] transition-colors cursor-pointer"
@@ -3489,11 +3687,11 @@ export function AnkiStudio({
                         ? "min-h-[72px] py-3"
                         : "min-h-[58px] py-2";
                   return (
-                    <div className="w-full border-t border-white/15 bg-[#0C0D10]">
+                    <div className="shrink-0 w-full border-t border-white/15 bg-[#0C0D10] pb-[env(safe-area-inset-bottom)]">
                       {!answerShown ? (
                         <button
                           type="button"
-                          onClick={() => setAnswerShown(true)}
+                          onClick={revealAnswer}
                           className={`${dockSizeClass} w-full bg-[#0C0D10] text-[15px] font-normal text-[#F3F4F6] hover:bg-[#16181D] active:bg-[#1F2229] transition-colors cursor-pointer`}
                         >
                           Show answer

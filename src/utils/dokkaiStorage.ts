@@ -16,6 +16,7 @@ export interface PersonalDictWord {
   exampleJp?: string;
   exampleRomaji?: string;
   exampleEn?: string;
+  sentenceAudioName?: string;
   sourceStoryId?: string;
   sourceStoryTitle?: string;
   remembered: boolean;

@@ -1,7 +1,10 @@
 import {
+  BookOpen,
   BookmarkCheck,
   Captions,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Download,
   FileText,
   Film,
@@ -36,11 +39,19 @@ import {
   type DragEvent,
   type MouseEvent as ReactMouseEvent,
 } from "react";
+import type { PassageDictEntry } from "../data/dokkaiDictionary";
 import {
   tokenizeSentenceWithFurigana,
   type SentenceWordToken,
 } from "../data/dokkaiTokenizer";
 import type { ExplanationLang } from "../types/grammar";
+import {
+  CHOUKAI_PERSONAL_DICT_KEY,
+  DOKKAI_PERSONAL_DICT_KEY,
+  loadPersonalDict,
+  savePersonalDict,
+  type PersonalDictWord,
+} from "../utils/dokkaiStorage";
 import {
   computeChoukaiMediaCacheKey,
   deleteCachedChoukaiSubtitles,
@@ -61,7 +72,14 @@ import {
   type CachedChoukaiSubtitleRecord,
   type CachedSubtitleSource,
 } from "../utils/choukaiMediaIdb";
+import { saveMediaBlobsToIdb } from "../utils/ankiMediaIdb";
+import { explainJapaneseLineOffline } from "../utils/choukaiGrammarExplain";
 import { speakJapanese, stopJapaneseSpeech } from "../utils/speech";
+import {
+  autoAlignTranslationCues,
+  autoSyncSubtitlesWithMedia,
+  extractAudioClipWav,
+} from "../utils/subtitleAutoSync";
 import {
   JP_CHAR_RE,
   mergeTranslationCues,
@@ -81,7 +99,105 @@ interface ChoukaiStudioProps {
 }
 
 const SPEED_OPTIONS = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
-const MAX_VISIBLE_LINES = 400;
+const MAX_VISIBLE_LINES = 60;
+const TOKENIZE_CACHE_MAX = 600;
+const tokenizeCache = new Map<string, SentenceWordToken[]>();
+
+function cachedTokenizeSentence(text: string): SentenceWordToken[] {
+  if (!text) return [];
+  const hit = tokenizeCache.get(text);
+  if (hit) return hit;
+  let result: SentenceWordToken[] = [];
+  try {
+    result = tokenizeSentenceWithFurigana(text, []);
+  } catch {
+    result = [];
+  }
+  if (tokenizeCache.size >= TOKENIZE_CACHE_MAX) {
+    const firstKey = tokenizeCache.keys().next().value;
+    if (firstKey !== undefined) tokenizeCache.delete(firstKey);
+  }
+  tokenizeCache.set(text, result);
+  return result;
+}
+
+const END_PUNCT_RE = /[。！？…!?」』）\]]$/;
+const CONTINUATION_START_RE =
+  /^(から|けど|けれど|のに|ので|そして|それで|それに|でも|また|または|ながら|って|という|とか|ように|ために|て|で|じゃ|なら|ば|たら|が|を|に|へ|の|は|も|と)/;
+
+function buildCompleteSentenceForCue(
+  list: ParsedSubtitleCue[],
+  cueIdx: number
+): { jp: string; en?: string; start: number; end: number } | undefined {
+  const base = list[cueIdx];
+  if (!base?.text?.trim()) return undefined;
+
+  let lo = cueIdx;
+  let hi = cueIdx;
+  const MAX_CHARS = 75;
+  const MAX_SPAN_SEC = 12;
+
+  const spanLen = () => {
+    let s = 0;
+    for (let k = lo; k <= hi; k += 1) s += list[k].text.trim().length;
+    return s;
+  };
+
+  // Expand backward if current cue looks like a continuation of previous fragment
+  while (lo > 0) {
+    const prev = list[lo - 1];
+    const cur = list[lo];
+    const gap = cur.start - prev.end;
+    const prevIncomplete = !END_PUNCT_RE.test(prev.text.trim());
+    const curContinues = CONTINUATION_START_RE.test(cur.text.trim());
+    if (
+      gap > 1.4 ||
+      (!prevIncomplete && !curContinues) ||
+      list[hi].end - prev.start > MAX_SPAN_SEC ||
+      spanLen() + prev.text.trim().length > MAX_CHARS
+    ) {
+      break;
+    }
+    lo -= 1;
+  }
+
+  // Expand forward if last cue in sentence is still an incomplete fragment
+  while (hi + 1 < list.length) {
+    const cur = list[hi];
+    const next = list[hi + 1];
+    const gap = next.start - cur.end;
+    const curIncomplete = !END_PUNCT_RE.test(cur.text.trim());
+    const nextContinues = CONTINUATION_START_RE.test(next.text.trim());
+    if (
+      gap > 1.4 ||
+      (!curIncomplete && !nextContinues) ||
+      next.end - list[lo].start > MAX_SPAN_SEC ||
+      spanLen() + next.text.trim().length > MAX_CHARS
+    ) {
+      break;
+    }
+    hi += 1;
+  }
+
+  const jpParts: string[] = [];
+  const enParts: string[] = [];
+  for (let k = lo; k <= hi; k += 1) {
+    const c = list[k];
+    const t = c.text.trim();
+    if (t) jpParts.push(t);
+    const tr = getCueTranslations(c);
+    const trText = (tr.en || tr.ur || tr.sd || "").trim();
+    if (trText && !enParts.includes(trText)) enParts.push(trText);
+  }
+
+  return {
+    jp: jpParts.join(" "),
+    en: enParts.length > 0 ? enParts.join(" ") : undefined,
+    start: list[lo].start,
+    end: list[hi].end,
+  };
+}
+
 const YT_STORAGE_KEY = "nihongo_choukai_yt_v1";
 const YT_ID_RE = /^[a-zA-Z0-9_-]{11}$/;
 
@@ -205,6 +321,26 @@ function findCueIndexForTime(
   return candidate;
 }
 
+const CLOSE_PUNCT_RE = /^[、。！？）」』】］.,!?;:)\]]/;
+const OPEN_PUNCT_RE = /[（「『【［(\[]$/;
+
+function isWhitespaceToken(tok: SentenceWordToken): boolean {
+  return tok.isPunctuation && /^[\s\u3000]+$/.test(tok.surface);
+}
+
+function getWordGapClass(list: SentenceWordToken[], idx: number): string {
+  const tok = list[idx];
+  if (tok.isPunctuation && OPEN_PUNCT_RE.test(tok.surface)) return "mr-0";
+  let nextIdx = idx + 1;
+  while (nextIdx < list.length && isWhitespaceToken(list[nextIdx])) {
+    nextIdx += 1;
+  }
+  const next = list[nextIdx];
+  if (!next) return "mr-0";
+  if (next.isPunctuation && CLOSE_PUNCT_RE.test(next.surface)) return "mr-0";
+  return "mr-[0.22em]";
+}
+
 function isAudioFile(file: File): boolean {
   return (
     file.type.startsWith("audio/") ||
@@ -263,13 +399,7 @@ const TranscriptRow = memo(function TranscriptRow({
   onJump,
   onWordTap,
 }: CueRowProps) {
-  const tokens = useMemo(() => {
-    try {
-      return tokenizeSentenceWithFurigana(cue.text, []);
-    } catch {
-      return [];
-    }
-  }, [cue.text]);
+  const tokens = useMemo(() => cachedTokenizeSentence(cue.text), [cue.text]);
 
   const tr = getCueTranslations(cue);
   const showEn =
@@ -290,6 +420,8 @@ const TranscriptRow = memo(function TranscriptRow({
       style={{
         borderColor: isActive ? "var(--lj-accent)" : "var(--lj-border)",
         background: isActive ? "var(--neu-surface-grad)" : "var(--lj-inset)",
+        contentVisibility: "auto",
+        containIntrinsicSize: "0 68px",
       }}
     >
       <button
@@ -309,14 +441,16 @@ const TranscriptRow = memo(function TranscriptRow({
       <div className="min-w-0 flex-1 space-y-1">
         {showSubtitles && (
           <div
-            className="flex flex-wrap items-baseline gap-x-0.5 gap-y-0.5 font-[var(--font-jp)] text-sm leading-[1.75] sm:text-[15px]"
+            className="flex flex-wrap items-baseline gap-x-0 gap-y-1 font-[var(--font-jp)] text-sm leading-[1.85] sm:text-[15px]"
             style={{ color: "var(--lj-text)" }}
           >
             {tokens.length > 0 ? (
               tokens.map((tok, tokIdx) => {
+                if (isWhitespaceToken(tok)) return null;
+                const gapClass = getWordGapClass(tokens, tokIdx);
                 if (tok.isPunctuation) {
                   return (
-                    <span key={tokIdx} className="mx-0.5">
+                    <span key={tokIdx} className={gapClass}>
                       {tok.surface}
                     </span>
                   );
@@ -326,15 +460,15 @@ const TranscriptRow = memo(function TranscriptRow({
                     key={tokIdx}
                     type="button"
                     onClick={(e) => onWordTap(tok, e.currentTarget, index)}
-                    className="cursor-pointer rounded px-0.5 transition-colors hover:bg-black/10 dark:hover:bg-white/10"
+                    className={`cursor-pointer rounded px-0.5 transition-colors hover:bg-black/10 dark:hover:bg-white/10 ${gapClass}`}
                     style={{ color: "var(--lj-text)" }}
                   >
                     {showFurigana && tok.reading && tok.reading !== tok.surface ? (
-                      <ruby>
+                      <ruby className="[ruby-position:over]">
                         {tok.surface}
                         <rp>(</rp>
                         <rt
-                          className="text-[10px] font-normal"
+                          className="text-[0.58em] font-normal leading-none tracking-normal"
                           style={{ color: "var(--lj-muted)" }}
                         >
                           {tok.reading}
@@ -418,7 +552,7 @@ export function ChoukaiStudio({
   const [renamingCacheKey, setRenamingCacheKey] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
   const [autoJob, setAutoJob] = useState<{
-    mode: "subtitles";
+    mode: "subtitles" | "translate";
     progress: number;
     message: string;
   } | null>(null);
@@ -471,8 +605,18 @@ export function ChoukaiStudio({
   const [offsetMs, setOffsetMs] = useState(0);
   const offsetMsRef = useRef(0);
   offsetMsRef.current = offsetMs;
+  const [isAutoSyncing, setIsAutoSyncing] = useState(false);
+  const autoSyncRunIdRef = useRef(0);
+  const runAutoSyncRef = useRef<
+    | ((
+        targetCues?: ParsedSubtitleCue[],
+        opts?: { autoTriggered?: boolean }
+      ) => Promise<void>)
+    | null
+  >(null);
   const [showSubtitles, setShowSubtitles] = useState(true);
   const [showTranslation, setShowTranslation] = useState(true);
+  const [showGrammar, setShowGrammar] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const isNativeFullscreenRef = useRef(false);
   const [dragOver, setDragOver] = useState(false);
@@ -487,6 +631,8 @@ export function ChoukaiStudio({
   const controlsTimerRef = useRef<number | null>(null);
   const seekBadgeTimerRef = useRef<number | null>(null);
   const scrubberRef = useRef<HTMLDivElement | null>(null);
+  const scrubberFillRef = useRef<HTMLDivElement | null>(null);
+  const scrubberThumbRef = useRef<HTMLDivElement | null>(null);
   const singleClickTimerRef = useRef<number | null>(null);
 
   const [notice, setNotice] = useState<{
@@ -496,7 +642,14 @@ export function ChoukaiStudio({
   const [tappedWord, setTappedWord] = useState<{
     token: SentenceWordToken;
     anchorRect: PopoverAnchorRect;
+    sentence?: { jp: string; en?: string; start?: number; end?: number };
   } | null>(null);
+  const [choukaiDict, setChoukaiDict] = useState<PersonalDictWord[]>(() =>
+    loadPersonalDict(CHOUKAI_PERSONAL_DICT_KEY)
+  );
+  const [dokkaiDict, setDokkaiDict] = useState<PersonalDictWord[]>(() =>
+    loadPersonalDict(DOKKAI_PERSONAL_DICT_KEY)
+  );
 
   const cuesRef = useRef<ParsedSubtitleCue[]>(cues);
   cuesRef.current = cues;
@@ -516,6 +669,17 @@ export function ChoukaiStudio({
     },
     []
   );
+
+  useEffect(() => {
+    const onDictUpdated = () => {
+      setChoukaiDict(loadPersonalDict(CHOUKAI_PERSONAL_DICT_KEY));
+      setDokkaiDict(loadPersonalDict(DOKKAI_PERSONAL_DICT_KEY));
+    };
+    window.addEventListener("nihongo-personal-dict-updated", onDictUpdated);
+    return () => {
+      window.removeEventListener("nihongo-personal-dict-updated", onDictUpdated);
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -553,26 +717,51 @@ export function ChoukaiStudio({
     return null;
   }, [mediaKind]);
 
-  // Helper to apply JP + optional translation merge cleanly
+  // Helper to apply JP + optional translation merge cleanly (with auto timestamp sync!)
   const computeMergedCues = useCallback(
     (
       baseCues: ParsedSubtitleCue[],
       translationText: string | null
-    ): { cues: ParsedSubtitleCue[]; matchedCount: number } => {
+    ): {
+      cues: ParsedSubtitleCue[];
+      matchedCount: number;
+      alignOffsetMs: number;
+      usedProportional: boolean;
+    } => {
       if (!baseCues.length) {
-        return { cues: [], matchedCount: 0 };
+        return { cues: [], matchedCount: 0, alignOffsetMs: 0, usedProportional: false };
       }
       if (!translationText) {
-        return { cues: baseCues, matchedCount: 0 };
+        return { cues: baseCues, matchedCount: 0, alignOffsetMs: 0, usedProportional: false };
       }
       const trCues = parseTranslationSubtitleText(translationText);
       if (!trCues.length) {
-        return { cues: baseCues, matchedCount: 0 };
+        return { cues: baseCues, matchedCount: 0, alignOffsetMs: 0, usedProportional: false };
       }
-      const { merged, matchedCount } = mergeTranslationCues(baseCues, trCues);
+      const direct = mergeTranslationCues(baseCues, trCues);
+      if (direct.matchedCount >= Math.ceil(baseCues.length * 0.6)) {
+        return {
+          cues: direct.merged,
+          matchedCount: direct.matchedCount,
+          alignOffsetMs: 0,
+          usedProportional: false,
+        };
+      }
+      const aligned = autoAlignTranslationCues(baseCues, trCues);
+      const syncedMerge = mergeTranslationCues(baseCues, aligned.shiftedCues);
+      if (syncedMerge.matchedCount > direct.matchedCount) {
+        return {
+          cues: syncedMerge.merged,
+          matchedCount: syncedMerge.matchedCount,
+          alignOffsetMs: aligned.offsetMs,
+          usedProportional: aligned.usedFallbackProportional,
+        };
+      }
       return {
-        cues: matchedCount > 0 ? merged : baseCues,
-        matchedCount,
+        cues: direct.matchedCount > 0 ? direct.merged : baseCues,
+        matchedCount: direct.matchedCount,
+        alignOffsetMs: 0,
+        usedProportional: false,
       };
     },
     []
@@ -1034,7 +1223,15 @@ export function ChoukaiStudio({
         }
 
         currentTimeRef.current = t;
-        if (Math.abs(t - lastShownSec) >= 0.08) {
+        // 60fps direct DOM update for slim scrubber bar (zero React re-renders)
+        const dur = el.duration || 0;
+        if (dur > 0) {
+          const pctStr = `${Math.min(100, Math.max(0, (t / dur) * 100))}%`;
+          if (scrubberFillRef.current) scrubberFillRef.current.style.width = pctStr;
+          if (scrubberThumbRef.current) scrubberThumbRef.current.style.left = pctStr;
+        }
+        // Throttle React clock updates to 2/sec for smooth zero-lag playback
+        if (Math.abs(t - lastShownSec) >= 0.5) {
           lastShownSec = t;
           setCurrentTime(t);
         }
@@ -1089,6 +1286,9 @@ export function ChoukaiStudio({
           el.currentTime = clamped;
         }
       }
+      const pctStr = duration > 0 ? `${Math.min(100, Math.max(0, (clamped / duration) * 100))}%` : "0%";
+      if (scrubberFillRef.current) scrubberFillRef.current.style.width = pctStr;
+      if (scrubberThumbRef.current) scrubberThumbRef.current.style.left = pctStr;
       setCurrentTime(clamped);
       const list = cuesRef.current;
       if (list.length > 0) {
@@ -1791,6 +1991,8 @@ export function ChoukaiStudio({
         flashNotice(
           `${kind === "audio" ? "Audio" : "Video"} loaded with saved subtitles (${cached.jpCues.length} lines) — no need to generate again.`
         );
+      } else if (cuesRef.current.length >= 3) {
+        void runAutoSyncRef.current?.(cuesRef.current, { autoTriggered: true });
       } else if (storageFailed) {
         flashNotice(
           `${kind === "audio" ? "Audio" : "Video"} loaded, but browser storage is full so it may not persist after reload.`,
@@ -1817,12 +2019,22 @@ export function ChoukaiStudio({
 
       const base = jpRawCues.length > 0 ? stripTranslationsFromCues(jpRawCues) : [];
       if (base.length > 0) {
-        const { cues: merged, matchedCount } = computeMergedCues(base, rawText);
+        const { cues: merged, matchedCount, alignOffsetMs, usedProportional } =
+          computeMergedCues(base, rawText);
         setCues(merged);
         if (matchedCount === 0) {
           flashNotice(
             `Translation saved (${fileName}), but timestamps didn't match current subtitles.`,
             "error"
+          );
+        } else if (usedProportional) {
+          flashNotice(
+            `Translation auto-aligned by order (${matchedCount}/${base.length} lines matched).`
+          );
+        } else if (Math.abs(alignOffsetMs) >= 150) {
+          const sign = alignOffsetMs > 0 ? "+" : "";
+          flashNotice(
+            `Translation auto-synced (${sign}${(alignOffsetMs / 1000).toFixed(2)}s) — ${matchedCount}/${base.length} lines matched.`
           );
         } else {
           flashNotice(`Translation saved (${matchedCount}/${base.length} lines matched).`);
@@ -1870,6 +2082,245 @@ export function ChoukaiStudio({
     ]
   );
 
+  const autoTranslateUploadedCues = useCallback(
+    async (baseCues: ParsedSubtitleCue[], jpFileName: string, jpSrtText: string) => {
+      if (!baseCues.length) return;
+      if (autoAbortRef.current) {
+        autoAbortRef.current.abort();
+      }
+      const controller = new AbortController();
+      autoAbortRef.current = controller;
+      setAutoJob({
+        mode: "translate",
+        progress: 35,
+        message: `Auto-translating ${baseCues.length} subtitle lines (EN / UR / SD)...`,
+      });
+
+      try {
+        const resp = await fetch("/api/choukai/translate-cues", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            cues: baseCues.map((c) => ({
+              start: c.start,
+              end: c.end,
+              text: c.text,
+            })),
+          }),
+          signal: controller.signal,
+        });
+
+        const data = (await resp.json().catch(() => ({}))) as {
+          error?: string;
+          cues?: Array<{
+            start: number;
+            end: number;
+            text: string;
+            translation?: string;
+            translationUr?: string;
+            translationSd?: string;
+          }>;
+        };
+        if (controller.signal.aborted) return;
+        if (!resp.ok || !Array.isArray(data.cues) || !data.cues.length) {
+          throw new Error(data.error || "Could not auto-translate subtitles.");
+        }
+
+        const merged: ParsedSubtitleCue[] = baseCues.map((cue, idx) => {
+          const tr = data.cues?.[idx];
+          return {
+            ...cue,
+            translation: String(tr?.translation || "").trim() || undefined,
+            translationUr: String(tr?.translationUr || "").trim() || undefined,
+            translationSd: String(tr?.translationSd || "").trim() || undefined,
+          };
+        });
+
+        const translatedCount = merged.filter((c) =>
+          Boolean(c.translation || c.translationUr || c.translationSd)
+        ).length;
+        if (translatedCount === 0) {
+          throw new Error("No translations were returned for these subtitles.");
+        }
+
+        const baseLabel = jpFileName.replace(/\.[^.]+$/, "");
+        const trName = `${baseLabel}.translation.srt`;
+        const trSrt = buildTranslationSrtFromCues(merged);
+
+        setCues(merged);
+        setTrSubName(trName);
+        setTrRawText(trSrt);
+        setShowTranslation(true);
+
+        if (trSrt) {
+          await saveChoukaiTrSubsUpload({ name: trName, rawText: trSrt });
+        }
+
+        const activeCacheKey = ytVideo
+          ? getYouTubeCacheKey(ytVideo.videoId)
+          : currentMediaCacheKeyRef.current;
+        if (activeCacheKey && trSrt) {
+          await persistSubtitleToCache({
+            cacheKey: activeCacheKey,
+            kind: ytVideo ? "youtube" : "local",
+            label: ytVideo?.title || mediaName || jpFileName,
+            videoId: ytVideo?.videoId,
+            fileName: !ytVideo ? mediaName || undefined : undefined,
+            fileSize: !ytVideo ? mediaSize || undefined : undefined,
+            jpSubName: jpFileName,
+            jpSrt: jpSrtText,
+            jpCues: baseCues,
+            trSubName: trName,
+            trSrt,
+            durationSec: duration || merged[merged.length - 1]?.end || undefined,
+            source: "upload",
+          });
+        }
+
+        flashNotice(
+          `Subtitles saved + auto-translated (${translatedCount}/${merged.length} lines).`
+        );
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") {
+          return;
+        }
+        flashNotice(
+          err instanceof Error
+            ? `Subtitles saved, but auto-translation failed: ${err.message}`
+            : "Subtitles saved, but auto-translation failed.",
+          "error"
+        );
+      } finally {
+        if (autoAbortRef.current === controller) {
+          autoAbortRef.current = null;
+          setAutoJob(null);
+        }
+      }
+    },
+    [ytVideo, mediaName, mediaSize, duration, persistSubtitleToCache, flashNotice]
+  );
+
+  const runAutoSyncSubtitles = useCallback(
+    async (
+      targetCues?: ParsedSubtitleCue[],
+      opts?: { autoTriggered?: boolean }
+    ) => {
+      const list = targetCues ?? cuesRef.current;
+      if (ytVideo) {
+        if (!opts?.autoTriggered) {
+          flashNotice(
+            "YouTube blocks browser audio reading — use −0.25s / +0.25s to adjust sync.",
+            "info"
+          );
+        }
+        return;
+      }
+      const blob = mediaBlobRef.current;
+      if (!blob) {
+        if (!opts?.autoTriggered) {
+          flashNotice(
+            "Upload a local video or audio file first to auto-sync.",
+            "info"
+          );
+        }
+        return;
+      }
+      if (list.length < 3) {
+        if (!opts?.autoTriggered) {
+          flashNotice("Upload at least 3 subtitle lines to auto-sync.", "info");
+        }
+        return;
+      }
+
+      const runId = ++autoSyncRunIdRef.current;
+      setIsAutoSyncing(true);
+      flashNotice("Auto-syncing subtitles with video audio...");
+
+      try {
+        const res = await autoSyncSubtitlesWithMedia(blob, list);
+        if (autoSyncRunIdRef.current !== runId) return;
+
+        if (!res.ok) {
+          if (res.reason) {
+            flashNotice(res.reason, opts?.autoTriggered ? "info" : "error");
+          }
+          return;
+        }
+
+        if (res.scaleFactor !== 1) {
+          const scaledList = list.map((c) => ({
+            ...c,
+            start: Math.max(0, Number((c.start * res.scaleFactor).toFixed(3))),
+            end: Math.max(
+              0.1,
+              Number((c.end * res.scaleFactor).toFixed(3))
+            ),
+          }));
+          const scaledJp = stripTranslationsFromCues(scaledList);
+          setJpRawCues(scaledJp);
+          setCues(scaledList);
+          cuesRef.current = scaledList;
+          const scaledJpSrt = buildSrtFromCues(scaledJp);
+          const hasScaledTr = scaledList.some((c) =>
+            Boolean(c.translation || c.translationUr || c.translationSd)
+          );
+          const scaledTrSrt = hasScaledTr
+            ? buildTranslationSrtFromCues(scaledList)
+            : null;
+          if (scaledTrSrt) {
+            setTrRawText(scaledTrSrt);
+          }
+          if (scaledJpSrt && jpSubName) {
+            await saveChoukaiJpSubsUpload({
+              name: jpSubName,
+              rawText: scaledJpSrt,
+              cues: scaledJp,
+            }).catch(() => {});
+          }
+          if (scaledTrSrt && trSubName) {
+            await saveChoukaiTrSubsUpload({
+              name: trSubName,
+              rawText: scaledTrSrt,
+            }).catch(() => {});
+          }
+        }
+
+        setOffsetMs(res.offsetMs);
+        offsetMsRef.current = res.offsetMs;
+        const activeList = cuesRef.current;
+        if (activeList.length > 0) {
+          const syncedIdx = findCueIndexForTime(
+            activeList,
+            currentTimeRef.current - res.offsetMs / 1000
+          );
+          if (syncedIdx >= 0) {
+            activeCueIdxRef.current = syncedIdx;
+            setActiveCueIdx(syncedIdx);
+          }
+        }
+
+        if (res.alreadySynced) {
+          flashNotice("Subtitles are already in sync with the video.");
+        } else {
+          const sign = res.offsetMs > 0 ? "+" : "";
+          const secStr = (res.offsetMs / 1000).toFixed(2);
+          flashNotice(
+            `Auto-synced subtitles (${sign}${secStr}s${
+              res.scaleFactor !== 1 ? ", FPS drift fixed" : ""
+            }).`
+          );
+        }
+      } finally {
+        if (autoSyncRunIdRef.current === runId) {
+          setIsAutoSyncing(false);
+        }
+      }
+    },
+    [ytVideo, jpSubName, trSubName, flashNotice]
+  );
+
+  runAutoSyncRef.current = runAutoSyncSubtitles;
+
   const loadJapaneseSubFile = useCallback(
     async (file: File) => {
       const rawText = await file.text();
@@ -1887,6 +2338,7 @@ export function ChoukaiStudio({
       }
 
       const cleanBase = stripTranslationsFromCues(parsed);
+      const savedJpSrt = buildSrtFromCues(cleanBase) || rawText;
       setJpSubName(file.name);
       setJpRawCues(cleanBase);
       setVisibleLimit(MAX_VISIBLE_LINES);
@@ -1916,6 +2368,9 @@ export function ChoukaiStudio({
       }
 
       setCues(finalCues);
+      cuesRef.current = finalCues;
+      setOffsetMs(0);
+      offsetMsRef.current = 0;
       activeCueIdxRef.current = 0;
       setActiveCueIdx(0);
       setShowSubtitles(true);
@@ -1929,7 +2384,7 @@ export function ChoukaiStudio({
       try {
         await saveChoukaiJpSubsUpload({
           name: file.name,
-          rawText: buildSrtFromCues(cleanBase) || rawText,
+          rawText: savedJpSrt,
           cues: cleanBase,
         });
         if (extractedTrSrt && extractedTrName) {
@@ -1952,7 +2407,7 @@ export function ChoukaiStudio({
             fileName: !ytVideo ? mediaName || undefined : undefined,
             fileSize: !ytVideo ? mediaSize || undefined : undefined,
             jpSubName: file.name,
-            jpSrt: buildSrtFromCues(cleanBase) || rawText,
+            jpSrt: savedJpSrt,
             jpCues: cleanBase,
             trSubName: savedTrSrt ? savedTrName || `${file.name}.tr.srt` : null,
             trSrt: savedTrSrt,
@@ -1960,14 +2415,21 @@ export function ChoukaiStudio({
             source: "upload",
           });
         }
-        if (embeddedMeaningsCount > 0) {
+
+        if (!ytVideo && mediaBlobRef.current && finalCues.length >= 3) {
+          window.setTimeout(() => {
+            void runAutoSyncSubtitles(finalCues, { autoTriggered: true });
+          }, 40);
+        } else if (embeddedMeaningsCount > 0) {
           flashNotice(
             `Detected ${parsed.length} subtitles + ${embeddedMeaningsCount} translations (separated & saved).`
           );
         } else if (trMatched > 0) {
           flashNotice(`Subtitles saved (${parsed.length} lines + ${trMatched} translations).`);
         } else {
-          flashNotice(`Subtitles saved (${parsed.length} lines) — stays until removed.`);
+          flashNotice(
+            `Subtitles saved (${parsed.length} lines) — tap Show Translation to translate into EN / UR / SD.`
+          );
         }
       } catch {
         flashNotice(
@@ -1988,9 +2450,39 @@ export function ChoukaiStudio({
       computeMergedCues,
       loadTranslationText,
       persistSubtitleToCache,
+      runAutoSyncSubtitles,
       flashNotice,
     ]
   );
+
+  const handleTranslationToggleClick = useCallback(() => {
+    const currentlyHasTr = cues.some((c) =>
+      Boolean(c.translation || c.translationUr || c.translationSd)
+    );
+    if (currentlyHasTr) {
+      setShowTranslation((v) => !v);
+      return;
+    }
+    if (autoJob?.mode === "translate") return;
+    const baseCues =
+      jpRawCues.length > 0
+        ? stripTranslationsFromCues(jpRawCues)
+        : stripTranslationsFromCues(cues);
+    if (!baseCues.length) {
+      flashNotice("Upload Japanese subtitles first.", "error");
+      return;
+    }
+    const baseName = jpSubName || mediaName || "subtitles.srt";
+    void autoTranslateUploadedCues(baseCues, baseName, buildSrtFromCues(baseCues));
+  }, [
+    cues,
+    jpRawCues,
+    jpSubName,
+    mediaName,
+    autoJob,
+    autoTranslateUploadedCues,
+    flashNotice,
+  ]);
 
   const handleRemoveVideo = useCallback(async () => {
     stopJapaneseSpeech();
@@ -2519,9 +3011,103 @@ export function ChoukaiStudio({
     pendingResumeTimeRef.current = null;
   }, [getActiveMediaEl, volume, isMuted, playbackRate]);
 
+  const savedDictWordSet = useMemo(() => {
+    const s = new Set<string>();
+    for (const w of choukaiDict) s.add(w.word);
+    for (const w of dokkaiDict) s.add(w.word);
+    return s;
+  }, [choukaiDict, dokkaiDict]);
+
+  const handleToggleSaveWord = useCallback(
+    (entry: PassageDictEntry) => {
+      const cleanWord = entry.word.trim();
+      if (!cleanWord) return;
+
+      const inChoukai = choukaiDict.some((w) => w.word === cleanWord);
+      if (inChoukai) {
+        const next = choukaiDict.filter((w) => w.word !== cleanWord);
+        setChoukaiDict(next);
+        savePersonalDict(next, CHOUKAI_PERSONAL_DICT_KEY);
+        flashNotice(`Removed「${cleanWord}」from Dictionary.`);
+        return;
+      }
+
+      const inDokkai = dokkaiDict.some((w) => w.word === cleanWord);
+      if (inDokkai) {
+        const next = dokkaiDict.filter((w) => w.word !== cleanWord);
+        setDokkaiDict(next);
+        savePersonalDict(next, DOKKAI_PERSONAL_DICT_KEY);
+        flashNotice(`Removed「${cleanWord}」from Dictionary.`);
+        return;
+      }
+
+      const sentInfo = tappedWord?.sentence;
+      const wordId = `${cleanWord}-${Date.now()}`;
+      const newWord: PersonalDictWord = {
+        id: wordId,
+        word: cleanWord,
+        reading: entry.reading || cleanWord,
+        romaji: entry.romaji || "",
+        meaning: entry.meaning || "",
+        meaningUrRo: entry.meaningUrRo,
+        urduMeaning: entry.urduMeaning,
+        sindhiMeaning: entry.sindhiMeaning,
+        exampleJp: sentInfo?.jp,
+        exampleEn: sentInfo?.en,
+        sourceStoryId: "choukai",
+        sourceStoryTitle: jpSubName || "Choukai Subtitles",
+        remembered: false,
+        addedAt: Date.now(),
+      };
+      const next = [newWord, ...choukaiDict];
+      setChoukaiDict(next);
+      savePersonalDict(next, CHOUKAI_PERSONAL_DICT_KEY);
+      flashNotice(`Added「${cleanWord}」to Anki Dictionary deck.`);
+
+      // Extract native audio clip for the complete sentence from the local video/audio
+      if (
+        !ytVideo &&
+        mediaBlobRef.current &&
+        sentInfo &&
+        typeof sentInfo.start === "number" &&
+        typeof sentInfo.end === "number" &&
+        sentInfo.end > sentInfo.start
+      ) {
+        const mediaBlob = mediaBlobRef.current;
+        const offSec = offsetMsRef.current / 1000;
+        const clipStart = Math.max(0, sentInfo.start + offSec);
+        const clipEnd = Math.max(clipStart + 0.3, sentInfo.end + offSec);
+        const hash = Math.abs(
+          Array.from(`${cleanWord}|${sentInfo.jp}|${Math.round(clipStart * 10)}`).reduce(
+            (acc, ch) => ((acc << 5) - acc + ch.charCodeAt(0)) | 0,
+            0
+          )
+        ).toString(36);
+        const clipName = `choukai_sent_${hash}.wav`;
+
+        void (async () => {
+          const wav = await extractAudioClipWav(mediaBlob, clipStart, clipEnd);
+          if (!wav) return;
+          await saveMediaBlobsToIdb([{ name: clipName, blob: wav }]);
+          const latest = loadPersonalDict(CHOUKAI_PERSONAL_DICT_KEY);
+          const updated = latest.map((item) =>
+            item.id === wordId ? { ...item, sentenceAudioName: clipName } : item
+          );
+          setChoukaiDict(updated);
+          savePersonalDict(updated, CHOUKAI_PERSONAL_DICT_KEY);
+          flashNotice(`Native audio clip attached for「${cleanWord}」in Anki Dictionary.`);
+        })();
+      }
+    },
+    [choukaiDict, dokkaiDict, tappedWord, jpSubName, ytVideo, flashNotice]
+  );
+
   const handleWordTap = useCallback(
     (token: SentenceWordToken, anchorEl: HTMLElement, cueIdx: number) => {
       const rect = anchorEl.getBoundingClientRect();
+      const list = cuesRef.current;
+      const cue = list[cueIdx];
+      const sentence = cue ? buildCompleteSentenceForCue(list, cueIdx) : undefined;
       setTappedWord({
         token,
         anchorRect: {
@@ -2530,8 +3116,9 @@ export function ChoukaiStudio({
           bottom: rect.bottom,
           width: rect.width,
         },
+        sentence,
       });
-      if (cuesRef.current[cueIdx] && cueIdx !== activeCueIdxRef.current) {
+      if (cue && cueIdx !== activeCueIdxRef.current) {
         activeCueIdxRef.current = cueIdx;
         setActiveCueIdx(cueIdx);
       }
@@ -2543,19 +3130,18 @@ export function ChoukaiStudio({
     cues.length > 0 ? Math.max(0, Math.min(cues.length - 1, activeCueIdx)) : -1;
   const activeCue = safeActiveCueIdx >= 0 ? cues[safeActiveCueIdx] : null;
   const subClockSec = currentTime - offsetMs / 1000;
+  // Keep the last spoken subtitle visible until the next line begins.
   const isActiveCueVisibleOnScreen = Boolean(
-    activeCue &&
-      subClockSec >= activeCue.start - 0.3 &&
-      subClockSec <= activeCue.end + 0.6
+    activeCue && subClockSec >= activeCue.start - 0.3
   );
-  const activeTokens = useMemo(() => {
-    if (!activeCue) return [];
-    try {
-      return tokenizeSentenceWithFurigana(activeCue.text, []);
-    } catch {
-      return [];
-    }
-  }, [activeCue]);
+  const activeTokens = useMemo(
+    () => (activeCue ? cachedTokenizeSentence(activeCue.text) : []),
+    [activeCue]
+  );
+  const activeGrammar = useMemo(
+    () => (showGrammar && activeCue ? explainJapaneseLineOffline(activeCue.text) : null),
+    [showGrammar, activeCue]
+  );
 
   const activeTr = activeCue ? getCueTranslations(activeCue) : null;
   const hasAnyTranslation = useMemo(
@@ -2839,11 +3425,13 @@ export function ChoukaiStudio({
                       Boolean(activeTr?.en || activeTr?.ur || activeTr?.sd))) && (
                     <div className="space-y-1">
                       {showSubtitles && (
-                        <div className="flex flex-wrap items-baseline justify-center gap-x-0.5 font-[var(--font-jp)] text-base font-medium leading-[1.75] sm:text-lg">
+                        <div className="flex flex-wrap items-baseline justify-center gap-x-0 gap-y-1 font-[var(--font-jp)] text-base font-medium leading-[1.85] sm:text-lg">
                           {activeTokens.length > 0
-                            ? activeTokens.map((tok, idx) =>
-                                tok.isPunctuation ? (
-                                  <span key={idx} className="mx-0.5">
+                            ? activeTokens.map((tok, idx) => {
+                                if (isWhitespaceToken(tok)) return null;
+                                const gapClass = getWordGapClass(activeTokens, idx);
+                                return tok.isPunctuation ? (
+                                  <span key={idx} className={gapClass}>
                                     {tok.surface}
                                   </span>
                                 ) : (
@@ -2857,16 +3445,16 @@ export function ChoukaiStudio({
                                         safeActiveCueIdx
                                       )
                                     }
-                                    className="cursor-pointer rounded px-0.5 hover:bg-black/10 dark:hover:bg-white/10"
+                                    className={`cursor-pointer rounded px-0.5 hover:bg-black/10 dark:hover:bg-white/10 ${gapClass}`}
                                   >
                                     {showFurigana &&
                                     tok.reading &&
                                     tok.reading !== tok.surface ? (
-                                      <ruby>
+                                      <ruby className="[ruby-position:over]">
                                         {tok.surface}
                                         <rp>(</rp>
                                         <rt
-                                          className="text-[10px]"
+                                          className="text-[0.55em] font-normal leading-none tracking-normal"
                                           style={{ color: "var(--lj-accent)" }}
                                         >
                                           {tok.reading}
@@ -2877,8 +3465,8 @@ export function ChoukaiStudio({
                                       tok.surface
                                     )}
                                   </button>
-                                )
-                              )
+                                );
+                              })
                             : activeCue.text}
                         </div>
                       )}
@@ -2913,6 +3501,60 @@ export function ChoukaiStudio({
                             )}
                           </div>
                         )}
+                      {showGrammar && activeGrammar && (
+                        <div
+                          className="mt-2 space-y-1.5 rounded-lg border p-2.5 text-left text-xs"
+                          style={{
+                            borderColor: "var(--lj-border)",
+                            background: "var(--lj-inset)",
+                            color: "var(--lj-text)",
+                          }}
+                        >
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className="rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+                              style={{
+                                background: "var(--lj-bg)",
+                                color: "var(--lj-accent)",
+                                border: "1px solid var(--lj-border)",
+                              }}
+                            >
+                              {activeGrammar.politeness}
+                            </span>
+                            <span style={{ color: "var(--lj-muted)" }}>
+                              {activeGrammar.politenessNote}
+                            </span>
+                          </div>
+                          {activeGrammar.items.length > 0 ? (
+                            <div className="space-y-1">
+                              {activeGrammar.items.map((g, gi) => (
+                                <div key={gi} className="leading-snug">
+                                  <span className="font-[var(--font-jp)] font-semibold">
+                                    {g.form}
+                                  </span>
+                                  {g.standardForm && g.standardForm !== g.form && (
+                                    <span style={{ color: "var(--lj-muted)" }}>
+                                      {" → "}
+                                      <span className="font-[var(--font-jp)]">
+                                        {g.standardForm}
+                                      </span>
+                                    </span>
+                                  )}
+                                  <span style={{ color: "var(--lj-muted)" }}> — </span>
+                                  <span>{g.meaningEn}</span>
+                                  <span style={{ color: "var(--lj-muted)" }}>
+                                    {" "}({g.meaningUr})
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <div style={{ color: "var(--lj-muted)" }}>
+                              {activeGrammar.summary}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -2943,6 +3585,20 @@ export function ChoukaiStudio({
                     title="Subtitles later 0.25s"
                   >
                     +0.25s
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isAutoSyncing}
+                    onClick={() => void runAutoSyncSubtitles()}
+                    className="lj-tab-btn px-2 py-1 disabled:opacity-60"
+                    title="Automatically align subtitles to video speech"
+                  >
+                    {isAutoSyncing ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <RefreshCw className="h-3 w-3" />
+                    )}
+                    <span>{isAutoSyncing ? "Syncing..." : "Auto Sync"}</span>
                   </button>
                   <button
                     type="button"
@@ -3162,12 +3818,14 @@ export function ChoukaiStudio({
                   }}
                 >
                   {showSubtitles && (
-                    <div className="flex flex-wrap items-baseline justify-center gap-x-0.5 gap-y-0.5 font-[var(--font-jp)] text-base font-medium leading-[1.7] text-white sm:text-xl md:text-[22px]">
+                    <div className="flex flex-wrap items-baseline justify-center gap-x-0 gap-y-1 font-[var(--font-jp)] text-base font-medium leading-[1.8] text-white sm:text-xl md:text-[22px]">
                       {activeTokens.length > 0 ? (
                         activeTokens.map((tok, idx) => {
+                          if (isWhitespaceToken(tok)) return null;
+                          const gapClass = getWordGapClass(activeTokens, idx);
                           if (tok.isPunctuation) {
                             return (
-                              <span key={idx} className="mx-0.5 text-white">
+                              <span key={idx} className={`text-white ${gapClass}`}>
                                 {tok.surface}
                               </span>
                             );
@@ -3180,15 +3838,15 @@ export function ChoukaiStudio({
                                 e.stopPropagation();
                                 handleWordTap(tok, e.currentTarget, activeCueIdx);
                               }}
-                              className="cursor-pointer rounded px-0.5 text-white transition-colors hover:bg-white/20"
+                              className={`cursor-pointer rounded px-0.5 text-white transition-colors hover:bg-white/20 ${gapClass}`}
                             >
                               {showFurigana &&
                               tok.reading &&
                               tok.reading !== tok.surface ? (
-                                <ruby>
+                                <ruby className="[ruby-position:over]">
                                   {tok.surface}
                                   <rp>(</rp>
-                                  <rt className="text-[10px] font-normal text-white/80 sm:text-[11px]">
+                                  <rt className="text-[0.52em] font-normal leading-none tracking-normal text-white/80">
                                     {tok.reading}
                                   </rt>
                                   <rp>)</rp>
@@ -3238,6 +3896,36 @@ export function ChoukaiStudio({
                         )}
                       </div>
                     )}
+                  {showGrammar && activeGrammar && (
+                    <div className="mt-1.5 space-y-1 border-t border-white/15 pt-1.5 text-left text-[11px] leading-snug text-white/90 sm:text-xs">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+                          {activeGrammar.politeness}
+                        </span>
+                        <span className="text-white/75">{activeGrammar.politenessNote}</span>
+                      </div>
+                      {activeGrammar.items.length > 0 ? (
+                        activeGrammar.items.slice(0, 4).map((g, gi) => (
+                          <div key={gi}>
+                            <span className="font-[var(--font-jp)] font-semibold text-white">
+                              {g.form}
+                            </span>
+                            {g.standardForm && g.standardForm !== g.form && (
+                              <span className="text-white/75">
+                                {" → "}
+                                <span className="font-[var(--font-jp)]">{g.standardForm}</span>
+                              </span>
+                            )}
+                            <span className="text-white/70"> — </span>
+                            <span>{g.meaningEn}</span>
+                            <span className="text-white/75"> ({g.meaningUr})</span>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="text-white/75">{activeGrammar.summary}</div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -3295,6 +3983,24 @@ export function ChoukaiStudio({
                     </button>
                   </div>
                 </div>
+
+                {cues.length >= 3 && (
+                  <button
+                    type="button"
+                    disabled={isAutoSyncing}
+                    onClick={() => void runAutoSyncSubtitles()}
+                    className="flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1.5 text-left hover:bg-white/10 disabled:opacity-60"
+                  >
+                    <span className="inline-flex items-center gap-2 text-white/90">
+                      {isAutoSyncing ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <RefreshCw className="h-3.5 w-3.5" />
+                      )}
+                      {isAutoSyncing ? "Auto-syncing..." : "Auto sync subtitles"}
+                    </span>
+                  </button>
+                )}
 
                 <button
                   type="button"
@@ -3424,10 +4130,12 @@ export function ChoukaiStudio({
                     />
                   )}
                   <div
+                    ref={scrubberFillRef}
                     className="absolute inset-y-0 left-0 rounded-full bg-red-600"
                     style={{ width: `${progressPct}%` }}
                   />
                   <div
+                    ref={scrubberThumbRef}
                     className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 scale-0 rounded-full bg-red-600 shadow transition-transform duration-100 group-hover:scale-100"
                     style={{ left: `${progressPct}%` }}
                   />
@@ -3532,40 +4240,64 @@ export function ChoukaiStudio({
                     </button>
                   )}
 
-                  {/* Independent Show/Hide Translation toggle */}
+                  {/* Independent Show/Hide Translation toggle (generates EN/UR/SD if missing) */}
                   {cues.length > 0 && (
                     <button
                       type="button"
-                      onClick={() => {
-                        if (!hasAnyTranslation) {
-                          flashNotice(
-                            "No translation loaded yet — upload a bilingual or translation (.srt/.vtt) file."
-                          );
-                          return;
-                        }
-                        setShowTranslation((v) => !v);
-                      }}
+                      disabled={autoJob?.mode === "translate"}
+                      onClick={handleTranslationToggleClick}
                       aria-label={
-                        showTranslation ? "Hide translation" : "Show translation"
+                        !hasAnyTranslation
+                          ? "Generate and show translation"
+                          : showTranslation
+                          ? "Hide translation"
+                          : "Show translation"
                       }
                       title={
                         !hasAnyTranslation
-                          ? "Upload a bilingual or translation (.srt/.vtt) file"
+                          ? "Generate English, Urdu & Sindhi translation"
                           : showTranslation
                           ? "Hide Translation (T)"
                           : "Show Translation (T)"
                       }
-                      className="relative inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] font-semibold hover:bg-white/15"
+                      className="relative inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] font-semibold hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      <Languages className="h-4 w-4" />
+                      {autoJob?.mode === "translate" ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Languages className="h-4 w-4" />
+                      )}
                       <span className="hidden sm:inline">
-                        {hasAnyTranslation && showTranslation ? "TR" : "TR off"}
+                        {autoJob?.mode === "translate"
+                          ? "TR..."
+                          : hasAnyTranslation && showTranslation
+                          ? "TR"
+                          : "TR off"}
                       </span>
                       <span
                         className={`absolute bottom-0.5 left-1.5 right-1.5 h-[2.5px] rounded-full transition-colors ${
                           hasAnyTranslation && showTranslation
                             ? "bg-red-600"
                             : "bg-transparent"
+                        }`}
+                      />
+                    </button>
+                  )}
+
+                  {/* Grammar / Casual Contractions Explanation toggle */}
+                  {cues.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowGrammar((v) => !v)}
+                      aria-label={showGrammar ? "Hide grammar explanation" : "Explain grammar"}
+                      title={showGrammar ? "Hide Grammar Explanation" : "Explain Grammar & Casual Speech"}
+                      className="relative inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] font-semibold hover:bg-white/15"
+                    >
+                      <BookOpen className="h-4 w-4" />
+                      <span className="hidden sm:inline">GR</span>
+                      <span
+                        className={`absolute bottom-0.5 left-1.5 right-1.5 h-[2.5px] rounded-full transition-colors ${
+                          showGrammar ? "bg-red-600" : "bg-transparent"
                         }`}
                       />
                     </button>
@@ -3663,25 +4395,36 @@ export function ChoukaiStudio({
                       {cues.length > 0 && (
                         <button
                           type="button"
-                          onClick={() => {
-                            if (!hasAnyTranslation) {
-                              flashNotice(
-                                "No translation loaded yet — upload a bilingual or translation (.srt/.vtt) file."
-                              );
-                              return;
-                            }
-                            setShowTranslation((v) => !v);
-                          }}
-                          className={`lj-tab-btn inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-xs font-medium ${
+                          disabled={autoJob?.mode === "translate"}
+                          onClick={handleTranslationToggleClick}
+                          className={`lj-tab-btn inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-60 ${
                             hasAnyTranslation && showTranslation ? "lj-tab-btn--active" : ""
                           }`}
                         >
-                          <Languages className="h-3.5 w-3.5" />
+                          {autoJob?.mode === "translate" ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Languages className="h-3.5 w-3.5" />
+                          )}
                           <span>
-                            {hasAnyTranslation && showTranslation
+                            {autoJob?.mode === "translate"
+                              ? "Translating..."
+                              : hasAnyTranslation && showTranslation
                               ? "Hide Translation"
                               : "Show Translation"}
                           </span>
+                        </button>
+                      )}
+                      {cues.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowGrammar((v) => !v)}
+                          className={`lj-tab-btn inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-xs font-medium ${
+                            showGrammar ? "lj-tab-btn--active" : ""
+                          }`}
+                        >
+                          <BookOpen className="h-3.5 w-3.5" />
+                          <span>{showGrammar ? "Hide Grammar" : "Grammar"}</span>
                         </button>
                       )}
                     </div>
@@ -3699,15 +4442,17 @@ export function ChoukaiStudio({
                       <div className="my-auto w-full space-y-2">
                       {showSubtitles && (
                         <div
-                          className="flex flex-wrap items-baseline justify-center gap-x-0.5 gap-y-0.5 font-[var(--font-jp)] text-xl font-medium leading-[1.85] sm:text-2xl"
+                          className="flex flex-wrap items-baseline justify-center gap-x-0 gap-y-1 font-[var(--font-jp)] text-xl font-medium leading-[1.85] sm:text-2xl"
                           style={{ color: "var(--lj-text)" }}
                         >
                           {activeTokens.length > 0 ? (
-                            activeTokens.map((tok, idx) =>
-                              tok.isPunctuation ? (
+                            activeTokens.map((tok, idx) => {
+                              if (isWhitespaceToken(tok)) return null;
+                              const gapClass = getWordGapClass(activeTokens, idx);
+                              return tok.isPunctuation ? (
                                 <span
                                   key={idx}
-                                  className="mx-0.5"
+                                  className={gapClass}
                                   style={{ color: "var(--lj-text)" }}
                                 >
                                   {tok.surface}
@@ -3719,17 +4464,17 @@ export function ChoukaiStudio({
                                   onClick={(e: ReactMouseEvent<HTMLButtonElement>) =>
                                     handleWordTap(tok, e.currentTarget, activeCueIdx)
                                   }
-                                  className="cursor-pointer rounded-md px-1 py-0.5 transition-colors hover:bg-[color:var(--lj-inset)]"
+                                  className={`cursor-pointer rounded px-0.5 transition-colors hover:bg-[color:var(--lj-inset)] ${gapClass}`}
                                   style={{ color: "var(--lj-text)" }}
                                 >
                                   {showFurigana &&
                                   tok.reading &&
                                   tok.reading !== tok.surface ? (
-                                    <ruby>
+                                    <ruby className="[ruby-position:over]">
                                       {tok.surface}
                                       <rp>(</rp>
                                       <rt
-                                        className="text-[11px] font-normal sm:text-xs"
+                                        className="text-[0.52em] font-normal leading-none tracking-normal"
                                         style={{ color: "var(--lj-accent)" }}
                                       >
                                         {tok.reading}
@@ -3740,8 +4485,8 @@ export function ChoukaiStudio({
                                     tok.surface
                                   )}
                                 </button>
-                              )
-                            )
+                              );
+                            })
                           ) : (
                             <span>{activeCue.text}</span>
                           )}
@@ -3787,6 +4532,60 @@ export function ChoukaiStudio({
                             )}
                           </div>
                         )}
+                      {showGrammar && activeGrammar && (
+                        <div
+                          className="mt-2 space-y-1.5 rounded-xl border p-3 text-left text-xs sm:text-sm"
+                          style={{
+                            borderColor: "var(--lj-border)",
+                            background: "var(--lj-inset)",
+                            color: "var(--lj-text)",
+                          }}
+                        >
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className="rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+                              style={{
+                                background: "var(--lj-bg)",
+                                color: "var(--lj-accent)",
+                                border: "1px solid var(--lj-border)",
+                              }}
+                            >
+                              {activeGrammar.politeness}
+                            </span>
+                            <span className="text-xs" style={{ color: "var(--lj-muted)" }}>
+                              {activeGrammar.politenessNote}
+                            </span>
+                          </div>
+                          {activeGrammar.items.length > 0 ? (
+                            <div className="space-y-1.5">
+                              {activeGrammar.items.map((g, gi) => (
+                                <div key={gi} className="leading-snug">
+                                  <span className="font-[var(--font-jp)] font-semibold">
+                                    {g.form}
+                                  </span>
+                                  {g.standardForm && g.standardForm !== g.form && (
+                                    <span style={{ color: "var(--lj-muted)" }}>
+                                      {" → "}
+                                      <span className="font-[var(--font-jp)]">
+                                        {g.standardForm}
+                                      </span>
+                                    </span>
+                                  )}
+                                  <span style={{ color: "var(--lj-muted)" }}> — </span>
+                                  <span>{g.meaningEn}</span>
+                                  <span style={{ color: "var(--lj-muted)" }}>
+                                    {" "}({g.meaningUr})
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <div style={{ color: "var(--lj-muted)" }}>
+                              {activeGrammar.summary}
+                            </div>
+                          )}
+                        </div>
+                      )}
                       </div>
                     </div>
                   ) : (
@@ -3800,6 +4599,53 @@ export function ChoukaiStudio({
                       }}
                     >
                       —
+                    </div>
+                  )}
+
+                  {/* Frozen Bottom Subtitle Controls (does not scroll with subtitle box) */}
+                  {cues.length > 0 && (
+                    <div
+                      className="grid shrink-0 grid-cols-3 gap-2 border-t pt-2.5 pb-[env(safe-area-inset-bottom)]"
+                      style={{
+                        borderColor: "var(--lj-border)",
+                        background: "var(--lj-bg)",
+                      }}
+                    >
+                      <button
+                        type="button"
+                        disabled={safeActiveCueIdx <= 0}
+                        onClick={() => handleJumpToCue(Math.max(0, safeActiveCueIdx - 1))}
+                        aria-label="Previous subtitle line"
+                        className="lj-tab-btn inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold sm:text-sm disabled:cursor-not-allowed disabled:opacity-45"
+                      >
+                        <ChevronLeft className="h-4 w-4 shrink-0" />
+                        <span>Previous</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setLoopLine((v) => !v)}
+                        aria-label={loopLine ? "Disable line repeat loop" : "Repeat current line"}
+                        className={`lj-tab-btn inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold sm:text-sm ${
+                          loopLine ? "lj-tab-btn--active" : ""
+                        }`}
+                      >
+                        <Repeat className="h-4 w-4 shrink-0" />
+                        <span>{loopLine ? "Loop ON" : "Repeat"}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={safeActiveCueIdx >= cues.length - 1}
+                        onClick={() =>
+                          handleJumpToCue(Math.min(cues.length - 1, safeActiveCueIdx + 1))
+                        }
+                        aria-label="Next subtitle line"
+                        className="lj-tab-btn inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold sm:text-sm disabled:cursor-not-allowed disabled:opacity-45"
+                      >
+                        <span>Next</span>
+                        <ChevronRight className="h-4 w-4 shrink-0" />
+                      </button>
                     </div>
                   )}
                 </div>
@@ -3873,13 +4719,15 @@ export function ChoukaiStudio({
               >
                 {showSubtitles && (
                   <div
-                    className="flex flex-wrap items-baseline justify-center gap-x-0.5 font-[var(--font-jp)] text-lg leading-[1.8]"
+                    className="flex flex-wrap items-baseline justify-center gap-x-0 gap-y-1 font-[var(--font-jp)] text-lg leading-[1.85]"
                     style={{ color: "var(--lj-text)" }}
                   >
                     {activeTokens.length > 0
-                      ? activeTokens.map((tok, idx) =>
-                          tok.isPunctuation ? (
-                            <span key={idx} className="mx-0.5">
+                      ? activeTokens.map((tok, idx) => {
+                          if (isWhitespaceToken(tok)) return null;
+                          const gapClass = getWordGapClass(activeTokens, idx);
+                          return tok.isPunctuation ? (
+                            <span key={idx} className={gapClass}>
                               {tok.surface}
                             </span>
                           ) : (
@@ -3889,15 +4737,15 @@ export function ChoukaiStudio({
                               onClick={(e) =>
                                 handleWordTap(tok, e.currentTarget, safeActiveCueIdx)
                               }
-                              className="cursor-pointer rounded px-0.5 hover:bg-black/10 dark:hover:bg-white/10"
+                              className={`cursor-pointer rounded px-0.5 hover:bg-black/10 dark:hover:bg-white/10 ${gapClass}`}
                               style={{ color: "var(--lj-text)" }}
                             >
                               {showFurigana && tok.reading && tok.reading !== tok.surface ? (
-                                <ruby>
+                                <ruby className="[ruby-position:over]">
                                   {tok.surface}
                                   <rp>(</rp>
                                   <rt
-                                    className="text-[10px]"
+                                    className="text-[0.55em] font-normal leading-none tracking-normal"
                                     style={{ color: "var(--lj-accent)" }}
                                   >
                                     {tok.reading}
@@ -3908,8 +4756,8 @@ export function ChoukaiStudio({
                                 tok.surface
                               )}
                             </button>
-                          )
-                        )
+                          );
+                        })
                       : activeCue.text}
                   </div>
                 )}
@@ -3932,6 +4780,58 @@ export function ChoukaiStudio({
                       <div dir="rtl" lang="sd" style={{ color: "var(--lj-muted)" }}>
                         {activeTr.sd}
                       </div>
+                    )}
+                  </div>
+                )}
+                {showGrammar && activeGrammar && (
+                  <div
+                    className="mt-2 space-y-1.5 rounded-lg border p-2.5 text-left text-xs"
+                    style={{
+                      borderColor: "var(--lj-border)",
+                      background: "var(--lj-bg)",
+                      color: "var(--lj-text)",
+                    }}
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className="rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+                        style={{
+                          background: "var(--lj-inset)",
+                          color: "var(--lj-accent)",
+                          border: "1px solid var(--lj-border)",
+                        }}
+                      >
+                        {activeGrammar.politeness}
+                      </span>
+                      <span style={{ color: "var(--lj-muted)" }}>
+                        {activeGrammar.politenessNote}
+                      </span>
+                    </div>
+                    {activeGrammar.items.length > 0 ? (
+                      <div className="space-y-1">
+                        {activeGrammar.items.map((g, gi) => (
+                          <div key={gi} className="leading-snug">
+                            <span className="font-[var(--font-jp)] font-semibold">
+                              {g.form}
+                            </span>
+                            {g.standardForm && g.standardForm !== g.form && (
+                              <span style={{ color: "var(--lj-muted)" }}>
+                                {" → "}
+                                <span className="font-[var(--font-jp)]">
+                                  {g.standardForm}
+                                </span>
+                              </span>
+                            )}
+                            <span style={{ color: "var(--lj-muted)" }}> — </span>
+                            <span>{g.meaningEn}</span>
+                            <span style={{ color: "var(--lj-muted)" }}>
+                              {" "}({g.meaningUr})
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div style={{ color: "var(--lj-muted)" }}>{activeGrammar.summary}</div>
                     )}
                   </div>
                 )}
@@ -4038,25 +4938,36 @@ export function ChoukaiStudio({
                   {cues.length > 0 && (
                     <button
                       type="button"
-                      onClick={() => {
-                        if (!hasAnyTranslation) {
-                          flashNotice(
-                            "No translation loaded yet — upload a bilingual or translation (.srt/.vtt) file."
-                          );
-                          return;
-                        }
-                        setShowTranslation((v) => !v);
-                      }}
-                      className={`lj-tab-btn px-2.5 py-1 text-xs ${
+                      disabled={autoJob?.mode === "translate"}
+                      onClick={handleTranslationToggleClick}
+                      className={`lj-tab-btn px-2.5 py-1 text-xs disabled:cursor-not-allowed disabled:opacity-60 ${
                         hasAnyTranslation && showTranslation ? "lj-tab-btn--active" : ""
                       }`}
                     >
-                      <Languages className="h-3.5 w-3.5" />
+                      {autoJob?.mode === "translate" ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Languages className="h-3.5 w-3.5" />
+                      )}
                       <span>
-                        {hasAnyTranslation && showTranslation
+                        {autoJob?.mode === "translate"
+                          ? "Translating..."
+                          : hasAnyTranslation && showTranslation
                           ? "Hide Translation"
                           : "Show Translation"}
                       </span>
+                    </button>
+                  )}
+                  {cues.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowGrammar((v) => !v)}
+                      className={`lj-tab-btn px-2.5 py-1 text-xs ${
+                        showGrammar ? "lj-tab-btn--active" : ""
+                      }`}
+                    >
+                      <BookOpen className="h-3.5 w-3.5" />
+                      <span>{showGrammar ? "Hide Grammar" : "Grammar"}</span>
                     </button>
                   )}
                 </div>
@@ -4086,6 +4997,20 @@ export function ChoukaiStudio({
                     className="lj-tab-btn px-2 py-1"
                   >
                     +0.25s
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isAutoSyncing}
+                    onClick={() => void runAutoSyncSubtitles()}
+                    className="lj-tab-btn px-2 py-1 disabled:opacity-60"
+                    title="Automatically align subtitles to video speech"
+                  >
+                    {isAutoSyncing ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <RefreshCw className="h-3 w-3" />
+                    )}
+                    <span>{isAutoSyncing ? "Syncing..." : "Auto Sync"}</span>
                   </button>
                 </div>
               )}
@@ -4146,25 +5071,36 @@ export function ChoukaiStudio({
               {cues.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => {
-                    if (!hasAnyTranslation) {
-                      flashNotice(
-                        "No translation loaded yet — upload a bilingual or translation (.srt/.vtt) file."
-                      );
-                      return;
-                    }
-                    setShowTranslation((v) => !v);
-                  }}
-                  className={`lj-tab-btn px-2.5 py-1 text-xs ${
+                  disabled={autoJob?.mode === "translate"}
+                  onClick={handleTranslationToggleClick}
+                  className={`lj-tab-btn px-2.5 py-1 text-xs disabled:cursor-not-allowed disabled:opacity-60 ${
                     hasAnyTranslation && showTranslation ? "lj-tab-btn--active" : ""
                   }`}
                 >
-                  <Languages className="h-3.5 w-3.5" />
+                  {autoJob?.mode === "translate" ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Languages className="h-3.5 w-3.5" />
+                  )}
                   <span>
-                    {hasAnyTranslation && showTranslation
+                    {autoJob?.mode === "translate"
+                      ? "Translating..."
+                      : hasAnyTranslation && showTranslation
                       ? "Hide Translation"
                       : "Show Translation"}
                   </span>
+                </button>
+              )}
+              {cues.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowGrammar((v) => !v)}
+                  className={`lj-tab-btn px-2.5 py-1 text-xs ${
+                    showGrammar ? "lj-tab-btn--active" : ""
+                  }`}
+                >
+                  <BookOpen className="h-3.5 w-3.5" />
+                  <span>{showGrammar ? "Hide Grammar" : "Grammar"}</span>
                 </button>
               )}
             </div>
@@ -4679,9 +5615,16 @@ export function ChoukaiStudio({
         showFurigana={showFurigana}
         showRomaji={showRomaji}
         explanationLang={explanationLang}
-        isSavedInDict={false}
+        isSavedInDict={Boolean(
+          tappedWord?.token &&
+            (savedDictWordSet.has(tappedWord.token.surface) ||
+              Boolean(
+                tappedWord.token.entry?.word &&
+                  savedDictWordSet.has(tappedWord.token.entry.word)
+              ))
+        )}
         onClose={() => setTappedWord(null)}
-        onToggleSave={() => {}}
+        onToggleSave={handleToggleSaveWord}
         onOpenAddCustom={() => {}}
         onOpenFullWord={() => {}}
         onOpenKanji={() => {}}

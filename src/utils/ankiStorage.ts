@@ -196,7 +196,7 @@ export const DEFAULT_ANKI_SETTINGS: AnkiSettings = {
   reviewsPerDayDefault: 200,
   showReadingHintOnFront: false,
   showRomaji: true,
-  autoPlayAudio: false,
+  autoPlayAudio: true,
   tapCardToReveal: true,
   themeMode: "black",
   showRemainingCount: true,
@@ -2139,6 +2139,24 @@ export function syncPersonalDictionariesIntoAnki(store: AnkiStore): {
       const nextTags = Array.from(
         new Set([...existingTags, source, "dictionary"])
       );
+      const nextSentenceAudioTag = w.sentenceAudioName
+        ? `[sound:${w.sentenceAudioName}]`
+        : existing.fields?.["Sentence-Audio"] || "";
+      const prevSentenceAudioTag = existing.fields?.["Sentence-Audio"] || "";
+      const nextFields =
+        nextSentenceAudioTag !== prevSentenceAudioTag ||
+        (w.sentenceAudioName && !existing.fields)
+          ? {
+              ...(existing.fields || {
+                "Vocabulary-Kanji": cleanWord,
+                "Vocabulary-Kana": resolvedReading,
+                "Vocabulary-English": nextMeaning,
+                Expression: nextExampleJp || "",
+                "Sentence-English": nextExampleEn || "",
+              }),
+              "Sentence-Audio": nextSentenceAudioTag,
+            }
+          : existing.fields;
 
       if (
         existing.deckId !== DICTIONARY_DECK_ID ||
@@ -2154,6 +2172,7 @@ export function syncPersonalDictionariesIntoAnki(store: AnkiStore): {
         existing.exampleJpFurigana !== nextExampleJpFurigana ||
         existing.exampleRomaji !== nextExampleRomaji ||
         existing.exampleEn !== nextExampleEn ||
+        nextSentenceAudioTag !== prevSentenceAudioTag ||
         nextTags.length !== existingTags.length
       ) {
         nextCustomCards[existingIdx] = {
@@ -2171,6 +2190,7 @@ export function syncPersonalDictionariesIntoAnki(store: AnkiStore): {
           exampleJpFurigana: nextExampleJpFurigana,
           exampleRomaji: nextExampleRomaji,
           exampleEn: nextExampleEn,
+          fields: nextFields,
           tags: nextTags,
         };
         changed = true;
@@ -2200,6 +2220,16 @@ export function syncPersonalDictionariesIntoAnki(store: AnkiStore): {
       createdAt: w.addedAt || now,
     };
     const enriched = enrichAnkiCardBack(draftCard);
+    const sentenceAudioFields: Record<string, string> | undefined = w.sentenceAudioName
+      ? {
+          "Vocabulary-Kanji": cleanWord,
+          "Vocabulary-Kana": enriched.reading || draftCard.reading || cleanWord,
+          "Vocabulary-English": draftCard.meaning,
+          Expression: enriched.exampleJp || "",
+          "Sentence-English": enriched.exampleEn || "",
+          "Sentence-Audio": `[sound:${w.sentenceAudioName}]`,
+        }
+      : undefined;
     newCards.push({
       ...draftCard,
       reading: enriched.reading || draftCard.reading,
@@ -2212,6 +2242,7 @@ export function syncPersonalDictionariesIntoAnki(store: AnkiStore): {
       exampleJpFurigana: enriched.exampleJpFurigana,
       exampleRomaji: enriched.exampleRomaji,
       exampleEn: enriched.exampleEn,
+      ...(sentenceAudioFields ? { fields: sentenceAudioFields } : {}),
     });
     changed = true;
   }

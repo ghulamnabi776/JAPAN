@@ -128,9 +128,13 @@ export async function resolveAnkiMediaUrl(
 }
 
 let activeAudioEl: HTMLAudioElement | null = null;
+let playbackSessionId = 0;
 
 export function stopAnkiAudioPlayback(): void {
+  playbackSessionId += 1;
   if (activeAudioEl) {
+    activeAudioEl.onended = null;
+    activeAudioEl.onerror = null;
     activeAudioEl.pause();
     activeAudioEl.currentTime = 0;
     activeAudioEl = null;
@@ -149,6 +153,42 @@ export async function playAnkiSoundFile(
     activeAudioEl = audio;
     await audio.play();
     return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function playAnkiSoundFileAndWait(
+  filename: string,
+  mediaLibrary: AnkiMediaItem[]
+): Promise<boolean> {
+  const url = await resolveAnkiMediaUrl(filename, mediaLibrary);
+  if (!url) return false;
+  try {
+    stopAnkiAudioPlayback();
+    const session = playbackSessionId;
+    const audio = new Audio(url);
+    activeAudioEl = audio;
+    return await new Promise<boolean>((resolve) => {
+      let settled = false;
+      const done = (ok: boolean) => {
+        if (settled) return;
+        settled = true;
+        if (activeAudioEl === audio) activeAudioEl = null;
+        resolve(ok);
+      };
+      audio.onended = () => done(true);
+      audio.onerror = () => done(false);
+      audio
+        .play()
+        .then(() => {
+          if (playbackSessionId !== session) {
+            audio.pause();
+            done(false);
+          }
+        })
+        .catch(() => done(false));
+    });
   } catch {
     return false;
   }

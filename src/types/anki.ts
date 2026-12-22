@@ -207,6 +207,7 @@ export interface AnkiSettings {
   showReadingHintOnFront: boolean;
   showRomaji: boolean;
   autoPlayAudio: boolean;
+  autoPlayAudioUserSet?: boolean;
   tapCardToReveal: boolean;
   // Full AnkiDroid-parity global settings
   themeMode: "black" | "dark" | "light";

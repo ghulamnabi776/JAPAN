@@ -9,7 +9,8 @@ import {
   type PassageDictEntry,
 } from "./dokkaiDictionary";
 import { DOKKAI_EXTRA_WORD_MEANINGS } from "./dokkaiExtraMeanings";
-import { DOKKAI_CORE_WORD_INFO } from "./dokkaiKanjiBank";
+import { DOKKAI_EXTRA_KANJI_BANK } from "./dokkaiExtraKanjiBank";
+import { DOKKAI_CORE_WORD_INFO, DOKKAI_KANJI_BANK } from "./dokkaiKanjiBank";
 import { DOKKAI_PASSAGE_LEXICON } from "./dokkaiPassageLexicon";
 import { DOKKAI_SINDHI_MEANINGS } from "./dokkaiSindhiMeanings";
 import { getAllCachedOnlineWords } from "../utils/onlineWordCache";
@@ -163,6 +164,55 @@ const GRAMMAR_AND_COMMON_WORDS: GrammarLexEntry[] = [
   { word: "なるべく", reading: "なるべく", meaning: "as much as possible / preferably", meaningUrRo: "jahan tak mumkin ho", urduMeaning: "جہاں تک ممکن ہو", sindhiMeaning: "جيتري قدر ممڪن هجي", pos: "Adverb" },
   { word: "かならず", reading: "かならず", meaning: "always / without fail", meaningUrRo: "zaroor / hamesha", urduMeaning: "ضرور / لازمی", sindhiMeaning: "ضرور / لازمي", pos: "Adverb" },
   { word: "それぞれ", reading: "それぞれ", meaning: "each / respectively", meaningUrRo: "har aik / alag alag", urduMeaning: "ہر ایک / الگ الگ", sindhiMeaning: "هر هڪ / الڳ الڳ", pos: "Noun/Adverb" },
+  { word: "お前", reading: "おまえ", meaning: "you (informal / blunt)", meaningUrRo: "tum / tu", urduMeaning: "تم / تو", sindhiMeaning: "تون", pos: "Pronoun" },
+  { word: "一体", reading: "いったい", meaning: "what on earth / on earth", meaningUrRo: "aakhir / bala", urduMeaning: "آخرکار / بھلا", sindhiMeaning: "آخرڪار / ڀلا", pos: "Adverb" },
+  { word: "死ぬ", reading: "しぬ", meaning: "to die", meaningUrRo: "marna", urduMeaning: "مرنا", sindhiMeaning: "مرڻ", pos: "Verb" },
+  { word: "殺す", reading: "ころす", meaning: "to kill", meaningUrRo: "qatal karna / maarna", urduMeaning: "قتل کرنا / مارنا", sindhiMeaning: "مارڻ / قتل ڪرڻ", pos: "Verb" },
+  { word: "戦う", reading: "たたかう", meaning: "to fight / battle", meaningUrRo: "larna", urduMeaning: "لڑنا", sindhiMeaning: "وڙهڻ", pos: "Verb" },
+  { word: "守る", reading: "まもる", meaning: "to protect / obey", meaningUrRo: "hifazat karna", urduMeaning: "حفاظت کرنا", sindhiMeaning: "حفاظت ڪرڻ", pos: "Verb" },
+  { word: "信じる", reading: "しんじる", meaning: "to believe / trust", meaningUrRo: "yaqeen karna", urduMeaning: "یقین کرنا", sindhiMeaning: "يقين ڪرڻ", pos: "Verb" },
+  { word: "諦める", reading: "あきらめる", meaning: "to give up", meaningUrRo: "haar maanna / chhor dena", urduMeaning: "ہار ماننا / چھوڑ دینا", sindhiMeaning: "هار مڃڻ / ڇڏڻ", pos: "Verb" },
+  { word: "頼む", reading: "たのむ", meaning: "to ask / request", meaningUrRo: "guzarish karna / maangna", urduMeaning: "درخواست کرنا", sindhiMeaning: "عرض ڪرڻ / گهرڻ", pos: "Verb" },
+  { word: "許す", reading: "ゆるす", meaning: "to forgive / allow", meaningUrRo: "maaf karna / ijazat dena", urduMeaning: "معاف کرنا / اجازت دینا", sindhiMeaning: "معاف ڪرڻ / اجازت ڏيڻ", pos: "Verb" },
+  { word: "逃げる", reading: "にげる", meaning: "to run away / escape", meaningUrRo: "bhaag jana", urduMeaning: "بھاگ جانا", sindhiMeaning: "ڀڄي وڃڻ", pos: "Verb" },
+  { word: "助ける", reading: "たすける", meaning: "to help / save / rescue", meaningUrRo: "madad karna / bachana", urduMeaning: "مدد کرنا / بچانا", sindhiMeaning: "مدد ڪرڻ / بچائڻ", pos: "Verb" },
+  { word: "負ける", reading: "まける", meaning: "to lose / be defeated", meaningUrRo: "haarna", urduMeaning: "ہارنا", sindhiMeaning: "هارائڻ", pos: "Verb" },
+  { word: "勝つ", reading: "かつ", meaning: "to win", meaningUrRo: "jeetna", urduMeaning: "جیتنا", sindhiMeaning: "کٽڻ", pos: "Verb" },
+  { word: "嘘", reading: "うそ", meaning: "lie / falsehood", meaningUrRo: "jhoot", urduMeaning: "جھوٹ", sindhiMeaning: "ڪوڙ", pos: "Noun" },
+  { word: "本当", reading: "ほんとう", meaning: "truth / real", meaningUrRo: "sach / haqeeqat", urduMeaning: "سچ / حقیقت", sindhiMeaning: "سچ / حقيقت", pos: "Noun" },
+  { word: "俺", reading: "おれ", meaning: "I / me (casual masculine)", meaningUrRo: "main", urduMeaning: "میں", sindhiMeaning: "مان", pos: "Pronoun" },
+  { word: "僕", reading: "ぼく", meaning: "I / me (masculine)", meaningUrRo: "main", urduMeaning: "میں", sindhiMeaning: "مان", pos: "Pronoun" },
+  { word: "君", reading: "きみ", meaning: "you (familiar)", meaningUrRo: "tum / aap", urduMeaning: "تم / آپ", sindhiMeaning: "تون / اوهان", pos: "Pronoun" },
+  { word: "あなた", reading: "あなた", meaning: "you", meaningUrRo: "aap / tum", urduMeaning: "آپ / تم", sindhiMeaning: "توهان / اوهان", pos: "Pronoun" },
+  { word: "彼", reading: "かれ", meaning: "he / boyfriend", meaningUrRo: "woh (larka)", urduMeaning: "وہ (مرد)", sindhiMeaning: "هو", pos: "Pronoun" },
+  { word: "彼女", reading: "かのじょ", meaning: "she / girlfriend", meaningUrRo: "woh (larki)", urduMeaning: "وہ (عورت)", sindhiMeaning: "هوءَ", pos: "Pronoun" },
+  { word: "誰", reading: "だれ", meaning: "who", meaningUrRo: "kaun", urduMeaning: "کون", sindhiMeaning: "ڪير", pos: "Pronoun" },
+  { word: "どこ", reading: "どこ", meaning: "where", meaningUrRo: "kahan", urduMeaning: "کہاں", sindhiMeaning: "ڪٿي", pos: "Pronoun" },
+  { word: "いつ", reading: "いつ", meaning: "when", meaningUrRo: "kab", urduMeaning: "کب", sindhiMeaning: "ڪڏهن", pos: "Pronoun" },
+  { word: "なぜ", reading: "なぜ", meaning: "why", meaningUrRo: "kyun", urduMeaning: "کیوں", sindhiMeaning: "ڇو", pos: "Adverb" },
+  { word: "どうして", reading: "どうして", meaning: "why / how", meaningUrRo: "kyun / kaise", urduMeaning: "کیوں / کیسے", sindhiMeaning: "ڇو / ڪيئن", pos: "Adverb" },
+  { word: "すごい", reading: "すごい", meaning: "amazing / incredible", meaningUrRo: "zabardast / kamaal", urduMeaning: "زبردست / کمال", sindhiMeaning: "زبردست / ڪمال", pos: "I-Adj" },
+  { word: "やばい", reading: "やばい", meaning: "dangerous / crazy / awesome", meaningUrRo: "khatarnak / kamaal", urduMeaning: "خطرناک / کمال", sindhiMeaning: "خطرناڪ / ڪمال", pos: "I-Adj" },
+  { word: "うるさい", reading: "うるさい", meaning: "noisy / annoying / shut up", meaningUrRo: "shor / khamosh", urduMeaning: "شور / پریشان کن", sindhiMeaning: "گوڙ / تنگ ڪندڙ", pos: "I-Adj" },
+  { word: "なるほど", reading: "なるほど", meaning: "I see / indeed", meaningUrRo: "acha / samajh gaya", urduMeaning: "سمجھ گیا / واقعی", sindhiMeaning: "سمجهي ويس / واقعي", pos: "Expression" },
+  { word: "さすが", reading: "さすが", meaning: "as expected of / impressive", meaningUrRo: "wah / jaisi umeed thi", urduMeaning: "حسبِ توقع / واہ", sindhiMeaning: "اميد مطابق / واهه", pos: "Adverb" },
+  { word: "とにかく", reading: "とにかく", meaning: "anyway / anyhow", meaningUrRo: "behrahal / khair", urduMeaning: "بہر حال", sindhiMeaning: "بهرحال / خير", pos: "Adverb" },
+  { word: "まさか", reading: "まさか", meaning: "no way / impossible", meaningUrRo: "namumkin / aisa kaise", urduMeaning: "ناممکن / بھلا ایسا کیسے", sindhiMeaning: "ناممڪن / ائين ڪيئن", pos: "Adverb" },
+  { word: "もしかして", reading: "もしかして", meaning: "perhaps / could it be", meaningUrRo: "shayad / kahin aisa to nahi", urduMeaning: "شاید / کہیں ایسا تو نہیں", sindhiMeaning: "شايد / متان", pos: "Adverb" },
+  { word: "全然", reading: "ぜんぜん", meaning: "not at all / completely", meaningUrRo: "bilkul nahi", urduMeaning: "بالکل نہیں", sindhiMeaning: "بلڪل نه", pos: "Adverb" },
+  { word: "絶対", reading: "ぜったい", meaning: "absolutely / definitely", meaningUrRo: "bilkul / zaroor", urduMeaning: "بالکل / ضرور", sindhiMeaning: "بلڪل / ضرور", pos: "Adverb" },
+  { word: "当然", reading: "とうぜん", meaning: "naturally / of course", meaningUrRo: "zahiri baat hai / beshak", urduMeaning: "قدرتی / یقینی", sindhiMeaning: "قدرتي / يقيني", pos: "Na-Adj" },
+  { word: "特別", reading: "とくべつ", meaning: "special", meaningUrRo: "khaas", urduMeaning: "خاص", sindhiMeaning: "خاص", pos: "Na-Adj" },
+  { word: "普通", reading: "ふつう", meaning: "normal / ordinary / usually", meaningUrRo: "aam / mamooli", urduMeaning: "عام / معمولی", sindhiMeaning: "عام / معمولي", pos: "Noun/Na-Adj" },
+  { word: "無理", reading: "むり", meaning: "impossible / unreasonable", meaningUrRo: "namumkin", urduMeaning: "ناممکن", sindhiMeaning: "ناممڪن", pos: "Na-Adj" },
+  { word: "駄目", reading: "だめ", meaning: "no good / must not", meaningUrRo: "mana hai / theek nahi", urduMeaning: "ممنوع / ٹھیک نہیں", sindhiMeaning: "منع آهي / ٺيڪ ناهي", pos: "Na-Adj" },
+  { word: "だめ", reading: "だめ", meaning: "no good / must not", meaningUrRo: "mana hai / theek nahi", urduMeaning: "ممنوع / ٹھیک نہیں", sindhiMeaning: "منع آهي / ٺيڪ ناهي", pos: "Na-Adj" },
+  { word: "なんだ", reading: "なんだ", meaning: "what is it? / it is that", meaningUrRo: "kya hai / baat yeh hai", urduMeaning: "کیا ہے / دراصل", sindhiMeaning: "ڇا آهي / دراصل", pos: "Expression" },
+  { word: "じゃないか", reading: "じゃないか", meaning: "isn't it? / right?", meaningUrRo: "hai na?", urduMeaning: "ہے نا؟", sindhiMeaning: "آهي نه؟", pos: "Grammar" },
+  { word: "じゃない", reading: "じゃない", meaning: "is not / isn't it", meaningUrRo: "nahin hai", urduMeaning: "نہیں ہے", sindhiMeaning: "نه آهي", pos: "Grammar" },
+  { word: "だろう", reading: "だろう", meaning: "probably / right?", meaningUrRo: "shayad / hoga", urduMeaning: "شاید / ہوگا", sindhiMeaning: "شايد / هوندو", pos: "Auxiliary" },
+  { word: "だった", reading: "だった", meaning: "was / were (plain)", meaningUrRo: "tha / thi / the", urduMeaning: "تھا / تھی / تھے", sindhiMeaning: "هو / هئي / هئا", pos: "Copula" },
+  { word: "って", reading: "って", meaning: "quoting / topic marker (casual)", meaningUrRo: "ke / ke baare mein", urduMeaning: "کہ / کے بارے میں", sindhiMeaning: "ته / جي باري ۾", pos: "Particle" },
 ];
 
 const GRAMMAR_BY_WORD = new Map<string, GrammarLexEntry>(
@@ -654,7 +704,7 @@ function resolveNumericCounterWord(
 }
 
 const CONJUGATION_FOLLOWERS =
-  /^(?:ていただけませんか|ていただけますか|ていただけないでしょうか|ていただきたい|ていただきました|ていただく|てもらえませんか|てもらえますか|てもらいました|てもらいたい|てもらう|てくれませんか|てくれますか|てください|て下さい|ていませんでした|ていません|ていなかった|ていなくて|ていない|ていました|ています|ていた|ている|ておりました|ております|ており|ていて|てくれました|てくれます|てくれた|てくれて|てくれる|てみました|てみます|てみた|てみて|てみる|てしまいました|てしまいます|てしまった|てしまう|てきました|てきます|てきた|てきて|てくる|ていきました|ていきます|ていった|ていく|ておきました|ておきます|ておいた|ておきたい|ておく|られてきました|られてきます|られてきた|られてきて|られています|られていました|られていた|られている|れてきました|れてきます|れてきた|れてきて|れていました|れています|れていた|れている|なければなりません|なければならない|なければいけない|なければいけません|なければ|なくては|ないでおきたい|ないでください|ないで|ませんでした|ましょうか|ましょう|ませんか|ました|ません|ますか|ます|ちゃいました|ちゃった|じゃった|ちゃう|られました|られます|られた|られて|られる|れました|れます|れた|れて|れる|させました|させます|させた|させて|させる|せました|せます|せた|せて|せる|たかった|たくない|たかったり|たく|たい|なかった|なくても|なくて|なく|ない|ずに|ず|ながら|かった|ければ|れば|くない|くて|そうに|そうな|そうです|そうだ|そう|たら|たり|て|た|ば|よう|ろう|な)/;
+  /^(?:ていただけませんか|ていただけますか|ていただけないでしょうか|ていただきたい|ていただきました|ていただく|てもらえませんか|てもらえますか|てもらいました|てもらいたい|てもらう|てくれませんか|てくれますか|てください|て下さい|ていませんでした|ていません|ていなかった|ていなくて|ていない|ていました|ています|ていた|ている|ておりました|ております|ており|ていて|てくれました|てくれます|てくれた|てくれて|てくれる|てみました|てみます|てみた|てみて|てみる|てしまいました|てしまいます|てしまった|てしまう|てきました|てきます|てきた|てきて|てくる|ていきました|ていきます|ていった|ていく|ておきました|ておきます|ておいた|ておきたい|ておく|てませんでした|てません|てました|てます|てなかった|てない|てた|てる|させられませんでした|させられません|させられなかった|させられない|させられた|させられて|させられる|させませんでした|させません|させなかった|させなくて|させなく|させない|させました|させます|させた|させて|させる|られませんでした|られません|られなかった|られなくて|られなくても|られなく|られない|られてきました|られてきます|られてきた|られてきて|られています|られていました|られていた|られている|られました|られます|られた|られて|られる|れませんでした|れません|れなかった|れなくて|れなくても|れなく|れない|れてきました|れてきます|れてきた|れてきて|れていました|れています|れていた|れている|れました|れます|れた|れて|れる|なければなりません|なければならない|なければいけない|なければいけません|なければ|なくては|ないでおきたい|ないでください|ないで|ませんでした|ましょうか|ましょう|ませんか|ました|ません|ますか(?!ら)|ます|ちゃいました|ちゃった|ちゃう|じゃいました|じゃった|じゃう|せました|せます|せた|せて|せる|たかった|たくない|たかったり|たく|たい|なかった|なくても|なくて|なく|ない|ずに|ず|ながら|かった|ければ|れば|くない|くて|そうに|そうな|そうです|そうだ|そう|たら|たり|て|た|ば|よう|ろう|な)/;
 
 const ONE_KANJI_ICHIDAN = new Set([
   "見る",
@@ -689,7 +739,7 @@ const DE_CHAIN_TAIL =
 const GODAN_A_SUFFIX =
   "(?:なければなりません|なければならない|なければいけない|なければいけません|なければ|なくては|ないでおきたい|ないでください|ないで|なかった|なくても|なくて|なく|ない|ずに|ず|られ(?:ました|ます|ませんでした|ません|ていました|ています|ていた|ている|てきた|てくる|た|て|る|ない)|れ(?:ました|ます|ませんでした|ません|ていました|ています|ていた|ている|てきた|てくる|た|て|る|ない)|され(?:ました|ます|ませんでした|ません|た|て|る|ない)|させ(?:ました|ます|た|て|る|られる|ない)|せ(?:ました|ます|てみた|てみる|てくれた|てね|た|て|る|ない)|ん)";
 const GODAN_I_SUFFIX =
-  "(?:ました|ません|ませんでした|ましょうか|ましょう|ませんか|ますか|ます|たかった|たくない|たかったり|たく|たい|ながら|そうな|そうに|そうです|そうだ|そう|方)?";
+  "(?:ました|ません|ませんでした|ましょうか|ましょう|ませんか|ますか(?!ら)|ます|たかった|たくない|たかったり|たく|たい|ながら|そうな|そうに|そうです|そうだ|そう|方)?";
 const GODAN_E_SUFFIX =
   "(?:ば|る|ています|ていた|ている|ました|ません|ませんでした|ます|ない|なかった|なくても|なくて|なく|て|た|そうな|そうに|そうです|そうだ|そう)";
 
@@ -912,6 +962,82 @@ export function tokenizeSentenceWithFurigana(
     return { surface, rawJp, reading };
   };
 
+  const kataToHira = (input: string): string =>
+    input.replace(/[\u30A1-\u30F6]/g, (ch) =>
+      String.fromCharCode(ch.charCodeAt(0) - 0x60)
+    );
+
+  const firstReadingChunk = (raw: string | undefined): string => {
+    if (!raw || raw === "—") return "";
+    const parts = raw.split(/[,、/・\s]+/).map((s) => s.trim()).filter(Boolean);
+    for (const part of parts) {
+      const cleaned = part.replace(/[.-].*$/, "").replace(/[（）()]/g, "").trim();
+      if (cleaned) return kataToHira(cleaned);
+    }
+    return "";
+  };
+
+  const synthesizeInflectedReading = (
+    surface: string,
+    baseWord: string,
+    baseReadingRaw: string,
+    fallbackReading: string
+  ): string => {
+    const baseReading = kataToHira(baseReadingRaw || "");
+    if (!baseWord || !baseReading || baseReading === baseWord) {
+      return fallbackReading;
+    }
+    let suffixLen = 0;
+    const minLen = Math.min(baseWord.length, baseReading.length);
+    while (
+      suffixLen < minLen &&
+      baseWord[baseWord.length - 1 - suffixLen] ===
+        baseReading[baseReading.length - 1 - suffixLen]
+    ) {
+      suffixLen += 1;
+    }
+    const wordStem = baseWord.slice(0, baseWord.length - suffixLen);
+    const readingStem = baseReading.slice(0, baseReading.length - suffixLen);
+    if (wordStem && readingStem && surface.startsWith(wordStem)) {
+      return readingStem + surface.slice(wordStem.length);
+    }
+    return fallbackReading;
+  };
+
+  const fillKanjiReadingFallback = (surface: string, currentReading: string): string => {
+    if (currentReading && currentReading !== surface && !KANJI_CHAR_RE.test(currentReading)) {
+      return currentReading;
+    }
+    const src = currentReading && currentReading !== surface ? currentReading : surface;
+    const chars = Array.from(src);
+    let kanjiCount = 0;
+    for (const c of chars) {
+      if (KANJI_CHAR_RE.test(c)) kanjiCount += 1;
+    }
+    if (kanjiCount === 0) return currentReading || surface;
+    let out = "";
+    for (let k = 0; k < chars.length; k += 1) {
+      const c = chars[k];
+      if (!KANJI_CHAR_RE.test(c)) {
+        out += c;
+        continue;
+      }
+      const info = DOKKAI_KANJI_BANK[c] || DOKKAI_EXTRA_KANJI_BANK[c];
+      if (!info) {
+        out += c;
+        continue;
+      }
+      const prevIsKanji = k > 0 && KANJI_CHAR_RE.test(chars[k - 1]);
+      const nextIsKanji = k + 1 < chars.length && KANJI_CHAR_RE.test(chars[k + 1]);
+      const isCompound = prevIsKanji || nextIsKanji || (currentReading !== surface && src.length > 1);
+      const kun = firstReadingChunk(info.kunyomi);
+      const on = firstReadingChunk(info.onyomi);
+      const picked = isCompound ? on || kun : kun || on;
+      out += picked || c;
+    }
+    return out;
+  };
+
   const tokens: SentenceWordToken[] = [];
   let i = 0;
 
@@ -944,6 +1070,8 @@ export function tokenizeSentenceWithFurigana(
 
     for (let len = maxLen; len >= 2; len -= 1) {
       const cand = plainChars.slice(i, i + len).join("");
+      // Never swallow か from から (e.g. 行きますから -> 行きます | から)
+      if (cand === "ますか" && plainChars[i + len] === "ら") continue;
       const localHit = localMap.get(cand);
       if (localHit) {
         matchedEnd = i + len;
@@ -963,7 +1091,16 @@ export function tokenizeSentenceWithFurigana(
       if (KANJI_CHAR_RE.test(ch)) {
         const inflectedCheck = matchInflectedVerbOrAdj(plainChars, i, stemMap);
         if (inflectedCheck && inflectedCheck.endIdx > matchedEnd) {
-          const { surface, rawJp, reading } = getSliceInfo(i, inflectedCheck.endIdx);
+          const { surface, rawJp, reading: rawReading } = getSliceInfo(i, inflectedCheck.endIdx);
+          const reading = fillKanjiReadingFallback(
+            surface,
+            synthesizeInflectedReading(
+              surface,
+              inflectedCheck.base.word,
+              inflectedCheck.base.entry.reading,
+              rawReading
+            )
+          );
           const synthesized: PassageDictEntry = {
             ...inflectedCheck.base.entry,
             word: surface,
@@ -988,10 +1125,11 @@ export function tokenizeSentenceWithFurigana(
       }
 
       const { surface, rawJp, reading } = getSliceInfo(i, matchedEnd);
-      const entryReading =
+      const rawEntryReading =
         matchedRecord.entry.reading && matchedRecord.entry.reading !== surface
           ? matchedRecord.entry.reading
           : reading;
+      const entryReading = fillKanjiReadingFallback(surface, rawEntryReading);
       const enrichedEntry: PassageDictEntry = {
         ...matchedRecord.entry,
         reading: entryReading,
@@ -1014,7 +1152,16 @@ export function tokenizeSentenceWithFurigana(
     if (KANJI_CHAR_RE.test(ch)) {
       const inflected = matchInflectedVerbOrAdj(plainChars, i, stemMap);
       if (inflected && inflected.endIdx > i) {
-        const { surface, rawJp, reading } = getSliceInfo(i, inflected.endIdx);
+        const { surface, rawJp, reading: rawReading } = getSliceInfo(i, inflected.endIdx);
+        const reading = fillKanjiReadingFallback(
+          surface,
+          synthesizeInflectedReading(
+            surface,
+            inflected.base.word,
+            inflected.base.entry.reading,
+            rawReading
+          )
+        );
         const synthesized: PassageDictEntry = {
           ...inflected.base.entry,
           word: surface,
@@ -1228,21 +1375,30 @@ export function tokenizeSentenceWithFurigana(
         const numHit = !compoundHit
           ? resolveNumericCounterWord(surface, reading)
           : null;
-        const entryReading = compoundHit?.entry.reading || reading;
+        const entryReading = fillKanjiReadingFallback(
+          surface,
+          compoundHit?.entry.reading || numHit?.reading || reading
+        );
         const entry: PassageDictEntry = compoundHit
           ? {
               ...compoundHit.entry,
               reading: entryReading,
               romaji: compoundHit.entry.romaji || kanaToRomaji(entryReading),
             }
-          : numHit || {
-              word: surface,
-              reading,
-              romaji: kanaToRomaji(reading),
-              meaning: "",
-              scriptType: "Kanji",
-              kanjiDetails: extractKanjiDetails(surface),
-            };
+          : numHit
+            ? {
+                ...numHit,
+                reading: entryReading,
+                romaji: numHit.romaji || kanaToRomaji(entryReading),
+              }
+            : {
+                word: surface,
+                reading: entryReading,
+                romaji: kanaToRomaji(entryReading),
+                meaning: "",
+                scriptType: "Kanji",
+                kanjiDetails: extractKanjiDetails(surface),
+              };
         tokens.push({
           surface,
           rawJp,
@@ -1260,20 +1416,30 @@ export function tokenizeSentenceWithFurigana(
       const { surface, rawJp, reading } = getSliceInfo(i, i + 1);
       const hit = singleLocal || singleGlobal;
       const numHit = !hit ? resolveNumericCounterWord(surface, reading) : null;
+      const singleReading = fillKanjiReadingFallback(
+        surface,
+        reading !== surface ? reading : hit?.entry.reading || numHit?.reading || reading
+      );
       const entry: PassageDictEntry = hit
         ? {
             ...hit.entry,
-            reading: reading !== surface ? reading : hit.entry.reading,
-            romaji: hit.entry.romaji || kanaToRomaji(reading),
+            reading: singleReading,
+            romaji: hit.entry.romaji || kanaToRomaji(singleReading),
           }
-        : numHit || {
-            word: surface,
-            reading,
-            romaji: kanaToRomaji(reading),
-            meaning: "",
-            scriptType: "Kanji",
-            kanjiDetails: extractKanjiDetails(surface),
-          };
+        : numHit
+          ? {
+              ...numHit,
+              reading: singleReading,
+              romaji: numHit.romaji || kanaToRomaji(singleReading),
+            }
+          : {
+              word: surface,
+              reading: singleReading,
+              romaji: kanaToRomaji(singleReading),
+              meaning: "",
+              scriptType: "Kanji",
+              kanjiDetails: extractKanjiDetails(surface),
+            };
       tokens.push({
         surface,
         rawJp,

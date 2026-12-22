@@ -464,7 +464,12 @@ export function AnkiSettingsScreen({
                 label="Auto-play audio"
                 subtitle="Automatically speak Japanese card front when displayed"
                 checked={settings.autoPlayAudio}
-                onChange={(v) => onUpdateSettings({ autoPlayAudio: v })}
+                onChange={(v) =>
+                  onUpdateSettings({
+                    autoPlayAudio: v,
+                    autoPlayAudioUserSet: true,
+                  })
+                }
               />
               <MaterialToggle
                 label="Show reading hint on card front"
